@@ -1,4 +1,4 @@
-# Field dictionary (v0.100)
+# Field dictionary (v0.101)
 
 Every field a product rule, screener, watch, or intent mandate can test. Generated from `src/core/fields.ts`.
 
@@ -98,7 +98,7 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `monthsOnTitle` | integer | `scenario.monthsOnTitle` | Months a borrower has been on the subject property's title. |
 | `monthsSinceListedForSale` | integer | `scenario.monthsSinceListedForSale` | Months since the subject property was last listed for sale (1200 if never). |
 | `rateType` | enum: fixed, arm, variable | `scenario.rateType` | The rate wanted: fixed, adjustable (ARM), or variable, as in a product's terms.rate.type. |
-| `lockDays` | integer | provided by caller (quote) | Requested lock period. |
+| `lockDays` | integer | `scenario.lockDays` | Requested lock period, in days (from 0.101.0 a scenario can state it). |
 | `purchasePriceCents` | cents | `scenario.collateral[kind=property][role=subject\|_][only].purchasePriceCents`<br>`household.assets[id=$scenario.subjectAssetId].purchasePriceCents`<br>`household.assets[kind=property][only].purchasePriceCents` | Contract purchase price. |
 | `appraisedValueCents` | cents | `household.assets[id=$scenario.subjectAssetId].valuations[method=full_appraisal\|desktop_appraisal\|hybrid_appraisal\|drive_by\|field_review\|desk_review][latest:effectiveDate].valueCents`<br>`household.assets[kind=property][only].valuations[method=full_appraisal\|desktop_appraisal\|hybrid_appraisal\|drive_by\|field_review\|desk_review][latest:effectiveDate].valueCents`<br>`scenario.collateral[kind=property][role=subject\|_][only].appraisedValueCents` | Most recent appraised value of the subject property. |
 | `estimatedValueCents` | cents | `scenario.collateral[kind=property][role=subject\|_][only].estimatedValueCents`<br>`household.assets[id=$scenario.subjectAssetId].valuations[method=automated_valuation_model][latest:effectiveDate].valueCents`<br>`household.assets[kind=property][only].valuations[method=automated_valuation_model][latest:effectiveDate].valueCents` | Estimated value before any appraisal. |
@@ -109,6 +109,9 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `hcltv` | pct | provided by caller (quote) | High-credit combined loan-to-value (full HELOC limit). |
 | `firstLienType` | string | `scenario.firstLien.type` | Existing first lien type. |
 | `firstLienBalanceCents` | cents | `scenario.firstLien.balanceCents` | Existing first lien balance. |
+| `firstLienRate` | pct | `scenario.firstLien.rate` | Existing first lien's note rate, percent, for a refinance's benefit (from 0.101.0). |
+| `firstLienMonthlyPaymentCents` | cents | `scenario.firstLien.monthlyPaymentCents` | Existing first lien's monthly payment, for a refinance's benefit (from 0.101.0). |
+| `firstLienRemainingTermMonths` | integer | `scenario.firstLien.remainingTermMonths` | Months left on the existing first lien (from 0.101.0). |
 | `homeEquityLoansLast12mo` | integer | provided by caller (household) | Home equity loans in the past 12 months. |
 | `state` | string | `scenario.geo.state` | US state (USPS code) of the property or shopper. |
 | `loanLimitClass` | enum: conforming, high_balance, jumbo | derived from `loanAmountCents`, `countyFips`, `units` | Where the loan amount falls against the published limits for the county and units: at or below the conforming baseline, above it but within the county's limit (high balance), or above that (jumbo). |

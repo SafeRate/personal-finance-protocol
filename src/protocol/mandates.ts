@@ -69,10 +69,14 @@ export const DataSharingConsent = z.object({ ...Base, type: z.literal("data_shar
   if (what.length) ctx.addIssue({ code: "custom", path: ["humanPresent"], message: `sharing ${what.join(", ")} needs the person present` });
 });
 
-/** The person saw these required disclosures, exactly as hashed. */
+/**
+ * The person saw these required disclosures, exactly as hashed: a quote's, or (0.101.0) a provider's before any quote,
+ * such as an affiliated business arrangement disclosure at referral (12 CFR 1024.15). Only a quote's covers a lock.
+ */
 export const DisclosureAcknowledgment = z.object({ ...Base, type: z.literal("disclosure_acknowledgment"),
-  quoteId: RecordId, disclosures: z.array(z.object({ code: z.string(), contentHash: z.string() })).min(1),
-});
+  quoteId: RecordId.optional(), providerId: RecordId.optional(),
+  disclosures: z.array(z.object({ code: z.string(), contentHash: z.string() })).min(1),
+}).refine((m) => (m.quoteId == null) !== (m.providerId == null), { path: ["quoteId"], message: "an acknowledgment names a quote or, before one, a provider" });
 
 /**
  * Consent to receive records and sign electronically (E-SIGN, 15 U.S.C. 7001(c)): the disclosure the person saw, by

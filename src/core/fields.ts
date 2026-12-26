@@ -178,7 +178,7 @@ export const FIELDS = {
   monthsOnTitle: { type: "integer", description: "Months a borrower has been on the subject property's title.", resolve: ["scenario.monthsOnTitle"] },
   monthsSinceListedForSale: { type: "integer", description: "Months since the subject property was last listed for sale (1200 if never).", resolve: ["scenario.monthsSinceListedForSale"] },
   rateType: { type: "enum", values: ["fixed", "arm", "variable"], description: "The rate wanted: fixed, adjustable (ARM), or variable, as in a product's terms.rate.type.", resolve: ["scenario.rateType"] },
-  lockDays: { type: "integer", description: "Requested lock period.", provided: "quote" },
+  lockDays: { type: "integer", description: "Requested lock period, in days (from 0.101.0 a scenario can state it).", resolve: ["scenario.lockDays"], provided: "quote" },
   purchasePriceCents: { type: "cents", description: "Contract purchase price.",
     resolve: ["scenario.collateral[kind=property][role=subject|_][only].purchasePriceCents", "household.assets[id=$scenario.subjectAssetId].purchasePriceCents", "household.assets[kind=property][only].purchasePriceCents"] },
   appraisedValueCents: { type: "cents", description: "Most recent appraised value of the subject property.",
@@ -193,6 +193,9 @@ export const FIELDS = {
   hcltv: { type: "pct", description: "High-credit combined loan-to-value (full HELOC limit).", provided: "quote" },
   firstLienType: { type: "string", description: "Existing first lien type.", resolve: ["scenario.firstLien.type"] },
   firstLienBalanceCents: { type: "cents", description: "Existing first lien balance.", resolve: ["scenario.firstLien.balanceCents"] },
+  firstLienRate: { type: "pct", description: "Existing first lien's note rate, percent, for a refinance's benefit (from 0.101.0).", resolve: ["scenario.firstLien.rate"] },
+  firstLienMonthlyPaymentCents: { type: "cents", description: "Existing first lien's monthly payment, for a refinance's benefit (from 0.101.0).", resolve: ["scenario.firstLien.monthlyPaymentCents"] },
+  firstLienRemainingTermMonths: { type: "integer", description: "Months left on the existing first lien (from 0.101.0).", resolve: ["scenario.firstLien.remainingTermMonths"] },
   homeEquityLoansLast12mo: { type: "integer", description: "Home equity loans in the past 12 months.", provided: "household" },
   // ---- property and condo project
   state: { type: "string", description: "US state (USPS code) of the property or shopper.", resolve: ["scenario.geo.state"] },
@@ -278,5 +281,7 @@ export const FIELD_IDS = Object.keys(FIELDS) as [FieldId, ...FieldId[]];
 /** Scenario fields that are context rather than rule inputs. Every other scenario field must feed a field. */
 export const SCENARIO_CONTEXT_FIELDS = ["id", "schemaVersion", "asOf", "country", "currency", "locale", "family", "vertical", "householdRef", "coverages",
   "maxDeductibles",   // read by insurance screening, against the policy's peril deductibles
+  "housingCosts", "insurance",   // 0.101.0: for a payment, and a property insurance quote's policy
+  "attributes",   // 0.101.0: read as attr:<id> by rules
   "creditHistory",   // read by the housingLates, monthsSinceEvent, and eventCount derivations
 ];

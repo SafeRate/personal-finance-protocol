@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.101.0 — What quotes, scenarios and SBA and insurance records were missing
+
+Published 2026-12-25. Minor: new optional fields and enum values; nothing that was valid stops being valid. **Before 1.0 a caret range stops at the next minor**, so `^0.100.0` never reaches this release: take it with `bun add personal-finance-protocol@^0.101.0`.
+
+From an integrator's audit against the protocol. Each item was checked against the code and PROTOCOL.md first; what was declined, and why, is at the end.
+
+- **Quotes**
+  - `detail.pricedLockDays`: the lock period a price assumes. It isn't a lock: an indicative quote still never holds one.
+  - `detail.sellerCreditCents`, and a plain-text `note` from the provider (disclosures stay in `disclosures`).
+  - Mortgage insurance: `coveragePct` and `insurer`.
+  - SBA: `sba_guaranty_fee` as a financed fee, and `detail.sba` with the guaranteed amount and a 504 loan's third-party loan, debenture and borrower contribution. The program, guaranty share and fee schedule stay on the product.
+  - Insurance: `termMonths`, `installments` (monthly premium and installment fee) and `waitingPeriodDays`.
+  - A market estimate's basis can be `rate_filings`.
+  - A fee can be a range (`rangeCents`) before it's known exactly.
+- **Scenarios** (still anonymous and strict)
+  - `geo.cbsa`, which CBSA-offered products now read.
+  - `firstLien` gains `rate`, `monthlyPaymentCents` and `remainingTermMonths`, with fields `firstLienRate`, `firstLienMonthlyPaymentCents` and `firstLienRemainingTermMonths`.
+  - `lockDays` (the `lockDays` field now resolves from it), `housingCosts`, and an `insurance` block (policy form, dwelling valuation, effective date).
+  - `attributes`: registered attribute values without saying whose, read by rules as `attr:<id>`. A caller's input still wins. Like the rest of a scenario, it carries only what the product's rules and questionnaire name.
+  - SBA: `business.franchise`, `jobsCreatedOrRetained`, `sba504Goal`, `useOfProceeds` and `equityInjectionCents`.
+  - A property can say whether its solar panels are owned, leased or under a power purchase agreement.
+- **Disclosures and acknowledgments**
+  - A `disclosure_acknowledgment` can name a provider instead of a quote, for a disclosure acknowledged before any quote exists, such as an affiliated business arrangement disclosure at referral (12 CFR 1024.15). It names one or the other, and only a quote's covers a lock.
+  - A disclosure can carry its `version`, and an `affiliation`: the affiliate, the relationship in plain words, and any ownership share.
+- **Documents:** `homeowners_policy`, `purchase_contract` and `gift_letter` are document kinds, as they already were in information requests. `periodOrDate` is optional, since an upload can come before anyone reads its date.
+- **Institutions and sources:** kinds `certified_development_company` and `small_business_lending_company`, identifier `sba_lender_id`, public source `sba_foia`, insurance line `dic` (difference in conditions), peril `wildfire`, and `npn` on a request's preferred originators. A request can name the one it renews (`previousRequestId`).
+- **Managed hosting:** a manifest with no operations may rely on a managed host's keys, as one with operations already could. The registry's publisher listing now names the kinds a host signs for a host-vouched publisher, instead of "everything" (it never signed the institution record).
+- **The README's install section** says how caret ranges behave before 1.0.
+
+Declined, because they conflict with the protocol's rules:
+- A host signing the publisher's `institution` record, a host subdomain as proof of the publisher's domain, or records fetched from the host's domain: each would let a host speak for the publisher's identity (PROTOCOL 11b).
+- Indicative quotes without a product id: mandate scoping and the authority checks key on it.
+- More than three variants, or variants in several states (PROTOCOL 9); a city, coordinates or a franchise code on a scenario (PROTOCOL 18); a service's parcel id in signed property facts.
+- An acknowledgment without a person, and IP address, user agent or email stored on mandates: every mandate names the person who signed, and the signature is the record.
+- Application-layer encryption, which waits for 1.0 (PROTOCOL 18).
+
 ## 0.100.0 — Price adjustments, and fields pricing tests
 
 Published 2026-12-25. Minor: new fields, scenario values and an experimental price adjustment schema. Records written for earlier versions are unaffected.

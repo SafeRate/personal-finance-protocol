@@ -59,6 +59,10 @@ export const WEBMCP_TOOL_DEFINITIONS = [
                 "countySubdivision": {
                   "type": "string",
                   "pattern": "^\\d{5}$"
+                },
+                "cbsa": {
+                  "type": "string",
+                  "pattern": "^\\d{5}$"
                 }
               },
               "required": [
@@ -98,6 +102,10 @@ export const WEBMCP_TOOL_DEFINITIONS = [
             "creditHistory": {},
             "occupiedMonths": {},
             "firstLien": {},
+            "lockDays": {},
+            "housingCosts": {},
+            "attributes": {},
+            "insurance": {},
             "subordinateFinancingCents": {},
             "collateral": {},
             "business": {},
@@ -198,6 +206,10 @@ export const WEBMCP_TOOL_DEFINITIONS = [
                 "countySubdivision": {
                   "type": "string",
                   "pattern": "^\\d{5}$"
+                },
+                "cbsa": {
+                  "type": "string",
+                  "pattern": "^\\d{5}$"
                 }
               },
               "required": [
@@ -237,6 +249,10 @@ export const WEBMCP_TOOL_DEFINITIONS = [
             "creditHistory": {},
             "occupiedMonths": {},
             "firstLien": {},
+            "lockDays": {},
+            "housingCosts": {},
+            "attributes": {},
+            "insurance": {},
             "subordinateFinancingCents": {},
             "collateral": {},
             "business": {},
@@ -327,6 +343,10 @@ export const WEBMCP_TOOL_DEFINITIONS = [
                 "countySubdivision": {
                   "type": "string",
                   "pattern": "^\\d{5}$"
+                },
+                "cbsa": {
+                  "type": "string",
+                  "pattern": "^\\d{5}$"
                 }
               },
               "required": [
@@ -366,6 +386,10 @@ export const WEBMCP_TOOL_DEFINITIONS = [
             "creditHistory": {},
             "occupiedMonths": {},
             "firstLien": {},
+            "lockDays": {},
+            "housingCosts": {},
+            "attributes": {},
+            "insurance": {},
             "subordinateFinancingCents": {},
             "collateral": {},
             "business": {},

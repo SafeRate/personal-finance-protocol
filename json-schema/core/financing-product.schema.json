@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.100/financing-product.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.101/financing-product.schema.json",
   "title": "Financing product",
   "description": "A loan, line, card, reverse mortgage, or home equity investment a provider offers: who qualifies, what secures it, its terms, and the rules that cap or exclude scenarios. The mortgage vertical (including home equity and reverse) is stable; other verticals are experimental.",
   "x-stability": "stable",
@@ -5029,6 +5029,36 @@
               "H"
             ]
           },
+          "rangeCents": {
+            "type": "object",
+            "properties": {
+              "min": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "max": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
           "inApr": {
             "type": "boolean"
           },
@@ -5115,6 +5145,35 @@
           },
           "jurisdiction": {
             "type": "string"
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "affiliation": {
+            "type": "object",
+            "properties": {
+              "institutionId": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+              },
+              "relationship": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "ownershipPct": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "institutionId",
+              "relationship"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -5290,6 +5349,9 @@
                           "hcltv",
                           "firstLienType",
                           "firstLienBalanceCents",
+                          "firstLienRate",
+                          "firstLienMonthlyPaymentCents",
+                          "firstLienRemainingTermMonths",
                           "homeEquityLoansLast12mo",
                           "state",
                           "loanLimitClass",
@@ -5819,6 +5881,9 @@
                               "hcltv",
                               "firstLienType",
                               "firstLienBalanceCents",
+                              "firstLienRate",
+                              "firstLienMonthlyPaymentCents",
+                              "firstLienRemainingTermMonths",
                               "homeEquityLoansLast12mo",
                               "state",
                               "loanLimitClass",
@@ -6172,6 +6237,9 @@
                           "hcltv",
                           "firstLienType",
                           "firstLienBalanceCents",
+                          "firstLienRate",
+                          "firstLienMonthlyPaymentCents",
+                          "firstLienRemainingTermMonths",
                           "homeEquityLoansLast12mo",
                           "state",
                           "loanLimitClass",
@@ -6519,6 +6587,9 @@
                           "hcltv",
                           "firstLienType",
                           "firstLienBalanceCents",
+                          "firstLienRate",
+                          "firstLienMonthlyPaymentCents",
+                          "firstLienRemainingTermMonths",
                           "homeEquityLoansLast12mo",
                           "state",
                           "loanLimitClass",

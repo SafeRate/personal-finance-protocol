@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.100/watch.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.101/watch.schema.json",
   "title": "Watch",
   "description": "Experimental. A shopper's watch on an anonymous scenario, for any product family: a threshold on a rate, APR, payment or points (below), APY (above), or premium (below), optionally narrowed to products, providers, or a program; or eligibility, when a product stops ruling the scenario out. Channels, immediate or daily, once or ongoing, quiet hours, and expiry within a year.",
   "x-stability": "experimental",
@@ -82,6 +82,10 @@
               "pattern": "^\\d{11}$"
             },
             "countySubdivision": {
+              "type": "string",
+              "pattern": "^\\d{5}$"
+            },
+            "cbsa": {
               "type": "string",
               "pattern": "^\\d{5}$"
             }
@@ -310,7 +314,8 @@
                   "wind_hail",
                   "named_storm",
                   "hurricane",
-                  "earthquake"
+                  "earthquake",
+                  "wildfire"
                 ]
               },
               "maxCents": {
@@ -530,12 +535,124 @@
               "type": "integer",
               "minimum": -9007199254740991,
               "maximum": 9007199254740991
+            },
+            "rate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "monthlyPaymentCents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "remainingTermMonths": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 600
             }
           },
           "required": [
             "type",
             "balanceCents"
           ],
+          "additionalProperties": false
+        },
+        "lockDays": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 400
+        },
+        "housingCosts": {
+          "type": "object",
+          "properties": {
+            "propertyTaxCents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "homeownersInsuranceCents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "floodInsuranceCents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "hoaCents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "additionalProperties": false
+        },
+        "attributes": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "attributeId": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]+(:[a-z0-9_]+)?$"
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "string",
+                    "maxLength": 64
+                  }
+                ]
+              }
+            },
+            "required": [
+              "attributeId",
+              "value"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "insurance": {
+          "type": "object",
+          "properties": {
+            "form": {
+              "type": "string",
+              "enum": [
+                "HO-2",
+                "HO-3",
+                "HO-5",
+                "HO-8",
+                "HO-6",
+                "HO-4",
+                "DP-1",
+                "DP-2",
+                "DP-3"
+              ]
+            },
+            "valuation": {
+              "type": "string",
+              "enum": [
+                "rcv",
+                "acv",
+                "extended_rcv",
+                "guaranteed_rcv"
+              ]
+            },
+            "effectiveDate": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
           "additionalProperties": false
         },
         "subordinateFinancingCents": {
@@ -596,6 +713,14 @@
                     "type": "integer",
                     "minimum": -9007199254740991,
                     "maximum": 9007199254740991
+                  },
+                  "solar": {
+                    "type": "string",
+                    "enum": [
+                      "owned",
+                      "leased",
+                      "power_purchase_agreement"
+                    ]
                   },
                   "condo": {
                     "type": "object",
@@ -1006,6 +1131,63 @@
             },
             "specialPurposeProperty": {
               "type": "boolean"
+            },
+            "franchise": {
+              "type": "boolean"
+            },
+            "jobsCreatedOrRetained": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "sba504Goal": {
+              "type": "string",
+              "enum": [
+                "job_creation_retention",
+                "local_economy",
+                "business_development",
+                "new_income",
+                "manufacturing",
+                "labor_surplus_area",
+                "business_district_revitalization",
+                "exports",
+                "women_owned",
+                "veteran_owned",
+                "minority_enterprise",
+                "rural_development",
+                "productivity_competitiveness",
+                "health_safety_environment",
+                "federal_budget_reduction_area",
+                "unemployment_reduction",
+                "energy_reduction",
+                "sustainable_design",
+                "renewable_energy"
+              ]
+            },
+            "useOfProceeds": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "purchase_real_estate",
+                  "construction",
+                  "equipment",
+                  "working_capital",
+                  "inventory",
+                  "business_acquisition",
+                  "partner_buyout",
+                  "debt_refinance",
+                  "debt_refinance_with_expansion",
+                  "startup_costs",
+                  "other"
+                ]
+              }
+            },
+            "equityInjectionCents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
             }
           },
           "required": [

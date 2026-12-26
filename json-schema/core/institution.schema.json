@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.100/institution.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.101/institution.schema.json",
   "title": "Institution",
   "description": "A bank, credit union, lender, broker, insurer, agency, data publisher, or other provider.",
   "x-stability": "stable",
@@ -65,7 +65,9 @@
         "agency_network",
         "investment_adviser",
         "data_publisher",
-        "nonprofit"
+        "nonprofit",
+        "certified_development_company",
+        "small_business_lending_company"
       ],
       "description": "Institution kind, e.g. bank, credit_union, mortgage_broker."
     },
@@ -85,7 +87,8 @@
               "naic",
               "npn",
               "crd",
-              "sec_file"
+              "sec_file",
+              "sba_lender_id"
             ]
           },
           "value": {

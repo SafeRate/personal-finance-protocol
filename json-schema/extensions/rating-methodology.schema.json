@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.100/rating-methodology.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.101/rating-methodology.schema.json",
   "title": "Rating methodology",
   "description": "Experimental. A publisher's rating method: dimensions, definitions, scales, inputs.",
   "x-stability": "experimental",

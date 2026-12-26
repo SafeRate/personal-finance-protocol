@@ -128,6 +128,19 @@
         "storageRef": "r2://documents/doc_binder_1.pdf",
         "sensitivity": "personal"
       }
+    },
+    {
+      "name": "giftLetterUploadedUndated",
+      "record": {
+        "id": "example:doc-gift-letter",
+        "kind": "gift_letter",
+        "issuedBy": "example:inst_wholesale",
+        "receivedAt": "2026-11-17T15:00:00Z",
+        "sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "storageRef": "r2://documents/doc_le_1.pdf",
+        "sensitivity": "personal",
+        "schemaVersion": "0.101.0"
+      }
     }
   ],
   "invalid": [

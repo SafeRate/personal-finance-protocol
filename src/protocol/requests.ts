@@ -27,6 +27,8 @@ export const QuoteRequest = z.object({
    * type, or purchase price. Same state, family, and vertical; one request, one referral, one delivery per provider.
    */
   variants: z.array(Scenario).max(3).default([]),
+  /** The request this one renews (0.101.0), when a shopper asks again after one expired or closed. Providers see the link; nothing else carries over. */
+  previousRequestId: RecordId.optional(),
   requestType: z.enum(["quote_request", "application"]).default("quote_request"),
   routing: z.object({
     /**
@@ -42,7 +44,8 @@ export const QuoteRequest = z.object({
      * Individuals the shopper asked for, such as a loan officer whose link they followed. The provider receives the
      * preference with whether that person is employed and licensed for the request; who handles it stays its decision.
      */
-    preferredOriginators: z.array(z.object({ providerId: RecordId, personId: z.string(), nmlsId: z.string().optional() })).max(10).optional(),
+    preferredOriginators: z.array(z.object({ providerId: RecordId, personId: z.string(), nmlsId: z.string().optional(),
+      npn: z.string().regex(/^\d{1,10}$/).optional() })).max(10).optional(),   // npn: 0.101.0, an insurance producer's National Producer Number
   }),
   attribution: Attribution.optional(),               // which source originated it, and each provider's placement
   createdAt: IsoDateTime,

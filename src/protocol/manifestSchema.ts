@@ -137,7 +137,8 @@ export const Manifest = z.object({
   // keys, for a publisher that serves no operations, such as a signing service whose evidence routers verify.
   if (!m.capabilities.length && writtenFor(m.schemaVersion, SINCE_0_67)) {
     if (m.bindings.length) ctx.addIssue({ code: "custom", path: ["bindings"], message: "a manifest with no capabilities serves no operations: list no bindings" });
-    if (!m.recordKeys?.length) ctx.addIssue({ code: "custom", path: ["recordKeys"], message: "a manifest with no capabilities publishes keys: list recordKeys" });
+    // 0.101.0: or relies on a managed host's keys, as a manifest with capabilities may (PROTOCOL 11b)
+    if (!m.recordKeys?.length && !m.host) ctx.addIssue({ code: "custom", path: ["recordKeys"], message: "a manifest with no capabilities publishes keys: list recordKeys, or a managed host" });
   } else {
     if (!m.capabilities.length) ctx.addIssue({ code: "custom", path: ["capabilities"], message: "list at least one capability" + (writtenFor(m.schemaVersion, SINCE_0_67) ? "" : " (a manifest that only publishes keys is valid from 0.67.0)") });
     if (!m.bindings.length) ctx.addIssue({ code: "custom", path: ["bindings"], message: "say where the listed capabilities are served (bindings)" });

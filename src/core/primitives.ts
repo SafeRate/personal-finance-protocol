@@ -385,6 +385,8 @@ export const Fee = z.object({
   amountCents: Cents.optional(),
   pct: z.number().optional(),
   leSection: z.enum(["A", "B", "C", "E", "F", "G", "H"]).optional(),
+  /** A fee not yet known exactly, as a range in cents (0.101.0), e.g. a title fee before the title company quotes. */
+  rangeCents: CentsRange.optional(),
   inApr: z.boolean().optional(),
   paidBy: z.enum(["borrower", "seller", "lender", "holder"]).default("borrower"),
   waivable: z.boolean().default(false),
@@ -434,6 +436,13 @@ export const Disclosure = z.object({
   contentHash: PrefixedDigest.optional(),
   documentId: z.string().optional(),
   jurisdiction: z.string().optional(),
+  /** The disclosure text's version (0.101.0), when its publisher versions it. */
+  version: PlainText(40, 1).optional(),
+  /**
+   * An affiliated business arrangement (0.101.0), for an affiliated_lender disclosure: the affiliate it discloses, the
+   * relationship in plain words (e.g. "under common ownership"), and the ownership share, percent, when one has a stake.
+   */
+  affiliation: z.strictObject({ institutionId: RecordId, relationship: PlainText(300, 1), ownershipPct: z.number().min(0).max(100).optional() }).optional(),
 });
 
 // ---------------------------------------------------------------- rules
@@ -674,6 +683,7 @@ export const Document = z.object({
     "evidence_of_insurance",                  // an insurer's or agent's evidence of property insurance for a lender (EOI)
     "insurance_binder",                       // temporary coverage bound before the policy issues
     "annuity_illustration", "order_confirmation", "account_statement", "identity_document", "other",
+    "homeowners_policy", "purchase_contract", "gift_letter",   // 0.101.0: what an information request can ask for is a document kind too
   ]),
   issuedBy: z.string().optional(),            // institution id
   subject: z.object({ personId: z.string().optional(), businessId: z.string().optional(), assetId: z.string().optional() }).optional(),
@@ -683,7 +693,8 @@ export const Document = z.object({
   /** A new version replaces an earlier one of the same document: its version number and the id it supersedes. */
   version: z.number().int().min(1).default(1),
   supersedes: RecordId.optional(),
-  periodOrDate: z.union([z.object({ from: IsoDate, to: IsoDate }), IsoDate]),
+  /** The statement period or the document's date. 0.101.0: optional, since an upload may come before anyone reads the date. */
+  periodOrDate: z.union([z.object({ from: IsoDate, to: IsoDate }), IsoDate]).optional(),
   receivedAt: IsoDateTime,
   /** The bytes' digest. The name is historical: the value names its algorithm ("sha256:<hex>", "sha384:<hex>", ...); bare 64-character hex, meaning sha256, only in records written before 0.61.0. */
   sha256: z.string().refine((s) => s.length === 64 || !digestProblem(s), { message: "a digest is <alg>:<lowercase hex>, or (before 0.61.0) 64 hex characters" }),

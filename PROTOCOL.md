@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.100`.** A patch release (0.100.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.101`.** A patch release (0.101.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -497,7 +497,7 @@ Its wire format is compact JWS, ES256 on P-256, `typ: pf-mandate+jwt`, with the 
 | --- | --- | --- | --- |
 | `intent` | No | Allowed operations, limits written as field conditions (e.g. `quoteNoteRate ≤ 6.0`), provider and product scope, expiry, the agent's restatement of the request; it works only for the agent it names (`agentId`) | Delegated actions, e.g. "lock if 6% or lower" |
 | `data_sharing_consent` | Yes for an SSN, raw transactions, documents, contact details, or an offer to beat | One provider; an application, a quote request, or a prequalification; named fields; documents only when named by kind or id; raw transactions only with a `transactions` scope of months and accounts | `submit_application`, `release_contact`, `share_documents`, `fulfill_request`, `request_prequalification`, `request_competing_offer` |
-| `disclosure_acknowledgment` | Yes | A quote and the content hash of each required disclosure | `request_lock` |
+| `disclosure_acknowledgment` | Yes | A quote and the content hash of each required disclosure; from 0.101.0, before any quote, a provider instead (an affiliated business arrangement disclosure at referral, 12 CFR 1024.15). Only a quote's covers a lock | `request_lock` |
 | `lock_acceptance` | Yes | A quote id, the hash of the exact quote, and the lock period, which the request must match | `request_lock` |
 | `esign_consent` | Yes | One provider, the E-SIGN disclosure by version and hash, a demonstration that the person can open the records, and a scope (one signature request, one application, or the provider) | Signing and electronic delivery (section 13b) |
 | `document_signature` | Yes | One document's pre-signing hash in one signature request, and the fields the person filled | Signing (section 13b) |

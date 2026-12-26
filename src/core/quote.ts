@@ -5,7 +5,7 @@
  */
 import { writtenFor, SINCE_0_50, SINCE_0_59, SINCE_0_98, referenceShapeIssues, ordered } from "./primitives";
 import { z } from "zod";
-import { Cents, Currency, Disclosure, Fee, Headline, IsoDateTime, LanguageTag, PaymentPeriod, SchemaVersion, RecordId, TermKey, PriceAdjustment, duplicateKeys } from "./primitives";
+import { Cents, Currency, Disclosure, Fee, Headline, IsoDateTime, LanguageTag, PaymentPeriod, SchemaVersion, RecordId, TermKey, PriceAdjustment, duplicateKeys, PlainText } from "./primitives";
 import { RateLimits } from "./referenceIndex";
 import { EndorsementEntry, PolicyTerm, QuotedDeductible, QuotedValuation, Mortgagees, FinancialStrengthRatings, deductibleCents, repeatedPerils } from "./propertyInsurance";
 
@@ -39,11 +39,11 @@ export const Commitment = z.discriminatedUnion("kind", [Lock, Bind, RateGuarante
 
 /**
  * An upfront guarantee or insurance fee added to the loan. kind: FHA's upfront mortgage insurance premium, the VA
- * funding fee, or USDA's upfront guarantee fee. amountCents is the whole fee; financedCents the part added to the
+ * funding fee, USDA's upfront guarantee fee, or SBA's upfront guaranty fee (0.101.0). amountCents is the whole fee; financedCents the part added to the
  * loan (omitted: all of it), the rest paid in cash at closing.
  */
 export const FinancedFee = z.object({
-  kind: z.enum(["fha_ufmip", "va_funding_fee", "usda_guarantee_fee"]),
+  kind: z.enum(["fha_ufmip", "va_funding_fee", "usda_guarantee_fee", "sba_guaranty_fee"]),
   /** The fee as a percent of the base loan amount (1.75 = 1.75%). */
   pct: z.number().min(0).max(100).optional(),
   amountCents: Cents.nonnegative(),
@@ -106,6 +106,10 @@ export const MortgageInsurance = z.object({
   /** The upfront premium of a single or split premium, as a percent of the loan amount. */
   upfrontRatePct: z.number().min(0).max(100).optional(),
   monthlyCents: Cents.nonnegative().optional(),
+  /** Private MI's coverage: the share of the loan the insurer covers, percent (0.101.0). */
+  coveragePct: z.number().min(0).max(100).optional(),
+  /** The mortgage insurer, by name (0.101.0). */
+  insurer: PlainText(120, 1).optional(),
   /** When it ends. Required when the borrower pays; lender-paid MI is in the rate and has no premium to end. */
   termination: MiTermination.optional(),
 });
@@ -129,6 +133,22 @@ export const FinancingQuoteDetail = z.object({
   discountPoints: z.number().default(0),
   /** Lender credit in points, like discountPoints: percent of the loan amount (0.5 = 0.5%), not cents (engine/options.ts nets the two). */
   lenderCredit: z.number().default(0),
+  /**
+   * The lock period the price assumes, in days (0.101.0). Not a lock: an indicative quote never holds one, and a lock
+   * is its commitment. Prices differ by lock period, so a quote says which it priced.
+   */
+  pricedLockDays: z.number().int().positive().max(400).optional(),
+  /** Seller credits toward the borrower's costs, in cents (0.101.0). */
+  sellerCreditCents: Cents.nonnegative().optional(),
+  /**
+   * An SBA loan's priced figures (0.101.0); the program, guaranty share and fee schedule are on the product. 504: the
+   * first lien here is the third-party lender's, and the debenture and the borrower's contribution complete the project.
+   */
+  sba: z.strictObject({
+    guaranteedCents: Cents.nonnegative().optional(),
+    sba504: z.strictObject({ thirdPartyLoanCents: Cents.positive(), debentureCents: Cents.positive(), borrowerContributionCents: Cents.nonnegative(),
+      debentureRate: z.number().min(0).max(100).optional(), debentureTermMonths: z.number().int().positive().optional() }).optional(),
+  }).optional(),
   /**
    * The price adjustments behind this price, as far as the provider chooses to show them (0.100.0, experimental): each
    * one's points or rate, in the borrower's direction like discountPoints, and which a waiver took off. They explain a
@@ -363,6 +383,12 @@ export const InsuranceQuoteDetail = z.object({
   escrowBilled: z.boolean().optional(),
   /** The carrier's financial-strength ratings when quoted, one per agency. */
   financialStrength: FinancialStrengthRatings.optional(),
+  /** The policy term in months (0.101.0): 12 for most homeowners policies, 6 for many auto policies. */
+  termMonths: z.number().int().positive().max(60).optional(),
+  /** Paying in installments (0.101.0): the monthly premium and any installment fee per payment, in cents. */
+  installments: z.strictObject({ monthlyPremiumCents: Cents.nonnegative(), installmentFeeCents: Cents.nonnegative().optional() }).optional(),
+  /** Days after purchase before coverage takes effect (0.101.0): an NFIP policy usually waits 30. */
+  waitingPeriodDays: z.number().int().min(0).max(365).optional(),
 }).superRefine((d, ctx) => {
   for (const p of repeatedPerils(d.deductibles ?? [])) ctx.addIssue({ code: "custom", path: ["deductibles"], message: `one deductible per peril: ${p} is listed twice` });
   // what a percentage deductible comes to is checked against the quoted dwelling limit, when the quote states one
@@ -437,7 +463,7 @@ export const Quote = z.object({
   productId: z.string().optional(),
   productVersion: z.number().int().optional(),
   /** For an estimate of the market rather than of any lender's product: the program and where the figures come from. */
-  basis: z.object({ kind: z.literal("market"), program: z.string().min(1), source: z.enum(["wholesale_rate_sheets", "published_indexes", "survey", "other"]), note: z.string().optional() }).optional(),
+  basis: z.object({ kind: z.literal("market"), program: z.string().min(1), source: z.enum(["wholesale_rate_sheets", "published_indexes", "survey", "rate_filings", "other"]), note: z.string().optional() }).optional(),
   provider: Provider,
   /** The creditor when a broker quotes. From 0.98.0 a broker's provider quote must name it; an indicative quote or an estimate may not yet. */
   lenderOfRecordId: z.string().optional(),
@@ -454,6 +480,8 @@ export const Quote = z.object({
     label: z.string().min(1).max(80),
     strategy: z.enum(["lowest_rate", "par", "no_points", "lender_credit", "buydown", "lowest_payment", "lowest_cash_to_close", "other"]).optional(),
   }).optional(),
+  /** The provider's note to the person, in plain text (0.101.0), e.g. what the price assumes. Disclosures go in disclosures, never here. */
+  note: PlainText(1000, 1).optional(),
   varianceReasons: z.array(z.enum(["scenario_changed", "market_moved", "appraisal_value", "credit_different", "lock_expired",
     "program_changed", "fees_corrected", "other"])).optional(),   // why it differs from the quote it's based on
   /** The Loan Estimate behind a provider quote: the document is authoritative; the quote's fields make it comparable. */

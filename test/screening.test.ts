@@ -252,5 +252,19 @@ const show = (r: { decision: string; messages: { code: string; field?: string; c
     "priceAdjustmentsFor: an undecided waiver is unknown, with the field to ask for, and takes nothing off", JSON.stringify(noIncome.unknown));
 }
 
+// ---------------------------------------------------------------- 0.101.0: what an anonymous scenario can carry
+{
+  const sc = Scenario.parse((load("scenario.json").valid as { name: string; record: unknown }[]).find((x) => x.name === "refinanceWithLienAndAttributes")!.record);
+  const ctx: Context = { scenario: sc };
+  const roof = evaluateCondition({ field: "attr:roof_age_years", checks: [{ op: "lte", value: 15 }] }, ctx);
+  report(roof.result === true && roof.fieldsUsed[0].from === "scenario.attributes[attributeId=roof_age_years]", "scenario attributes: a rule reads attr:<id> from the scenario", JSON.stringify(roof));
+  report(evaluateCondition({ field: "attr:roof_age_years", checks: [{ op: "lte", value: 15 }] }, { scenario: sc, inputs: { "attr:roof_age_years": 20 } }).result === false, "scenario attributes: a caller's input still wins");
+  report(getField(ctx, "firstLienRate").value === 7.125 && getField(ctx, "firstLienRemainingTermMonths").value === 330 && getField(ctx, "lockDays").value === 45, "firstLien rate and term, and lockDays, resolve from the scenario");
+  const byCbsa = checkGeography(GeoEligibility.parse({ include: [{ kind: "cbsa", code: "16980" }] }), (f) => getField(ctx, f), ctx);
+  const elsewhere = checkGeography(GeoEligibility.parse({ include: [{ kind: "cbsa", code: "31080" }] }), (f) => getField(ctx, f), ctx);
+  report(!byCbsa.blocked && byCbsa.needs.length === 0, "geography: a scenario's CBSA decides a CBSA-offered product", JSON.stringify(byCbsa));
+  report(!!elsewhere.blocked && elsewhere.needs.length === 0, "geography: another CBSA is refused, not asked for", JSON.stringify(elsewhere));
+}
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

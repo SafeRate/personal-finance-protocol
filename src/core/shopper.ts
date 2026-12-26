@@ -10,9 +10,9 @@ import { z } from "zod";
 import { InfoRequest } from "./infoRequests";
 import { Attribution } from "./attribution";
 import { UsState, CountyFips, Zip5, TractGeoid, AttributeValue, Bureau, CreditModel, creditScoreScale, scoreOnModel, Cents, Country, Currency, fact, FactSource, IsoDate, IsoDateTime, LanguageTag, Pct, Residency, SchemaVersion, RecordId, CREDIT_EVENTS } from "./primitives";
-import { CareerStage, NonWarrantableReason, Profession } from "./financingProduct";
+import { CareerStage, NonWarrantableReason, Profession, SBA_504_GOALS } from "./financingProduct";
 import { COMMERCIAL_PROPERTY_TYPES, CONDO_LITIGATION_TYPES } from "./fields";
-import { Peril } from "./propertyInsurance";
+import { DwellingValuation, Peril } from "./propertyInsurance";
 
 // ---------------------------------------------------------------- valuations and assets
 
@@ -125,6 +125,7 @@ export const AssetDescription = z.discriminatedUnion("kind", [
              estimatedValueCents: Cents.optional(),   // the shopper's estimate
              purchasePriceCents: Cents.optional(),    // the contract price
              appraisedValueCents: Cents.optional(),   // if already appraised
+             solar: z.enum(["owned", "leased", "power_purchase_agreement"]).optional(),   // 0.101.0: solar panels, and who owns them
              condo: z.strictObject({ reasons: z.array(NonWarrantableReason), reserveBudgetPct: z.number().optional() }).optional() }),
   z.strictObject({ ...role, kind: z.literal("vehicle"), year: z.number().int(), make: z.string(), model: z.string(), mileage: z.number().int(),
              vehicleType: z.enum(["car", "truck", "suv", "motorcycle", "rv", "ev"]), titleStatus: z.enum(["clean", "salvage", "rebuilt"]), valueCents: Cents,
@@ -348,7 +349,8 @@ export const Scenario = z.object({
   // strict, like the scenario itself: identity (a street address, a name) can't ride along in a nested object
   geo: z.strictObject({ state: UsState, county: CountyFips.optional(), zip: Zip5.optional(),
     tract: TractGeoid.optional(),                          // census tract, for tract-level area median income
-    countySubdivision: z.string().regex(/^\d{5}$/).optional() }),            // a New England town, for HUD income limits there
+    countySubdivision: z.string().regex(/^\d{5}$/).optional(),            // a New England town, for HUD income limits there
+    cbsa: z.string().regex(/^\d{5}$/).optional() }),                       // 0.101.0: the metro or micro area, for products offered by CBSA
   amountCents: Cents.optional(),
   termMonths: z.number().int().optional(),
   /**
@@ -410,7 +412,22 @@ export const Scenario = z.object({
     events: z.array(z.strictObject({ type: z.enum(CREDIT_EVENTS), monthsAgo: z.number().int().min(0) })).optional(),
   }).optional(),
   occupiedMonths: z.number().int().min(0).optional(),  // months the borrower has lived in the subject property
-  firstLien: z.strictObject({ type: z.string(), balanceCents: Cents }).optional(),
+  /** The first lien a refinance pays off or a second sits behind. 0.101.0: its rate, payment and remaining term, for a refinance's benefit. */
+  firstLien: z.strictObject({ type: z.string(), balanceCents: Cents, rate: z.number().min(0).max(100).optional(),
+    monthlyPaymentCents: Cents.nonnegative().optional(), remainingTermMonths: z.number().int().min(0).max(600).optional() }).optional(),
+  /** 0.101.0: the lock period wanted, in days. */
+  lockDays: z.number().int().positive().max(400).optional(),
+  /** 0.101.0: monthly housing costs besides principal and interest, in cents, for a payment and DTI. */
+  housingCosts: z.strictObject({ propertyTaxCents: Cents.nonnegative().optional(), homeownersInsuranceCents: Cents.nonnegative().optional(),
+    floodInsuranceCents: Cents.nonnegative().optional(), hoaCents: Cents.nonnegative().optional() }).optional(),
+  /**
+   * 0.101.0: registered attribute values, without saying whose (roof_age_years, flood_zone). Like the rest of the
+   * scenario, only those the product's rules and questionnaire name; rules read them as attr:<id>.
+   */
+  attributes: z.array(z.strictObject({ attributeId: z.string().regex(/^[a-z0-9_]+(:[a-z0-9_]+)?$/), value: z.union([z.number(), z.boolean(), z.string().max(64)]) })).max(50).optional(),
+  /** 0.101.0: a property insurance quote's policy: the form and how the dwelling is valued, and when it starts. */
+  insurance: z.strictObject({ form: z.enum(["HO-2", "HO-3", "HO-5", "HO-8", "HO-6", "HO-4", "DP-1", "DP-2", "DP-3"]).optional(),
+    valuation: DwellingValuation.optional(), effectiveDate: IsoDate.optional() }).optional(),
   /**
    * 0.90.0: for a new first lien, the financing that will sit behind it, in cents: a down payment assistance second, a
    * piggyback second closing with it, a line its holder resubordinates (at its balance). Absent: none.
@@ -423,7 +440,12 @@ export const Scenario = z.object({
     tangibleNetWorthCents: z.number().int().optional(), avgNetIncomeCents: z.number().int().optional(),
     // SBA real estate: the share the business occupies, new construction or an existing building, the kind of property
     occupancyPct: z.number().min(0).max(100).optional(), newConstruction: z.boolean().optional(),
-    propertyType: z.enum(COMMERCIAL_PROPERTY_TYPES).optional(), specialPurposeProperty: z.boolean().optional() }).optional(),
+    propertyType: z.enum(COMMERCIAL_PROPERTY_TYPES).optional(), specialPurposeProperty: z.boolean().optional(),
+    // 0.101.0: a franchise, jobs created or retained, the 504 public policy goal, what the loan is for, and the equity put in
+    franchise: z.boolean().optional(), jobsCreatedOrRetained: z.number().int().min(0).optional(), sba504Goal: z.enum(SBA_504_GOALS).optional(),
+    useOfProceeds: z.array(z.enum(["purchase_real_estate", "construction", "equipment", "working_capital", "inventory", "business_acquisition",
+      "partner_buyout", "debt_refinance", "debt_refinance_with_expansion", "startup_costs", "other"])).min(1).optional(),
+    equityInjectionCents: Cents.nonnegative().optional() }).optional(),
   /** What qualifies the shopper for some products, without saying who they are. */
   borrower: z.strictObject({
     firstTimeBuyer: z.boolean().optional(), veteran: z.boolean().optional(),

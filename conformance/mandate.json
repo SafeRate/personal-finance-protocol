@@ -132,6 +132,25 @@
           "example:doc_urla"
         ]
       }
+    },
+    {
+      "name": "affiliatedBusinessAcknowledgmentBeforeQuote",
+      "record": {
+        "id": "example:m-aba-ack",
+        "subject": "example:hh_pat_sam",
+        "personId": "example:pat",
+        "issuedAt": "2026-11-17T15:00:00Z",
+        "expiresAt": "2026-12-31T00:00:00Z",
+        "humanPresent": true,
+        "type": "disclosure_acknowledgment",
+        "providerId": "example:inst_wholesale",
+        "disclosures": [
+          {
+            "code": "affiliated_lender",
+            "contentHash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ]
+      }
     }
   ],
   "invalid": [
@@ -315,6 +334,46 @@
         ]
       },
       "expectIssue": "humanPresent"
+    },
+    {
+      "name": "acknowledgmentNamesQuoteAndProvider",
+      "expectIssue": "names a quote or, before one, a provider",
+      "record": {
+        "id": "example:m-ack-both",
+        "subject": "example:hh_pat_sam",
+        "personId": "example:pat",
+        "issuedAt": "2026-11-17T15:00:00Z",
+        "expiresAt": "2026-12-31T00:00:00Z",
+        "humanPresent": true,
+        "type": "disclosure_acknowledgment",
+        "providerId": "example:inst_wholesale",
+        "disclosures": [
+          {
+            "code": "affiliated_lender",
+            "contentHash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "quoteId": "example:q_prov_1"
+      }
+    },
+    {
+      "name": "acknowledgmentNamesNeither",
+      "expectIssue": "names a quote or, before one, a provider",
+      "record": {
+        "id": "example:m-ack-neither",
+        "subject": "example:hh_pat_sam",
+        "personId": "example:pat",
+        "issuedAt": "2026-11-17T15:00:00Z",
+        "expiresAt": "2026-12-31T00:00:00Z",
+        "humanPresent": true,
+        "type": "disclosure_acknowledgment",
+        "disclosures": [
+          {
+            "code": "affiliated_lender",
+            "contentHash": "sha256:abababababababababababababababababababababababababababababababab"
+          }
+        ]
+      }
     }
   ]
 }

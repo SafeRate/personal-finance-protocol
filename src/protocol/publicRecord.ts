@@ -7,7 +7,7 @@
 import { z } from "zod";
 import { IsoDateTime, PlainText, RecordId, SchemaVersion } from "../core/primitives";
 
-export const PUBLIC_SOURCES = ["hmda_lar", "nmls_consumer_access", "ffiec_call_report", "fdic_bankfind", "ncua", "sec_edgar", "state_regulator", "other"] as const;
+export const PUBLIC_SOURCES = ["hmda_lar", "nmls_consumer_access", "ffiec_call_report", "fdic_bankfind", "ncua", "sec_edgar", "state_regulator", "sba_foia", "other"] as const;   // sba_foia: 0.101.0, SBA's public loan data
 
 export const PublicRecord = z.object({
   id: RecordId,                                         // in the publisher's own namespace

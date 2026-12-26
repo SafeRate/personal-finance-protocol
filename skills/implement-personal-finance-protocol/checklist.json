@@ -1,11 +1,11 @@
 {
-  "schema": "0.100",
+  "schema": "0.101",
   "source": "https://personalfinanceprotocol.org/spec/",
   "requirements": [
     {
-      "id": "pfp-intro-376424",
+      "id": "pfp-intro-38d433",
       "level": "MUST NOT",
-      "text": "A patch release (0.100.x) never changes a schema.",
+      "text": "A patch release (0.101.x) never changes a schema.",
       "section": "intro",
       "heading": "Introduction",
       "anchor": "personal-finance-protocol",
@@ -536,6 +536,16 @@
       "heading": "6. Mandates",
       "anchor": "6-mandates",
       "line": 499,
+      "url": "https://personalfinanceprotocol.org/spec/#6-mandates"
+    },
+    {
+      "id": "pfp-6-b3081b",
+      "level": "ONLY",
+      "text": "`disclosure_acknowledgment`: Only a quote's covers a lock.",
+      "section": "6",
+      "heading": "6. Mandates",
+      "anchor": "6-mandates",
+      "line": 500,
       "url": "https://personalfinanceprotocol.org/spec/#6-mandates"
     },
     {

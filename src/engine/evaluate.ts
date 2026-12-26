@@ -34,7 +34,13 @@ export function getField(ctx: Context, id: string, cache: Cache = new Map()): Fi
   const hit = cache.get(id); if (hit) return hit;
   let use: FieldUse = { field: id, value: undefined, from: "missing" };
   if (id.startsWith("attr:")) {
-    const v = ctx.inputs?.[id]; use = v == null ? use : { field: id, value: v, from: "inputs" };
+    const v = ctx.inputs?.[id];
+    if (v != null) use = { field: id, value: v, from: "inputs" };
+    else {   // 0.101.0: or a value the scenario carries, without saying whose
+      const attrs = resolvePath(ctx, "scenario.attributes") as { attributeId: string; value: unknown }[] | undefined;
+      const hit = Array.isArray(attrs) ? attrs.find((a) => a.attributeId === id.slice(5)) : undefined;
+      if (hit?.value != null) use = { field: id, value: hit.value, from: `scenario.attributes[attributeId=${hit.attributeId}]` };
+    }
   } else {
     const def = (FIELDS as Record<string, FieldDef>)[id];
     if (!def) throw new Error(`unknown field ${id}`);

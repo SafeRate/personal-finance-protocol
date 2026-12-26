@@ -479,10 +479,13 @@ function applyPinning(r: Registration, fresh: StoredManifest, at: string): { reg
   return { reg: { ...r, keys: { history: pins.history, pending, ...notices } }, held: t.reasons, ...(alert ? { alert } : {}) };
 }
 
+/** What a host signs for a host-vouched publisher: never its institution record, so who it is stays its own to say. */
+const HOST_VOUCHED_KINDS = ["financing-product", "deposit-product", "insurance-product", "provider-profile", "license"];
+
 const toRegistration = (r: Registration): PublisherRegistration => {
   const t = trustOf(r);
   if (t.level === "host_vouched")   // no keys of its own: the host signs its records, naming itself as host
-    return { publisherId: r.publisherId, domain: r.domain, keys: {}, host: { domain: r.domain, kinds: ["financing-product", "deposit-product", "insurance-product", "provider-profile", "license"], keys: keysFromManifest(r.manifest.recordKeys ?? []) }, domainVerified: true };
+    return { publisherId: r.publisherId, domain: r.domain, keys: {}, host: { domain: r.domain, kinds: HOST_VOUCHED_KINDS, keys: keysFromManifest(r.manifest.recordKeys ?? []) }, domainVerified: true };
   return { publisherId: r.publisherId, domain: r.domain, keys: keysFromManifest(r.manifest.recordKeys ?? []), host: hostFromManifest(r.manifest.host), domainVerified: true };
 };
 
@@ -1075,7 +1078,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     if (!r) return c.json({ error: "not registered" }, 404);
     const t = trustOf(r);
     return c.json({ publisherId: r.publisherId, domain: r.domain, manifestHost: r.manifestHost ?? null, registeredAt: r.registeredAt, manifestFetchedAt: r.fetchedAt,
-      trust: t, approval: approvalOf(await approved(c.env, r)), recordKeys: t.level === "host_vouched" ? [] : r.manifest.recordKeys ?? [], host: t.level === "host_vouched" ? { domain: r.domain, signsFor: "everything" } : r.manifest.host ?? null, license: r.license,
+      trust: t, approval: approvalOf(await approved(c.env, r)), recordKeys: t.level === "host_vouched" ? [] : r.manifest.recordKeys ?? [], host: t.level === "host_vouched" ? { domain: r.domain, kinds: HOST_VOUCHED_KINDS } : r.manifest.host ?? null, license: r.license,
       ...(t.level === "domain_verified" ? { pinnedSet: signingSetHash(r.manifest), keyChangePending: !!r.keys?.pending } : {}) });
   })
 

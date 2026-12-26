@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.100/quote-response.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.101/quote-response.schema.json",
   "title": "Quote response",
   "description": "A provider's answer from any channel (API, portal, email, pricing engine): acknowledged, quoted (indicative quotes), needs info (by field), declined (reason codes), or referred; pricing differences declared as assumptions; email-parsed drafts need confirmation.",
   "x-stability": "stable",
@@ -168,6 +168,7 @@
                   "wholesale_rate_sheets",
                   "published_indexes",
                   "survey",
+                  "rate_filings",
                   "other"
                 ]
               },
@@ -320,6 +321,11 @@
               "label"
             ]
           },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
           "varianceReasons": {
             "type": "array",
             "items": {
@@ -466,6 +472,36 @@
                     "G",
                     "H"
                   ]
+                },
+                "rangeCents": {
+                  "type": "object",
+                  "properties": {
+                    "min": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "max": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
                 },
                 "inApr": {
                   "type": "boolean"
@@ -632,6 +668,35 @@
                 },
                 "jurisdiction": {
                   "type": "string"
+                },
+                "version": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "affiliation": {
+                  "type": "object",
+                  "properties": {
+                    "institutionId": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+                    },
+                    "relationship": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "ownershipPct": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
+                    }
+                  },
+                  "required": [
+                    "institutionId",
+                    "relationship"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "required": [
@@ -912,6 +977,63 @@
                     "default": 0,
                     "type": "number"
                   },
+                  "pricedLockDays": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 400
+                  },
+                  "sellerCreditCents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "sba": {
+                    "type": "object",
+                    "properties": {
+                      "guaranteedCents": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "sba504": {
+                        "type": "object",
+                        "properties": {
+                          "thirdPartyLoanCents": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "debentureCents": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "borrowerContributionCents": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "debentureRate": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "debentureTermMonths": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "thirdPartyLoanCents",
+                          "debentureCents",
+                          "borrowerContributionCents"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "additionalProperties": false
+                  },
                   "priceAdjustments": {
                     "type": "array",
                     "items": {
@@ -1081,7 +1203,8 @@
                         "enum": [
                           "fha_ufmip",
                           "va_funding_fee",
-                          "usda_guarantee_fee"
+                          "usda_guarantee_fee",
+                          "sba_guaranty_fee"
                         ]
                       },
                       "pct": {
@@ -1279,6 +1402,16 @@
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 9007199254740991
+                      },
+                      "coveragePct": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      "insurer": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
                       },
                       "termination": {
                         "oneOf": [
@@ -1617,7 +1750,8 @@
                             "wind_hail",
                             "named_storm",
                             "hurricane",
-                            "earthquake"
+                            "earthquake",
+                            "wildfire"
                           ]
                         },
                         "amountCents": {
@@ -1842,6 +1976,35 @@
                         }
                       ]
                     }
+                  },
+                  "termMonths": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 60
+                  },
+                  "installments": {
+                    "type": "object",
+                    "properties": {
+                      "monthlyPremiumCents": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "installmentFeeCents": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "monthlyPremiumCents"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "waitingPeriodDays": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 365
                   }
                 },
                 "required": [

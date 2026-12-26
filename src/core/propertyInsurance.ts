@@ -12,7 +12,7 @@ import { Cents, IsoDate, UsState } from "./primitives";
  * The perils a deductible can apply to. all_other_perils is the policy's ordinary deductible; the others replace it
  * for a loss from that peril, as the policy (and, for hurricanes, the state's law) defines it.
  */
-export const Peril = z.enum(["all_other_perils", "wind_hail", "named_storm", "hurricane", "earthquake"]);
+export const Peril = z.enum(["all_other_perils", "wind_hail", "named_storm", "hurricane", "earthquake", "wildfire"]);   // wildfire: 0.101.0
 export type PerilT = z.infer<typeof Peril>;
 
 /** A percentage of the dwelling limit (Coverage A), above 0 and at most 100: 2 means 2%. */

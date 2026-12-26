@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.100/action.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.101/action.schema.json",
   "title": "Action",
   "description": "Experimental. A state-changing request (order, application delivery, lock, bind, account opening, transfer, standing instruction) with authorization, idempotency key, status history.",
   "x-stability": "experimental",
@@ -277,6 +277,36 @@
                       "G",
                       "H"
                     ]
+                  },
+                  "rangeCents": {
+                    "type": "object",
+                    "properties": {
+                      "min": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "max": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
                   },
                   "inApr": {
                     "type": "boolean"
@@ -604,6 +634,9 @@
                             "hcltv",
                             "firstLienType",
                             "firstLienBalanceCents",
+                            "firstLienRate",
+                            "firstLienMonthlyPaymentCents",
+                            "firstLienRemainingTermMonths",
                             "homeEquityLoansLast12mo",
                             "state",
                             "loanLimitClass",
@@ -1147,6 +1180,9 @@
                           "hcltv",
                           "firstLienType",
                           "firstLienBalanceCents",
+                          "firstLienRate",
+                          "firstLienMonthlyPaymentCents",
+                          "firstLienRemainingTermMonths",
                           "homeEquityLoansLast12mo",
                           "state",
                           "loanLimitClass",

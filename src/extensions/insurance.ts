@@ -38,7 +38,8 @@ export const InsuranceProduct = z.object({
   effectiveDate: IsoDate, meta: RecordMeta, geo: GeoEligibility,
   /** Where a person starts a quote or an application for this policy: a page on the insurer's own site. */
   applyUrl: HttpsUrl.optional(),
-  line: z.enum(["homeowners", "condo", "renters", "landlord", "flood", "earthquake", "umbrella", "auto", "boat", "title", "annuity"]),
+  /** dic (0.101.0): difference in conditions, a policy that covers what a basic policy such as a state FAIR Plan's leaves out. */
+  line: z.enum(["homeowners", "condo", "renters", "landlord", "flood", "earthquake", "umbrella", "auto", "boat", "title", "annuity", "dic"]),
   /**
    * The standard policy form, for property lines. Homeowners: HO-2 (named perils), HO-3 (open perils on the dwelling),
    * HO-5 (open perils on dwelling and contents), HO-8 (modified coverage, for homes whose replacement cost is well

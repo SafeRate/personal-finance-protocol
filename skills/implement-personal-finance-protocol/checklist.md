@@ -1,7 +1,7 @@
-# Requirements checklist (v0.100)
+# Requirements checklist (v0.101)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 341 statements:
-2 SHOULD NOT, 114 MUST NOT, 62 MUST, 12 SHOULD, 40 REFUSED, 66 ONLY, 45 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 342 statements:
+2 SHOULD NOT, 114 MUST NOT, 62 MUST, 12 SHOULD, 40 REFUSED, 67 ONLY, 45 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-376424`: A patch release (0.100.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-38d433`: A patch release (0.101.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -100,6 +100,7 @@ the section as well. Each id is stable while the sentence's wording is.
 ## [6. Mandates](https://personalfinanceprotocol.org/spec/#6-mandates)
 
 - [ ] **ONLY** `pfp-6-a03ce4`: `data_sharing_consent`: One provider; an application, a quote request, or a prequalification; named fields; documents only when named by kind or id; raw transactions only with a `transactions` scope of months and accounts.
+- [ ] **ONLY** `pfp-6-b3081b`: `disclosure_acknowledgment`: Only a quote's covers a lock.
 - [ ] **MUST** `pfp-6-6caa82`: `lock_acceptance`: A quote id, the hash of the exact quote, and the lock period, which the request must match.
 - [ ] **MUST NOT** `pfp-6-1c7ad0`: The schema itself holds the person-present rule for what an agent must never share alone.
 - [ ] **REFUSED** `pfp-6-82d258`: Otherwise it isn't a valid mandate, whatever version it states, and a verifier refuses it with `mandate.human_required`.

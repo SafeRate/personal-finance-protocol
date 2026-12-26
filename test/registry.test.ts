@@ -106,6 +106,8 @@ report(hostedManifest.success, "manifest: a lender names a managed host, its key
 report(!Manifest.safeParse({ ...lenderManifest.data, host: { ...host, keys: [{ ...host.keys[0], kid: "records-2026" }] } }).success, "manifest: a host key can't reuse one of the lender's own kids");
 report(!Manifest.safeParse({ ...lenderManifest.data, host: { ...host, kinds: ["institution"] } }).success, "manifest: a host can't sign the lender's institution record");
 report(Manifest.safeParse({ ...lenderManifest.data, recordKeys: undefined, host }).success, "manifest: a lender can rely on its host alone, with no keys of its own");
+report(Manifest.safeParse({ ...lenderManifest.data, schemaVersion: "0.101.0", capabilities: [], bindings: [], recordKeys: undefined, host }).success, "manifest (0.101.0): a publisher with no operations can rely on its host's keys too");
+report(!Manifest.safeParse({ ...lenderManifest.data, schemaVersion: "0.101.0", capabilities: [], bindings: [], recordKeys: undefined }).success, "manifest: with no operations, no keys and no host, it publishes nothing");
 
 const grant = hostFromManifest(hostedManifest.data!.host);
 registry.registerPublisher({ publisherId: LENDER, domain: "wholesale.example", keys: keysFromManifest(recordKeys), host: grant, domainVerified: true });

@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.100/mandate.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.101/mandate.schema.json",
   "title": "Mandate claims",
   "description": "What a person authorized: an intent with limits, data-sharing consent, a disclosure acknowledgment, or a lock acceptance bound to a quote hash.",
   "x-stability": "stable",
@@ -183,6 +183,9 @@
                               "hcltv",
                               "firstLienType",
                               "firstLienBalanceCents",
+                              "firstLienRate",
+                              "firstLienMonthlyPaymentCents",
+                              "firstLienRemainingTermMonths",
                               "homeEquityLoansLast12mo",
                               "state",
                               "loanLimitClass",
@@ -573,6 +576,11 @@
           "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
           "description": "The quote it's about."
         },
+        "providerId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+          "description": "The provider it's given to, or the one it's about."
+        },
         "disclosures": {
           "minItems": 1,
           "type": "array",
@@ -602,7 +610,6 @@
         "expiresAt",
         "humanPresent",
         "type",
-        "quoteId",
         "disclosures"
       ]
     },
@@ -1570,6 +1577,9 @@
                           "hcltv",
                           "firstLienType",
                           "firstLienBalanceCents",
+                          "firstLienRate",
+                          "firstLienMonthlyPaymentCents",
+                          "firstLienRemainingTermMonths",
                           "homeEquityLoansLast12mo",
                           "state",
                           "loanLimitClass",

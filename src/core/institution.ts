@@ -76,9 +76,11 @@ export const Institution = z.object({
     "investment_adviser",                                   // 0.73.0: a registered investment adviser (SEC or state)
     "data_publisher",                                       // 0.77.0: publishes market, reference or property data and offers no financial product
     "nonprofit",                                            // 0.83.0: a nonprofit, such as one that runs down payment assistance
+    "certified_development_company",                        // 0.101.0: an SBA certified development company, which makes 504 loans
+    "small_business_lending_company",                       // 0.101.0: a nondepository lender SBA licenses to make 7(a) loans
   ]),
   identifiers: z.array(z.object({
-    scheme: z.enum(["nmls", "lei", "rssd", "fdic_cert", "ncua_charter", "naic", "npn", "crd", "sec_file"]),
+    scheme: z.enum(["nmls", "lei", "rssd", "fdic_cert", "ncua_charter", "naic", "npn", "crd", "sec_file", "sba_lender_id"]),   // sba_lender_id: 0.101.0, the id SBA gives a participating lender
     value: z.string(),
   })),
   /** Required for every kind but data_publisher (0.77.0), an ordinary company with no charter to name, government (0.78.0), and nonprofit (0.83.0). */

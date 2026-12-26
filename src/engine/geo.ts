@@ -29,7 +29,12 @@ export function checkGeography(geo: z.infer<typeof GeoEligibility>, get: (field:
   const state = get("state");
   const inputs = (ctx.inputs ?? {}) as Record<string, unknown>;
   /** A lookup the caller supplies as an input; missing until it does. */
-  const lookup = (field: string): Use => inputs[field] == null ? { field, value: undefined, from: "missing" } : { field, value: inputs[field], from: "inputs" };
+  const lookup = (field: string): Use => {
+    if (inputs[field] != null) return { field, value: inputs[field], from: "inputs" };
+    // 0.101.0: a scenario may state its CBSA
+    const cbsa = field === "cbsa" ? resolvePath(ctx, "scenario.geo.cbsa") : undefined;
+    return cbsa != null ? { field, value: cbsa, from: "scenario.geo.cbsa" } : { field, value: undefined, from: "missing" };
+  };
   /** Whether a place matches: true, false, or the field whose value is missing. */
   const matches = (g: Ref): boolean | Use => {
     const by = (u: Use, want: unknown) => (u.value === undefined ? u : u.value === want);
