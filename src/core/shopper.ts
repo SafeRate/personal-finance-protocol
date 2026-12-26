@@ -5,7 +5,7 @@
  *   Application – what is shared with one provider, field by field, under consent.
  * Household and Business values are Facts (as-of date, source, verification).
  */
-import { writtenFor, SINCE_0_50, SINCE_0_59, idCarriesData, digestsNameAlgorithm, referenceShapeIssues, valuesAt, numberIssues, ordered, Occupancy } from "./primitives";
+import { writtenFor, SINCE_0_50, SINCE_0_59, idCarriesData, UNSAFE_TEXT, digestsNameAlgorithm, referenceShapeIssues, valuesAt, numberIssues, ordered, Occupancy } from "./primitives";
 import { z } from "zod";
 import { InfoRequest } from "./infoRequests";
 import { Attribution } from "./attribution";
@@ -496,6 +496,14 @@ export const Scenario = z.object({
     // a make or model is a short label: letters, digits, spaces and a little punctuation, with no long digit run
     for (const p of ["collateral[].make", "collateral[].model"]) for (const { at, v } of valuesAt(s, p))
       if (typeof v === "string" && (!/^[A-Za-z0-9][A-Za-z0-9 .&'+\/-]{0,47}$/.test(v) || /\d{5,}/.test(v))) add(at, `a make or model is a short label (such as "Sedan"), not free text: ${echo(v)}`);
+    // 0.101.1: an attribute value is a number, a yes or no, or a short code or label (a flood zone, a date): one value per
+    // attribute, and no email address, link, long digit run (a phone, a Social Security or an account number) or hidden character
+    const attrIds = (s.attributes ?? []).map((a) => a.attributeId);
+    (s.attributes ?? []).forEach((a, i) => {
+      if (attrIds.indexOf(a.attributeId) !== i) add(["attributes", i, "attributeId"], `attribute ${a.attributeId} is given more than once`);
+      if (typeof a.value === "string" && (UNSAFE_TEXT.test(a.value) || /@|:\/\/|\d{7,}|(?:\d[-_. ]?){9,}/.test(a.value)))
+        add(["attributes", i, "value"], "an attribute value is a short code or label, not an email address, link, long number or hidden character");
+    });
     if (s.business && !/^\d{2,6}$/.test(s.business.naics)) add(["business", "naics"], "a NAICS code is 2 to 6 digits");
     if (s.id.length > 128 || idCarriesData(s.id)) add(["id"], "a scenario id is opaque and at most 128 characters: no dates, long digit runs or email addresses");
     referenceShapeIssues(s, ["householdRef"], add);

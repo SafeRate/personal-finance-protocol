@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.101.1 — Scenario attributes carry codes, not identity
+
+Published 2026-12-25. Patch, released before 0.101.0 reached npm. From an audit of 0.101.0.
+
+- **`Scenario.attributes` follows the scenario's anonymity rule.** A scenario's open strings are codes or short labels, and 0.101.0's new attribute values weren't checked like the rest. A string value now refuses an email address, a link, a run of seven or more digits or nine digits with separators (a phone, Social Security or account number) and hidden characters. Codes, dates and labels such as `0.2 PCT ANNUAL CHANCE` still pass.
+- **One value per attribute.** An `attributeId` given twice is refused; before, a rule read whichever came first.
+- Fixtures: `attributeDateAndFloodLabel` (valid); `attributeValueEmail`, `attributeValueSsn`, `attributeIdTwice` (invalid).
+
 ## 0.101.0 — What quotes, scenarios and SBA and insurance records were missing
 
 Published 2026-12-25. Minor: new optional fields and enum values; nothing that was valid stops being valid. **Before 1.0 a caret range stops at the next minor**, so `^0.100.0` never reaches this release: take it with `bun add personal-finance-protocol@^0.101.0`.
