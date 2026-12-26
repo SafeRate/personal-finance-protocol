@@ -1,4 +1,4 @@
-# Requirements checklist (v0.106)
+# Requirements checklist (v0.107)
 
 Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 364 statements:
 2 SHOULD NOT, 130 MUST NOT, 62 MUST, 12 SHOULD, 42 REFUSED, 70 ONLY, 46 REQUIRED.
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-1dde6b`: A patch release (0.106.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-67ed2b`: A patch release (0.107.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)

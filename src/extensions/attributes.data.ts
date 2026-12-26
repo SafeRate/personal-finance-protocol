@@ -615,7 +615,7 @@ export const ATTRIBUTES_DATA: unknown[] = [
     "label": "Stories above ground",
     "subject": "property",
     "type": "number",
-    "unit": "count",
+    "unit": "stories",
     "range": {
       "min": 1,
       "max": 10

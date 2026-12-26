@@ -96,6 +96,9 @@ report(!("propertyFacts" in (Scenario as unknown as { shape: Record<string, unkn
   const forced = signPropertyFacts(now, ec.privateKey, "svc-es256", [{ key: pq.secretKey, kid: "svc-mldsa65" }], { attributes: noUnit });
   const issues = propertyFactsIssues(forced, lookup, NOW, { attributes: true });
   report(issues.some((m) => m.includes("whole number")), "property facts: a verifier checking attributes refuses a fractional count on a 0.106.0 record", issues.join("; "));
+  // 0.107.0: stories has its own unit, since half-stories are real
+  report(propertyFactAttributeIssues([{ attributeId: "stories", value: 1.5 }]).length === 0, "property facts: 1.5 stories (a Cape Cod) passes");
+  report(propertyFactAttributeIssues([{ attributeId: "stories", value: 11 }]).length === 1, "property facts: stories keeps its range");
   report(propertyFactAttributeIssues(faces(2.5)).length === 1 && propertyFactAttributeIssues(faces(2.5), REGISTERED_ATTRIBUTES, "0.95.0").length === 0, "property facts: without a schemaVersion, facts are judged as written now");
 }
 

@@ -606,7 +606,7 @@ export const Attribute = z.object({
   label: z.string(),
   subject: z.enum(["property", "vehicle", "vessel", "person", "business"]),
   type: z.enum(["number", "boolean", "enum", "date"]),
-  unit: z.enum(["ft", "mi", "years", "sqft", "cents", "score", "count", "pct", "deg"]).optional(),   // pct 0.74.0; deg 0.77.0 (compass bearings and slopes)
+  unit: z.enum(["ft", "mi", "years", "sqft", "cents", "score", "count", "pct", "deg", "stories"]).optional(),   // pct 0.74.0; deg 0.77.0 (compass bearings and slopes); stories 0.107.0 (half-stories are real, so not a count)
   values: z.array(z.string()).optional(),               // required for enums
   range: Range.optional(),
   /** What the attribute means, in plain words (0.77.0). */

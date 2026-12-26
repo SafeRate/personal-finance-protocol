@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.107.0 — Half-stories are real
+
+Published 2026-12-26. Minor: a new unit value for attributes, and the attribute registry changes. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.107.0`.
+
+- **`stories` is no longer a count.** It now has its own unit, `stories`, and keeps its range of 1 to 10. 0.106.0's whole-number rule refused 1.5 or 2.5 stories, but half-stories are ordinary assessor and insurance classifications (a Cape Cod, a Victorian), not mistakes. The rule still applies to the four attributes that count discrete events or objects, where a fraction can't mean anything: `claims_5y`, `violations_3y`, `at_fault_accidents_5y` and `roof_face_count`.
+  - The rule reads an attribute's unit from the registry the checker holds. A signer or verifier still on 0.106.0 keeps refusing half-stories until it upgrades, or until it's given this release's attributes through its `attributes` option.
+- `Attribute.unit` gains `stories`.
+
 ## 0.106.0 — A count is a whole number
 
 Published 2026-12-26. Minor: a new rule for property facts written for 0.106.0. Records written for earlier versions keep the earlier rule. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.106.0`.
