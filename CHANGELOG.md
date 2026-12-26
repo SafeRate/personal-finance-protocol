@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.103.1 — An expired watch stays expired
+
+Published 2026-12-25. Patch, released before 0.103.0 reached npm. From the audit of 0.103.0.
+
+- A watch past its expiry, but not yet marked expired by the router's tick, could be edited (`update_watch`) or resumed. Both now mark it expired first and refuse it. A paused watch expires too, so resuming one after its expiry can't bring it back.
+
 ## 0.103.0 — Directories, ratings and promptness, relationships from either side, and the person's own acts
 
 Published 2026-12-25. Minor: new record kinds, fields and enum values. Rules that are new apply to records written for 0.103.0, apart from registry checks on new kinds and fields. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.103.0`.

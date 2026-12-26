@@ -191,5 +191,15 @@ report(router.watches.get("example:w-2")!.status === "expired", "expiry: a watch
   report(RateObservation.safeParse({ ...obs(), source: "rate_sheet", rateSheetAsOf: "2026-11-30T16:00:00Z" }).success, "observation: a rate sheet says when it's dated");
 }
 
+// 0.103.1: a watch past its expiry can't be edited or resumed, even before a tick marks it expired
+{
+  clock = "2026-12-01T10:00:00Z";
+  router.createWatch(watch("example:w-short", { schemaVersion: "0.103.0", channels: [{ kind: "email", to: "pat@home.example" }], createdAt: clock, expiresAt: "2026-12-02T00:00:00Z" }) as never, "example:owner-1");
+  router.setWatchStatus("example:w-short", "paused", "example:owner-1");
+  clock = "2026-12-03T00:00:00Z";
+  report(router.updateWatch("example:w-short", { status: "active" }, "example:owner-1").some((x) => x.includes("expired")) && router.setWatchStatus("example:w-short", "active", "example:owner-1").some((x) => x.includes("expired")),
+    "expiry: a watch past its expiry isn't revived by an edit or a resume");
+}
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

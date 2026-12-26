@@ -56,6 +56,7 @@ export const watchMethods = {
     const w = this.watches.get(id);
     if (!w) return ["unknown watch"];
     if (by !== undefined && this.watchOwners.get(id) !== by) return [WATCH_NOT_YOURS];
+    this.watchLive(w);   // 0.103.1: past its expiry is expired, whether or not a tick has marked it yet
     if (w.status === "expired" || w.status === "cancelled") return [`the watch is ${w.status}`];
     const { status, ...prefs } = changes;
     const set = Object.fromEntries(Object.entries(prefs).filter(([, v]) => v !== undefined));
@@ -76,13 +77,15 @@ export const watchMethods = {
     const w = this.watches.get(id);
     if (!w) return ["unknown watch"];
     if (by !== undefined && this.watchOwners.get(id) !== by) return [WATCH_NOT_YOURS];
+    this.watchLive(w);   // 0.103.1: past its expiry is expired, whether or not a tick has marked it yet
     if (w.status === "expired" || w.status === "cancelled") return [`the watch is ${w.status}`];
     w.status = status;
     return [];
   },
    // watch|observation hash: alerted (or kept for a digest) already
   watchLive(this: ReferenceRouter, w: RateWatchT) {
-    if (w.status === "active" && instant(w.expiresAt) <= instant(this.o.now())) w.status = "expired";
+    // 0.103.1: a paused watch expires too, so resuming it after its expiry can't bring it back
+    if ((w.status === "active" || w.status === "paused") && instant(w.expiresAt) <= instant(this.o.now())) w.status = "expired";
     return w.status === "active";
   },
 
