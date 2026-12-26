@@ -8,6 +8,7 @@ import { canonicalHashMatches } from "../core/canonical";
 import { Quote, type Quote as QuoteT } from "../core/quote";
 import { zodIssues } from "../core/primitives";
 import { checkSigned, signClaims, signedIssue, unsignedFields, windowOf, type SignKey, type Signer, type SigningKey } from "./signatures";
+import type { HostGrant } from "./registry";
 import { QUOTE_TYP, quoteBody, quoteClaims, normalQuote, type QuoteToSign } from "./quoteClaims";
 export * from "./quoteClaims";
 
@@ -24,8 +25,13 @@ export function signQuote(q: QuoteToSign, key: SignKey, kid: string, also: Signe
  * in the future and hasn't expired. `providerKeys` gives the keys an institution's manifest lists, pinned as a
  * registry pins them, or undefined when they aren't known. An unsigned quote is refused here: this checks signatures.
  * `allowExpired` checks a quote kept for the record (a comparison, a complaint) after its price stopped being valid.
+ *
+ * 0.105.0: a quote naming a `host` was signed by the provider's managed host. `providerHost` gives the host grant the
+ * provider's manifest lists (hostFromManifest); the quote verifies against the host's keys only when it names that
+ * host's domain, the grant has `quotes`, and the grant hasn't ended at `at`. A quote without `host` verifies against the
+ * provider's own keys, as in 0.104.0.
  */
-export function quoteSignatureIssues(received: unknown, providerKeys: (institutionId: string) => Record<string, SigningKey> | undefined, at: string, opts: { allowExpired?: boolean } = {}): string[] {
+export function quoteSignatureIssues(received: unknown, providerKeys: (institutionId: string) => Record<string, SigningKey> | undefined, at: string, opts: { allowExpired?: boolean; providerHost?: (institutionId: string) => (HostGrant & { quotes?: boolean }) | undefined } = {}): string[] {
   const p = Quote.safeParse(received);
   if (!p.success) return zodIssues(p.error);
   const q = p.data;
@@ -33,14 +39,24 @@ export function quoteSignatureIssues(received: unknown, providerKeys: (instituti
   const extra = unsignedFields(received, q);
   if (extra.length) return [`the quote carries fields the signature doesn't cover (${extra.join(", ")})`];
   const who = q.provider.institutionId;
-  const keys = providerKeys(who);
-  if (!keys) return [`${who} isn't a provider whose keys are known`];
+  let keys: Record<string, SigningKey> | undefined;
+  if (q.host) {
+    const host = opts.providerHost?.(who);
+    if (!host || host.domain !== q.host) return [`${q.host} isn't ${who}'s managed host`];
+    if (!host.quotes) return [`${who}'s managed host can't sign quotes`];
+    if (host.validUntil && Date.parse(at) >= Date.parse(host.validUntil)) return [`${who}'s grant to ${q.host} has ended`];
+    keys = host.keys;
+  } else {
+    keys = providerKeys(who);
+    if (!keys) return [`${who} isn't a provider whose keys are known`];
+  }
+  const signer = q.host ?? who;
   if (Date.parse(q.createdAt) > Date.parse(at) + 5 * 60_000) return [`the quote is dated ${q.createdAt}, in the future`];
-  const s = checkSigned(q.signature, q.cosignatures, keys, at, `${who}'s`, QUOTE_TYP);   // judged now, not at the date the quote states
-  if (!s.ok) return [signedIssue(s.issue, "the quote", who, `${who}'s`)];
+  const s = checkSigned(q.signature, q.cosignatures, keys, at, `${signer}'s`, QUOTE_TYP);   // judged now, not at the date the quote states
+  if (!s.ok) return [signedIssue(s.issue, "the quote", signer, `${signer}'s`)];
   if (s.all.some((c) => { const w = windowOf(c.entry); return w.validUntil && Date.parse(q.createdAt) >= Date.parse(w.validUntil); })) return ["the key had stopped being valid when the quote was made"];
   const got = s.primary.claims;
-  if (got.quoteId !== q.id || got.institutionId !== who || got.expiresAt !== q.expiresAt || !canonicalHashMatches(got.quoteHash, quoteBody(q))) return ["the quote changed after the provider signed it"];
+  if (got.quoteId !== q.id || got.institutionId !== who || got.expiresAt !== q.expiresAt || got.host !== q.host || !canonicalHashMatches(got.quoteHash, quoteBody(q))) return ["the quote changed after the provider signed it"];
   if (!opts.allowExpired && Date.parse(q.expiresAt) <= Date.parse(at)) return [`the quote expired at ${q.expiresAt}`];
   return [];
 }

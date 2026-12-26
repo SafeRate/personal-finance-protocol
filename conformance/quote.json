@@ -2142,6 +2142,62 @@
           }
         ]
       }
+    },
+    {
+      "name": "hostSignedQuote",
+      "record": {
+        "id": "example-lender:q-hosted-1",
+        "schemaVersion": "0.105.0",
+        "currency": "USD",
+        "lang": "en-US",
+        "kind": "indicative",
+        "productId": "example-lender:conforming-30",
+        "productVersion": 1,
+        "provider": {
+          "institutionId": "example-lender:institution",
+          "kindAtQuote": "independent_mortgage_bank",
+          "role": "lender",
+          "channel": "direct",
+          "affiliated": false,
+          "nmlsId": "0000002"
+        },
+        "scenarioId": "example-shopper:sc-1",
+        "createdAt": "2026-12-18T20:00:00Z",
+        "expiresAt": "2027-01-17T20:00:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.5,
+          "unit": "pct",
+          "basis": "note_rate"
+        },
+        "fees": [],
+        "disclosures": [
+          {
+            "code": "indicative_not_binding",
+            "text": "This is an indicative quote, not a commitment to lend.",
+            "lang": "en-US",
+            "mustPresent": false
+          }
+        ],
+        "discounts": [],
+        "detail": {
+          "family": "financing",
+          "noteRate": 6.5,
+          "discountPoints": 0,
+          "lenderCredit": 0
+        },
+        "host": "host.example",
+        "signature": {
+          "format": "jws",
+          "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6InBmLXF1b3RlK2p3dCIsImtpZCI6InRlc3QtZXMyNTYifQ.eyJ0eXAiOiJwZi1xdW90ZSIsInF1b3RlSWQiOiJleGFtcGxlLWxlbmRlcjpxLWhvc3RlZC0xIiwiaW5zdGl0dXRpb25JZCI6ImV4YW1wbGUtbGVuZGVyOmluc3RpdHV0aW9uIiwiZXhwaXJlc0F0IjoiMjAyNy0wMS0xN1QyMDowMDowMFoiLCJob3N0IjoiaG9zdC5leGFtcGxlIiwicXVvdGVIYXNoIjoic2hhMjU2OjU1NzFmY2E4OGEzYjAxYzc1ZjY0ZDBmZWM0ZDFlYmY5ZTJlYWUzMmY3ZjViZDUxZmM1MmQ0YWJhMmU5ODI5OGIifQ.54YjD_6tOWusqwrEhcakSgxjG5O_wamYYgPE1jQxXSjnz65XyPLbL5E6VlN9cl38fVAWpx6RNt3X2B5zOc_IMw"
+        },
+        "cosignatures": [
+          {
+            "format": "jws",
+            "token": "eyJhbGciOiJNTC1EU0EtNjUiLCJ0eXAiOiJwZi1xdW90ZStqd3QiLCJraWQiOiJ0ZXN0LW1sZHNhNjUifQ.eyJ0eXAiOiJwZi1xdW90ZSIsInF1b3RlSWQiOiJleGFtcGxlLWxlbmRlcjpxLWhvc3RlZC0xIiwiaW5zdGl0dXRpb25JZCI6ImV4YW1wbGUtbGVuZGVyOmluc3RpdHV0aW9uIiwiZXhwaXJlc0F0IjoiMjAyNy0wMS0xN1QyMDowMDowMFoiLCJob3N0IjoiaG9zdC5leGFtcGxlIiwicXVvdGVIYXNoIjoic2hhMjU2OjU1NzFmY2E4OGEzYjAxYzc1ZjY0ZDBmZWM0ZDFlYmY5ZTJlYWUzMmY3ZjViZDUxZmM1MmQ0YWJhMmU5ODI5OGIifQ.gLnOr3JzS0xWNbKIs15clhZT-CKhrFyHdt95gzSD6rQTwgaYnqrQf17kpyC1fRFL3Vydwy5MV5ulYjH1fhvT8-ivLMFA4btFFISV_SZkSrL88b6fOkYTInPZyds2AmKRprQfBX9oKbwtTFkWFNv1rJ2Erd4cLoB3lEmPDNVEVM0XY6Oz3fJ1moCp3JspYV9EWC8Ym4weMH6aXY2pDkHdcuQCu51VDz4l9M2i1BJFIHlLLzcACAZQuXM_iC3CiR2jU_RPmZvx_wVQsO0U80eoI85aUyeF12KAsZAhERzpf20hhmUqtiuRhaShvADOhGWVyUpEU9ixTigrYBG0RFSUdQsEW-hYHcFJ9wcrYq1kKoQqODhMYVwQi4p8BFiSu4-x5QSiqtNJTCxgJQYKjQinbC3xH18CaydlcS4-DdA9v97g2xiwy-qvPZ6oB4zAjjSUaMUPPrbqA5tjG-0_H_l4Gir7axlfLDxo_IfziGPU9PKNZ1xEaPHI2npmBxpmWMV1JwFpl0rDiFppBclebzaWw6y2ntDusnCb1gAsdXJpO_F09l17nm_rzh4TiJbuSKRik2CpuQ1MQIVuKnhIi8aKDfIKXHwiTQQbssFulOl0Lwqiy6z7LnDzq-0ASWVKizr9CGgPOg9fX5H3SBIV4qDNuQmLUqAGFmHda9LEgyl26ztCLPglvtreaS1h6i1Y-2a169LJ92jsOT7Yy-BbSXMVwvEZLQZQEieL1Yuvdp9u2cGwavzaWIvdvzrSCD90gwMqdvp-D_gcGtPq1Jaq_YlHl4kRBdGiBe4uK1DcomTTXOF1BvJIYOaiAj9Zr_JfIX3_QzNVUDEzabRHM8CYx1gJY6mgy386LDJ20nAUSyouPTBaFSTX5VyOY8tdxa_Sb46vnuv1x6cOyTyqMfHPOw2Uh0BVYaDAg0W-vgAJWcj5DXoncK4axGWYXOLedpBKOIQLr8ct2gP1pyDPhydkbU647qhmAG_PfQ2_JZWIklv8oXUqz3VlYPFYLvi-ekSD5wIvsahRo29VWGTbDR-4wKQs9hByEFpqpdNSfVcvqOMTaF4dqbFBV-c6d47D2hoevwwGgtozsxtFuU2vpd0DLkA1nFUs0rV1VUtZ--bbFaBrg8-SYXd6tetN1owGYGRFhbw3re3hHmLQ0fSXGmOqQr_Gq3J_G-O94_L5t7gjnG1nHew48p2kLRcxqW0xxd-L3bL7wNIDxip2NRifXPYuX0RzEAgZpJ6-OAXboAcxyUsz8Rke8oodrdE7N_kP9osw94F_r13_ZEzjiW-8gDgiFScP5gBzVClMF0GpDB-9CtuURWahIq2bihWsYNMM9uF3jMFTkgmb0HVgDw5jejwrS77Q7pCc4rwe65JCEUS_dxTrWaX660NAOmTGh71P080uXFe8yL10C09Udal_gpbD3ebd2jhb6PZYiBjkiUQEVtTHRkEZAeJ50v_QYqpqGg7JPyWCwKfA0T1ih7TLX654VABidydKI8e9YGOlc8peC9FiSypTYQOTJ9sshBi-UamHY-Tc067TrG0UzArejbh9V4ZU1xs0D2kCN1PKWFz3M4jhueYZQgPpPR6DWbPZK8av93tlOW8loQqatkIUchbI7GFjQcBkj8wOwfcjitrtrhgsQLwmB4zzqSFX-7c1X6V15E-DHANrkDY5eOMwButLZlsmQ-TrHAP5LJ_yIOVVKM3UmSBf5VFtyt4i2g4867hwMBdD15FpnNEtoBDBx8G1C4Qu_XHf8wFAjgzAl6NzWBYNSx9Q8R11nxA-_45M8HPbIIGCMYTnX-XmBucIbJ8TB3yV-D4WSG23ol-N-N3yTvo5foZT3_lrK-FU4jwsYU1kLyVpMxc16WJghmFkCSsrPC17QgqWC7Yw95tlnv_dIcYmwiEUZamfBfdnfnVjdkF_QxLZVBoVSqrAx25AwqMYkpKH1tE7eSebzIj3V6O7VpfF_NVL1khbI3gXJCQ0tevpnjZTGuP3MULldHwMC4_7FV9-q7w5lz1ykR613p0QRMWA7zBnqqpn20K2MEP5pVa5Yj8_ykfv5_xdJna96TvAyfKbhDYtTHIYalnSg6T0s5PffnVdgWrVfEIFpGpN7aJNF9-OJULeE-XmCvrAlsDz_bR55EKXmJJQPxkQi2KiZ3SR54nVWmiwRz91UIiBKa7EbdRA7kWudTeaB_0wBMfm_6fzX545RxGja2Jmv7RXyR508Q6Gsbpoz5qpN-21KL712QbCPWTAzDjRgJbx4EEeSMqg_2Vl7JQgid1b_ZyQN7Cv4qBcRf-ibCZ-cOqiiilSzMAKF2VIx2VJuqHDweL0Kw3w1KV_q1-57LUJCx6rA9ZyNmVy_9cJi9RXbjgAGy42tHk4XC4s7nrTaByxsHdLP4A1oq1zQ-d0ST1xfg5hAQBGr-vBm_rpEnFvbpBprDP_oIkGISZ1fSRokfs8utpMu_sZ5834DosW2ur7RyEa8L4fsczNC042oXdEAFPZs3r166Q09IOXOyrH4rdSVCOejy-9w9wc4gsqK43Shwsyu4AbxCFUMM9QBCxQLpscpWQFklekUKTISjzmwTHkOV_dR7Ni1RUPSKANrMS5YwU37WMuE5O7g6NGI6bstqj2YbLAH3-7JUf02QUOamOrEfprvtBDBCjMaSMuunKwIpiH8ZsM6ifwyhxBWLrRMlec7amTuW4ETCM26TiHBkxm_rf1bd0df7oCzieg8b0ivYwZ99rQS4VyGQFELjS0VfcOucO-anouOOxqeSVDOMzWbtBP-Cq_nXq5BQm8FQ8HEXyYVPrOqX_o1bMq1ndZ-1az3uKswO6uCagfn273PM8FuHQLzUyqch_hngiZwL1LBBsCHTy_Bet-t_d48uVQAFQJtbuzzNIRb7Pz-4Obr4Y_nUTPnv5BHjaNXqE909SKLubbBNDMtfCnj1Y5WKgv8JTFZrmrV6HOe72e9B566q9FknSbGLriP4GjZiFLIl3M3s_KvWjeHKvStLqFcuELQO-JIboc3AeBJmJNqOh-tMe2lyTPs1dXxTVk9FnDxjrLuJVJghn4tI0FjVNnLdJp6K4AmybvAHwL9018r6JO1F9W_pCWiT_n59dNTybHGiAdxgRkzci-qasSbhSvUqRWKI5fyBBIDgfLQpwjAyyoo5IyUhWbTgaeA9UyncWcVAdM1nPZyW8EPSklS92BYeRD2xI1ezS6KlZgJRRBvGBlQrlS4AM-RS9NwF_QF70MNv7PyfuAxJtE7cJaJuTHhMndSTpdUH2OB0tEdNiTCpIWgBZQ9gJEgmj8mzwW__aWPNovjc607HqlkZyix1QyVgtQv9gPd5XNVb2BxoZUYB0Z7DVvRCXiLOvow5uY0n_fCQFQHB6t1-Cedok-8Vr29AUSAMa7YSixQrkj9VQvcwqYYy2P3cc_Gf5Mzy-VmhR9Jg7v9kK0V3Ao9XI-Lsc83Qrw6pqTQSW8pUYUrpmauXEUGj2Z3CrJUbHkyGcfiBTuLczQjXMozyWbfNVG-sKeJFVVnDZET4GmMdKHV92n_kVYlrYxAvyzRsydD_2PIvfxuwbtvX-gh7qBrIPQ5QMh2iOlRLWgHegduEIm6rtn6FR_EK8wU1ee4N7urQOCp6BrlUfNzvH_QpLPot-RR5PtPlqwV1ixarmghf2xQaR0bG1xSC4h1N8nTEvp6zBak9V5LbmSCsYfqCOrjz6e9nQgk-nHRHogBpgHO39QNNIJ6HL2V7ErUZZikjs4IrMdz7q4rRbZoB9zNrwoQysTehBODPsqSuvHaIv6c3O_Thhaywx11fAOISOcJBEIKErpWmwGck540NI0iB5JzLh1wE2PYfbBLMYdwvy2MvLKUQf80JgtC5XDhwxkuydRK0rG7A2N6A6OBuTsbdw3DlaiMKoN_CKeH0UoWQO6Y3Hl6Tin2xIxbd9zZePojX8WqwwHYIDDNHCJA8CJWo9bEZmIF0at-FuGUHEkGQ3-qLV2w1qGEGLm9790hMbvA_jIFMjwOjTYszGARQ8kldqxmCQYhyquJhCYWxvLz8q1pclNZ_W7BUGLogEwGOWCzYeB6Upmuw4iNYaDrzQXdRn_-1_l7Nr7D2lG3uM3fT_43flU0VRAnlfu3DQ0nU6B3rX4vWp26hcYQkdn6lDKFw9crNhxoRY1OaxY2ewk_oVZ2icCAMuhvn5YAXktvXGvp1mqbE-Fxmw_pNUoFpt-Dqn2GjygXGvMyVcjbfuAFtsWpNpDpf2eDIagmbuyvnilMwmyVV7RMJA9ILXsxeWav_quTDAQZyE2CKUtylC0lyKlp1q47VVWtkfRA9vc0yYPHsWOXLxSa_iiKWnPRmgp9dEi_jAHH0DKTJKlx9Pr-QZARVdhbHp8sMoZN2h3ipydnwMiMUVMdaE8eH66AAAAAAAAAAAAAAAAAAAABAsVHSQo"
+          }
+        ]
+      }
     }
   ],
   "invalid": [
@@ -6704,6 +6760,53 @@
             "token": "eyJhbGciOiJNTC1EU0EtNjUiLCJ0eXAiOiJwZi1xdW90ZStqd3QiLCJraWQiOiJ0ZXN0LW1sZHNhNjUifQ.eyJ0eXAiOiJwZi1xdW90ZSIsInF1b3RlSWQiOiJleGFtcGxlLWxlbmRlcjpxLXZlY3Rvci0xIiwiaW5zdGl0dXRpb25JZCI6ImV4YW1wbGUtbGVuZGVyOmluc3RpdHV0aW9uIiwiZXhwaXJlc0F0IjoiMjAyNy0wMS0xN1QyMDowMDowMFoiLCJxdW90ZUhhc2giOiJzaGEyNTY6ZWYzMDRkZjM5NWZmNzkyNzhkNzlmNjZlMDY2NGNhM2JkZmJmMmEwZmMwZjA3YjQyYjdhOGI2ZjNkNTQxOTQ1MiJ9.Sct8H3G5hBlPsN7noHImrQMKnuSQYGgshDHN0cnMdERto1FHlA-aV1vS6BLrLEbQnu2MXTjcAw9IGVdXgC-qOSWztVHodMRw2CRfc7ElFhkduIvVkQnWxEL-aUV6TXVLhYLuR25bHWp4rAI6YgfvIH-UEDNCsLphlDtPNUxHbFrFdKq6X8Jcx1T0web_-EpdFsdU_BoBdHdomLC74NgM3CMZUZ7pyKQrciyFZHJexg9tfxmodD9qaF9bflUt1fJshrBsWCN-vshyW9ObbBg6RPfQbgeEgoBzvnNlJuld2z9gdMtrQoagGvcyVzWVQyvJqTURUelzS55cyRf-WzSCl3RCU_5BgwdoCiS_diWHO9Spt9tSEjsmasJuel32YPtfi1Et0KKfBhoW7PKbDY4sjd58rZEjdz8V20PyL_G0IoUt9f21zLCsHVEfdl-I4zX54hmpGbk0MrUqKbhRVVsC0yzzE9FbfLoV0aV1Xgxebm9oZeqrx1QVDQSMMUjUGr9_vFAbgjjGby0460iV-WzPMXBDL2gxXzCYKjLuw-1slTOuxgD1aNWKNJz8MyDpyZWr8hRosCdLcv4tLirexWCBqpV5pstiQ38SFhRq20sahsXXWvltOr9i-9msfViPCZ6Zm-Vx5qfsGwhcyFeBA6rWkwfQq6p3EoUkvGOEbkz3YwFj4056P-tRMN8lHB3ZE-SqEEjfeafeGH2bAzMbgTKvGmZfjr0ceDZuix3CEdfagdU45jMjRNfKVp0-XpgA83lC4EIkMxAmV58ct8H39DwUJIwgKX8OQ-52yfMMXafQAgIJd9ZLqVZfY_FuYrP1k7BYNlq2gqqTilyzgGJ6yw-NeeCseZXjfdF3rOLOwsv_J9MWZ4K_TE6eG544onyWWn4GhvGbrdz2sK8J_BD5a88tieGiCxNt1wl-mU00Gg3sQqlv9Co3qd0N3pKkM_QTnCT6YAFhiDCTSCcdkK85ju2wBX7kl1oYb3moHnEcEi0a31KHcjCBTNWcZRPRv83zB3fiyY83TY0DZU6dYM2K-ECSdyiF8Zpx17pK30jyQzz-mz78lW0ad_o21uGCpa9PXzoNV0Ptk226MJA3cTFuYwpG_11J2JlmCeLCZ3qLyqTAx2AR_8PBm1mFdEmrwspsNtk-8tU1hTBDXm3TGKpCcLca1lsH6GvKV8rux_o2QwPPW_QwT3GCjiSGsAiJRGGQxuGt4fwoa-w12TLkWq3QkBslaV4TU0Ih8Jz43Pbd8_1mlMzmpIAZxNKGrlRLnyb3HXsIcRlSpBbiq2-FVmwNp-y6uIpqoizQ8Y1arb__aqdCleUmqomMHceTeRniBcs_QLWgMcAmhhVF9aZuTuAVLJMUrWNu5ZTlW2TYsddx071g_8IVOS6asuddIed4hxeKy71diA7FgaENMTro1VYRAmVVW88vInVvklP-LTVfzn2nJxondY1_318f8iaM9GdlvtUlK1kjyIX7BJPi9bYU8jUnT35XTatLk36s7es8H8eC9uujzjLDp5NJQ_ntxjsMW0rjeoDp_tCFIa-kegn4XusRAY5GuigPh_jQbjojI96uDW3wFuNJlliB04UcJqhgqSuh63NmJHIcGdoyB3GoDdPNJCrCcTzJmzbZijMK9CvW2Fm92S64YWLS5LRPYczez04Hp0in_N9ZWGAcCWW0ZrO0G1ZNEUDU4AoRg4pggUTTuFE0TtWwMWZFEj9QyzBS6sqfUxl3zPBsn4ZyPJcr-6nhiRb3-KULOzNeWFPo5U7mznj-axisiKonh-qzmE3ovgtBI8TCYOTZs4kAFxF9Qtp9syJmivPQa-0Kw5xORV3I-_h7x_uyA8uft-b2x8c7onNReAtNJXCFiXfGgT9dFJhp0RWRtER2G0CC8gzjgxzeiPRM4HYfUVhJmaAgUUXsXJjAZaJ6XhNV6qrhafxH7YmiPuCnIVBEtgNKNlOD4g2DWn3K1e7pl44aYxi5c55QuLgcFVcCw1E5LyzY5TPVgX69lZosOE5lthwSryZV061xF5wzNqJH6cRHwZ1kGMCAmo5XFcbTo3VoBfaRg41AresvtfjKTbR6kaABEIQr5mUqWP62oPxtnRuEngxeHrJXVUm4atU5pOwJOvZjqONs4fAyjjZnuykBwF1ESAQhcgwN225VRJ2v_PDke7b0d5S9qKaWVWQt0VTk58lRmn3jeIA39VtwEdXI-EMD_XCliaOFsNH0Pfh-cFK_-Dy8HsDHzHpVXNTy2GCEySe6PHJgjDI6TKNJ6mBk46-Mbv_6qtiQK0MYpDECER2Yxu-UQNPkn0dcxUZK48C4lhSTVm8dqLU8iNfl8db4Rc1vthWzrjb1-OUabjxJ428qTSTqEkm9RmfqQiEJcgvEH8Q04H7VL8cO1UACexJdnT7R0tTOwkLtMkpUhhpxHe8T4YXqvoC37DoFntv51xW2GbM32iLv3MtsFMBFI9W3FdHigGgU0C7JqJYaHXI8TeLed2lX9lY3d1VMjIib-BEz8Xncp3f-27-9AR2TCO6kaW_lsj4CSS21mI1LN5WSRyKvfC7EGcwTa5MWvaQNKzvdKhBOBJxGUYkx4vLYKcXLjPyND20EHHo7mbpD8LUX6Q4YXs_kj0TeXjiMgwZN3WK8EzJWLd7aeuhikjehSIRXWz-RY_H_3LA4H6dF_9iRGc9aXttR7lmfryf1kVsO1hvriwqcfJF3i2y39YXBsDuTogZPCstX4JPP9JT2MZb-_K6gK3E2y9F1cb4-H5RTb3xMPbiyG3He8Y0uTMzgB4XaPlgpf7sacRCGAPhOwQVjNbXxHihOz8JHd-PsfTSVr21KSPWgPKr9et1raGKPk6rGLLfHlJlnYj1Ix-zUSFyRMbpBOLqJSck8x0PT8lbNuyYqLa09LEXmdrwW6PKijgJXQhfETNTH6LE-M2XNe4g64PEWUAy0VfvYmwJxs6amYwxOsLEwz-ASllLQ04oC-gY-1CYDxIGsD98hMBQPNZp1H5AfF8dgIMHHHeefH4aSu5eVY9Q1zTcPaB4wlOWsEdh9htv3iZmBDfVmSoTdfffj4pduzUXthSMsqxlpOOEKHVucK5-5yxz-JRrbmj6xHT4S1SDDr3xcYKA1kqz4Rynh0IKpoDNkAu3Rq-YY3QodGNn48d-zWTsyUlhenUwPQ8v8nCI5YW9j3_a_tGU51xPKquCFNvAjRg6kw0y0gG-jsi-760T6aeqW2eOa1H1lZQg3Z0UNbEvM7y2Wkdv-Lh8fvk0MVBgJnR_uIEq9NTcIydnM-L-F1J7QdX--mVliBpmxsf1ksnhBEhi5oY8lE3136g7XIqpIWVqOQO6wCPJ-LoxJyzQYnRwYZxkgoNxexPrxF6S7xEwrAWrBZR67_u-NLmgkPHzD3xcmJpM1OMu3t__PFdqJRGrt-748bZnEWQjiZC5pOvFrAiifWUPxcpEW0_aXhAeAdrAUa_pGETcx7rAEiHriVcejYf30kRVT0AJhF432hL40Fys0_LTPMU6ztSzSb_-3xNtqFHcTqGVgbYhHqwS05wJRGmiOkIoHJjBBBoZRxYBcV8FuH3u_ozuYW2StKby2vbwKKkF4Xng5zZmPl1POvRK6QqjcF7bu8JVI2cTN4sDcFRolz5Bj2ef2Jkm0eBnS9d56EGZ84ABqUDDk0sOMLnmGxZoyp2f1G4vhGmjjk574fkr79ORYJX_rjMfjwIZwVw-4FoWA_wneyfiwJaJp1iFUnEBoSgVbmOgD9BPcLwPlMUi7tDDFkJ8ibQRqGPLlWeztqyIgu1GjhpB4WBWNH5oExxIqfEKPFqWcz6rXmxgL8M3Z_nlpoq7JdTSCiQgGwNiK9r6CeCnAWrJ4GhN9KKsMffu2mdpb5eR5QdgzD9L0LopGbIpzO5WIcKf23_iUrIqbW3tDeumEev-cH85EeqiOOWK4dnnKFoyz13wTTSfFdRsszOqYjqKDWnSOiNkfL6vtcvSXIMR1fcan-01awE37E9Fr9zDn_KnI487_QzaFbSC3BKOKiO4_B8LSFvBLyY9MHPeVc0Wf2YZiE6mEo3AGqQAxGNLZg-V0mgFpmYXRVw0rDom6zzV6pmkwQmo6yh4Y606eLFQCwMKVhG4KL1ntXMcq-sToe5kyZS846BIX9Vy3MB93bNSUizkr3jylSL-j6oCcF0vR5mg67KT4DsnXRsQgg6gSdjejufCqmRKuo0XD9NmMzUOXd7KwpSAl1Duv8mO7Rdv0ddDtRAlj5pX_1EbURxKTprg8gDodre8hDO5l_VM7JOrWiySFhAFcwjWR7ZSk2mwa7RbYgS8egGc3uLNAgzhtY8OVxllW7dtU3gQiF7CaveQ4QHJ8o7Y5SISV9QpFY4GCx9PZ4-4TVNjhHylsb73DyNDkAAAAAAAAAAAAAAAAAAAAAAAAAwkOGBwl"
           }
         ]
+      }
+    },
+    {
+      "name": "hostWithoutSignature",
+      "expectIssue": "only when that host signed it",
+      "record": {
+        "id": "example-lender:q-hosted-1",
+        "schemaVersion": "0.105.0",
+        "currency": "USD",
+        "lang": "en-US",
+        "kind": "indicative",
+        "productId": "example-lender:conforming-30",
+        "productVersion": 1,
+        "provider": {
+          "institutionId": "example-lender:institution",
+          "kindAtQuote": "independent_mortgage_bank",
+          "role": "lender",
+          "channel": "direct",
+          "affiliated": false,
+          "nmlsId": "0000002"
+        },
+        "scenarioId": "example-shopper:sc-1",
+        "createdAt": "2026-12-18T20:00:00Z",
+        "expiresAt": "2027-01-17T20:00:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.5,
+          "unit": "pct",
+          "basis": "note_rate"
+        },
+        "fees": [],
+        "disclosures": [
+          {
+            "code": "indicative_not_binding",
+            "text": "This is an indicative quote, not a commitment to lend.",
+            "lang": "en-US",
+            "mustPresent": false
+          }
+        ],
+        "discounts": [],
+        "detail": {
+          "family": "financing",
+          "noteRate": 6.5,
+          "discountPoints": 0,
+          "lenderCredit": 0
+        },
+        "host": "host.example"
       }
     }
   ]

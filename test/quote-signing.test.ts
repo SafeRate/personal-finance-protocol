@@ -126,5 +126,36 @@ const workerBuild = await Bun.build({ entrypoints: ["test/fixtures/imports-keyge
 const control = await Bun.build({ entrypoints: ["test/fixtures/imports-keygen.ts"], target: "browser", conditions: ["workerd", "worker", "browser"] }).catch((e) => ({ success: false, logs: [e] }));
 report(control.success && !workerBuild.success, "a Worker-style bundle resolves personal-finance-protocol/keygen but not /keygen/setup", String(workerBuild.logs?.[0] ?? "").slice(0, 200));
 
+// ---- 0.105.0: a managed host signs quotes for the provider when its grant has `quotes`
+{
+  const { ManagedHost } = await import("../src/protocol/registryRecords");
+  const { hostFromManifest } = await import("../src/protocol/registry");
+  const { signingSetHash, narrows } = await import("../src/protocol/keyPinning");
+  const hostSet = await keygenEntry.generateRecordKeys({ kidPrefix: "host-2026-12" });
+  const grant = (extra: Record<string, unknown> = {}) => ManagedHost.parse({ name: "Example Host", domain: "host.example", keys: hostSet.recordKeys, kinds: ["financing-product"], quotes: true, ...extra });
+  const hostSigner = await createEdgeSigner(hostSet.secrets, hostSet.recordKeys, { now: () => new Date(at) });
+  const hosted = await hostSigner.signQuote({ ...base, host: "host.example" } as never);
+  const hostOf = (g: ReturnType<typeof grant>) => (id: string) => (id === provider ? hostFromManifest(g) : undefined);
+  const check = (q: unknown, g = grant(), when = at) => quoteSignatureIssues(q, keysOf, when, { providerHost: hostOf(g) });
+  report(check(hosted).length === 0, "a quote signed by the provider's managed host, with quotes granted, verifies", check(hosted).join("; "));
+  const hc = JSON.parse(Buffer.from(hosted.signature!.token.split(".")[1], "base64url").toString());
+  report(hc.host === "host.example" && !("host" in claims), "the host is a claim when a host signs, and absent when the provider does (0.104.0 claims unchanged)");
+  report(quoteSignatureIssues(hosted, keysOf, at).some((i) => i.includes("isn't") && i.includes("managed host")), "a host-signed quote is refused without the provider's host grant");
+  report(check(hosted, grant({ quotes: false })).some((i) => i.includes("can't sign quotes")), "a host whose grant lacks quotes is refused");
+  report(check(hosted, grant({ letters: true, quotes: undefined })).some((i) => i.includes("can't sign quotes")), "a grant to sign letters doesn't let a host sign quotes");
+  report(check(hosted, grant({ validUntil: new Date(Date.parse(at) - 1000).toISOString() })).some((i) => i.includes("has ended")), "a host whose grant ended is refused, judged at the verifier's time");
+  report(check(hosted, grant({ domain: "other-host.example" })).some((i) => i.includes("isn't")), "a quote naming a host other than the provider's is refused");
+  const { host: _h, ...stripped } = hosted;
+  report(check(stripped).length > 0, "a host-signed quote with its host stripped is refused (it fails against the provider's keys)");
+  report(check({ ...signed, host: "host.example" }).length > 0, "a provider-signed quote with a host added is refused");
+  report(check({ ...hosted, host: "host.example", note: "changed" }).some((i) => i.includes("changed after")), "a host-signed quote changed after signing is refused");
+  report(!Quote.safeParse({ ...base, schemaVersion: "0.105.0", host: "host.example" }).success && Quote.safeParse({ ...base, host: "host.example" }).success, "from 0.105.0 a quote names a host only when signed");
+  report(ManagedHost.parse({ name: "H", domain: "host.example", keys: hostSet.recordKeys, kinds: ["financing-product"] }).quotes === false, "a host grant's quotes defaults to false");
+  const noQuotes = { recordKeys: v.keys.recordKeys, host: grant({ quotes: false }) } as never, withQuotes = { recordKeys: v.keys.recordKeys, host: grant() } as never;
+  const legacy = { recordKeys: v.keys.recordKeys, host: (() => { const { quotes: _q, ...h } = grant({ quotes: false }); return h; })() } as never;
+  report(signingSetHash(noQuotes) === signingSetHash(legacy) && signingSetHash(withQuotes) !== signingSetHash(noQuotes), "a pin's hash is unchanged by a grant without quotes, and changes when quotes is granted");
+  report(!narrows(noQuotes, withQuotes) && narrows(withQuotes, noQuotes), "granting a host quotes widens the signing set; taking it away narrows it");
+}
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

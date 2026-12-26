@@ -3,9 +3,9 @@
  * (lenders, carriers, banks, issuers) produce quotes and commitments.
  * Instruments have no quotes: prices are Observations.
  */
-import { writtenFor, SINCE_0_50, SINCE_0_59, SINCE_0_98, SINCE_0_104, referenceShapeIssues, ordered } from "./primitives";
+import { writtenFor, SINCE_0_50, SINCE_0_59, SINCE_0_98, SINCE_0_104, SINCE_0_105, referenceShapeIssues, ordered } from "./primitives";
 import { z } from "zod";
-import { Cents, Currency, Disclosure, Fee, Headline, IsoDateTime, LanguageTag, PaymentPeriod, SchemaVersion, RecordId, TermKey, PriceAdjustment, duplicateKeys, PlainText } from "./primitives";
+import { Cents, Currency, Disclosure, Fee, Headline, Hostname, IsoDateTime, LanguageTag, PaymentPeriod, SchemaVersion, RecordId, TermKey, PriceAdjustment, duplicateKeys, PlainText } from "./primitives";
 import { RateLimits } from "./referenceIndex";
 import { EndorsementEntry, PolicyTerm, QuotedDeductible, QuotedValuation, Mortgagees, FinancialStrengthRatings, deductibleCents, repeatedPerils } from "./propertyInsurance";
 
@@ -530,9 +530,16 @@ export const Quote = z.object({
   signature: QuoteJws.optional(),
   /** The provider's other signatures over the same claims (ES256 and ML-DSA): every one must verify. */
   cosignatures: z.array(QuoteJws).min(1).max(3).optional(),
+  /**
+   * 0.105.0: the managed host that signed the quote for the provider, by its domain, when the provider's manifest lets
+   * that host sign quotes (`host.quotes`). Covered by the signature's claims, so who signed can't be changed or dropped.
+   */
+  host: Hostname.optional(),
 }).superRefine((q, ctx) => {
   // 0.104.0: cosignatures sign the same claims as the signature, so they don't come without one
   if (writtenFor(q.schemaVersion, SINCE_0_104) && q.cosignatures && !q.signature) ctx.addIssue({ code: "custom", path: ["cosignatures"], message: "cosignatures go with a signature" });
+  // 0.105.0: a host is named only by what it signed
+  if (writtenFor(q.schemaVersion, SINCE_0_105) && q.host && !q.signature) ctx.addIssue({ code: "custom", path: ["host"], message: "a quote names a managed host only when that host signed it" });
   if (writtenFor(q.schemaVersion, SINCE_0_50)) {   // 0.50.0: NMLS ids are digits; a fee's percentage is 0 to 100
     for (const [path, v] of [[["provider", "nmlsId"], q.provider.nmlsId], [["detail", "loanOfficerNmls"], (q.detail as { loanOfficerNmls?: string }).loanOfficerNmls]] as [string[], string | undefined][])
       if (v !== undefined && !/^\d{1,12}$/.test(v)) ctx.addIssue({ code: "custom", path, message: "an NMLS id is digits" });

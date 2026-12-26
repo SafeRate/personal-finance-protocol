@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.105.0 — A managed host signs quotes for its providers
+
+Published 2026-12-26. Minor: a new optional field on quotes and on a manifest's managed host. The new rule applies to quotes written for 0.105.0. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.105.0`.
+
+Signed quotes now follow prequalification letters for managed hosts. A host that serves a lender or broker can sign that provider's quotes, and anyone can check the host was allowed to.
+
+- **`ManagedHost.quotes`** (default false), beside `letters`, lets the host sign quotes for the publisher.
+  - Pinning: granting it widens the signing set, so it needs a keyChange signed by the pinned keys, and a host's own keys can't grant it.
+  - A grant without `quotes` hashes as before, so no existing pin changes.
+- **`Quote.host`**: the domain of the managed host that signed the quote.
+  - It is a claim (`host` in `quoteClaims`), so who signed can't be swapped or stripped.
+  - A quote its provider signs carries no `host` claim, so quotes signed under 0.104.0 still verify.
+  - From 0.105.0 a quote names a host only when signed.
+- **`quoteSignatureIssues(quote, providerKeys, at, { providerHost })`**: `providerHost` gives the provider's host grant (`hostFromManifest`). A quote naming `host` verifies against the host's keys only when it names that grant's domain, the grant has `quotes`, and the grant hasn't ended at `at`. Otherwise it is checked against the provider's own keys, as before. `allowExpired` is unchanged.
+- `signQuote` and the edge signer's `signQuote` take a quote with `host`. The host signs with its own keys.
+- TypeScript: `ManagedHostT`, the parsed type, now has `quotes: boolean`, as it has `letters`. Code that writes a parsed grant by hand adds `quotes: false`; `ManagedHostInput` leaves it optional.
+- The edge signer's `signQuote` and `normalQuote` read a quote with a placeholder signature, as letters do, so a host-named quote passes the new rule while it is signed. The hash and claims are unchanged.
+
 ## 0.104.0 — Signed quotes, and a manifest's keys kept as a history
 
 Published 2026-12-26. Minor: new optional quote fields and new entry points. Rules that are new apply to quotes written for 0.104.0. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.104.0`.

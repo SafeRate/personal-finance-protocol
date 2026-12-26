@@ -165,6 +165,8 @@ export const ManagedHost = z.object({
   kinds: z.array(z.enum(PUBLISHABLE)).min(1),           // what it may sign; anything else needs the publisher's own key
   /** Whether the host may sign prequalification letters for the publisher. */
   letters: z.boolean().default(false),
+  /** Whether the host may sign quotes for the publisher (0.105.0). A quote it signs names it in `host`. */
+  quotes: z.boolean().default(false),
   /** When the grant ends. Ending it this way, rather than removing the host, keeps what it signed before verifiable. */
   validUntil: IsoDateTime.optional(),
 }).refine((h) => !h.kinds.includes("institution"), { path: ["kinds"], message: "a host can't sign the publisher's institution record: who it is and its domain stay under its own key" });

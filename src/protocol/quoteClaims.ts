@@ -15,14 +15,18 @@ export const QUOTE_TYP = "pf-quote+jwt";
 export type QuoteToSign = Omit<z.input<typeof Quote>, "signature" | "cosignatures">;
 /** What the hash covers: the quote as the schema reads it, defaults filled in, without its signatures. */
 export const quoteBody = (q: Omit<QuoteT, "signature" | "cosignatures">) => ({ ...q, signature: undefined, cosignatures: undefined });
-/** The claims a provider signs over a quote: its id, the provider's institution, when it expires, and the hash. */
+/**
+ * The claims a provider signs over a quote: its id, the provider's institution, when it expires, the hash, and (0.105.0)
+ * the managed host that signed it, when one did. A quote its provider signs carries no `host` claim, as in 0.104.0.
+ */
 export const quoteClaims = (q: Omit<QuoteT, "signature" | "cosignatures">) =>
-  ({ typ: "pf-quote", quoteId: q.id, institutionId: q.provider.institutionId, expiresAt: q.expiresAt, quoteHash: canonicalHash(quoteBody(q)) });
+  ({ typ: "pf-quote", quoteId: q.id, institutionId: q.provider.institutionId, expiresAt: q.expiresAt, ...(q.host ? { host: q.host } : {}), quoteHash: canonicalHash(quoteBody(q)) });
 /**
  * A quote to sign, read as the schema reads it (defaults filled in: currency, lang, fees, disclosures and the rest), so
  * the signer hashes exactly what a verifier will. Throws if it isn't a valid quote.
  */
 export function normalQuote(q: QuoteToSign): Omit<QuoteT, "signature" | "cosignatures"> {
-  const { signature: _s, cosignatures: _c, ...normal } = Quote.parse({ ...q, signature: undefined, cosignatures: undefined });
+  // a placeholder signature, as letters use, so the rules for a signed quote (a host is named only when it signed) hold while it's signed
+  const { signature: _s, cosignatures: _c, ...normal } = Quote.parse({ ...q, signature: { format: "jws", token: "pending" }, cosignatures: undefined });
   return normal;
 }

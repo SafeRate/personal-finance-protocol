@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.104/quote.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.105/quote.schema.json",
   "title": "Quote",
   "description": "A publisher's estimate or a provider's quote, with fees, payment schedule, disclosures, documents, per-subject lines, and any commitment.",
   "x-stability": "stable",
@@ -2077,6 +2077,11 @@
         ]
       },
       "description": "The provider's other signatures over the same claims: ES256 and ML-DSA together, every one verifying."
+    },
+    "host": {
+      "type": "string",
+      "pattern": "^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+([a-z]{2,63}|xn--[a-z0-9]([a-z0-9-]{0,57}[a-z0-9])?)$",
+      "description": "Optional, from 0.105.0: the domain of the managed host that signed the quote for the provider, which the provider's manifest lets sign quotes (host.quotes). Covered by the signature."
     }
   },
   "required": [

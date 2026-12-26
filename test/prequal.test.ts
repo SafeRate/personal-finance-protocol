@@ -134,7 +134,7 @@ report(verifyLetter({ ...signed, purchasePriceCents: 60000000 }, brokerKeys, und
 report(verifyLetter({ ...signed, contingencyWaived: true }, brokerKeys, undefined, clock).some((x) => x.includes("no signature covers") && x.includes("contingencyWaived")), "verify: a field added after signing, which no signature covers, is refused");
 report(verifyLetter(signed, brokerKeys, undefined, "2026-12-18T00:00:00Z").some((x) => x.includes("expired")), "verify: an expired letter fails");
 report(verifyLetter(signed, brokerKeys, undefined, "2026-11-01T00:00:00Z").some((x) => x.includes("in the future")), "verify: checked before the date it states, a letter is dated in the future and fails");
-const host = { name: "Example Host", domain: "host.example", keys: [RecordKey.parse({ kid: "host-1", jwk: jwk(hostK) })], kinds: ["provider-profile" as const], letters: false };
+const host = { name: "Example Host", domain: "host.example", keys: [RecordKey.parse({ kid: "host-1", jwk: jwk(hostK) })], kinds: ["provider-profile" as const], letters: false, quotes: false };
 const hostSigned = signLetter({ ...letter(), host: "host.example" } as never, hostK.privateKey, "host-1");
 report(verifyLetter(hostSigned, brokerKeys, hostFromManifest(host), clock).some((x) => x.includes("can't sign letters")), "verify: a managed host signs letters only if the lender lets it");
 report(verifyLetter(hostSigned, brokerKeys, hostFromManifest({ ...host, letters: true }), clock).length === 0, "verify: and then its letters verify");

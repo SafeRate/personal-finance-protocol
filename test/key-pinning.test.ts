@@ -38,14 +38,14 @@ const byPq = signKeyChange({ publisherId: PUB, from: signingSetHash(pinned), to:
 report(act({ ...pqOnly, keyChange: byPq }).action === "adopt", "narrows: the ML-DSA key alone may revoke a leaked ES256 key");
 const junk = { ...change(narrowings[0][1], { also: [] }), cosignatures: [{ format: "jws" as const, token: "eyJhbGciOiJFUzI1NiJ9.e30.c2ln" }] };
 report(act({ ...narrowings[0][1], keyChange: junk }).action === "hold", "narrows: every signature on a narrowing change must still verify");
-const hosted: SigningSet = { ...pinned, host: { name: "Host", domain: "host.example", keys: [k("h-1", es2.jwk)], kinds: ["financing-product", "provider-profile"], letters: false } };
+const hosted: SigningSet = { ...pinned, host: { name: "Host", domain: "host.example", keys: [k("h-1", es2.jwk)], kinds: ["financing-product", "provider-profile"], letters: false, quotes: false } };
 report(narrows(hosted, { ...pinned, host: { ...hosted.host!, kinds: ["financing-product"] } }) && narrows(hosted, pinned), "narrows: a host's grant cut back, or ended by removing the host");
 const noPq = { recordKeys: [k("es-1", es1.jwk)] } as SigningSet;
 const dropPq = act({ ...noPq, keyChange: change(noPq) });
 report(dropPq.action === "hold" && dropPq.reasons[0].includes("no ML-DSA"), "held: even signed, a change that leaves no valid ML-DSA key (deleting the required one) is held");
 
 // ---- 1b. the audit's attacks (0.69.0): a managed host taking over the publisher's record keys
-const hostKeyed: SigningSet = { ...pinned, host: { name: "Host", domain: "host.example", keys: [k("h-1", es2.jwk), k("h-pq", pq2.jwk)], kinds: ["financing-product"], letters: false } };
+const hostKeyed: SigningSet = { ...pinned, host: { name: "Host", domain: "host.example", keys: [k("h-1", es2.jwk), k("h-pq", pq2.jwk)], kinds: ["financing-product"], letters: false, quotes: false } };
 const H2 = [{ key: pq2.secretKey, kid: "h-pq" }];
 const stripped: SigningSet = { host: hostKeyed.host };
 const step1 = keyTransition(PUB, hostKeyed, { ...stripped, keyChange: signKeyChange({ publisherId: PUB, from: signingSetHash(hostKeyed), to: signingSetHash(stripped), issuedAt: NOW }, es2.priv, "h-1", H2) }, NOW);
@@ -78,7 +78,7 @@ for (const [label, fresh] of [
   ["a different public key under a pinned kid", { recordKeys: [k("es-1", evil.jwk), k("pq-1", pq1.jwk, { required: true })] }],
   ["a later validUntil", { recordKeys: [k("es-1", es1.jwk), k("pq-1", pq1.jwk, { required: true })] }],
   ["required dropped", { recordKeys: [k("es-1", es1.jwk), k("pq-1", pq1.jwk)] }],
-  ["a new managed host", { ...pinned, host: { name: "Evil", domain: "evil.example", keys: [k("x-1", evil.jwk)], kinds: ["financing-product"], letters: false } }],
+  ["a new managed host", { ...pinned, host: { name: "Evil", domain: "evil.example", keys: [k("x-1", evil.jwk)], kinds: ["financing-product"], letters: false, quotes: false } }],
 ] as [string, SigningSet][]) {
   const from = label === "a later validUntil" ? { recordKeys: [k("es-1", es1.jwk, { validUntil: "2026-12-31T00:00:00Z" }), k("pq-1", pq1.jwk, { required: true })] } : pinned;
   const a = act(fresh, from);
@@ -110,7 +110,7 @@ const late = keyChangeIssues(signKeyChange({ publisherId: PUB, from: signingSetH
 report(late.some((x) => x.includes("stopped being valid")), "refused: pinned keys judged at the registry's time, so a retired key can't authorize by backdating issuedAt", late.join("; "));
 
 // ---- 5. a host-only publisher's host may rotate its own keys
-const hostOnly: SigningSet = { host: { name: "Host", domain: "host.example", keys: [k("h-1", es2.jwk), k("h-pq", pq2.jwk)], kinds: ["financing-product"], letters: false } };
+const hostOnly: SigningSet = { host: { name: "Host", domain: "host.example", keys: [k("h-1", es2.jwk), k("h-pq", pq2.jwk)], kinds: ["financing-product"], letters: false, quotes: false } };
 const hostRotated: SigningSet = { host: { ...hostOnly.host!, keys: [...hostOnly.host!.keys, k("h-2", es1.jwk)] } };
 const hc = signKeyChange({ publisherId: PUB, from: signingSetHash(hostOnly), to: signingSetHash(hostRotated), issuedAt: NOW }, es2.priv, "h-1", [{ key: pq2.secretKey, kid: "h-pq" }]);
 const ha = keyTransition(PUB, hostOnly, { ...hostRotated, keyChange: hc }, NOW);
@@ -148,7 +148,7 @@ report(keyTransition(PUB, hostAlerted, { ...hostMoved, keyChange: signKeyChange(
   report(viaEs.action === "hold" && viaPq.action === "adopt" && viaPq.pinned.how === "narrowed",
     "attack: ES256 alone can't drop the key whose algorithm the publisher requires; an ML-DSA key the change keeps can (a lost key is still revocable)", JSON.stringify([viaEs, viaPq]).slice(0, 300));
   // a host-only publisher's grant ended by the host's ES256 key: its last signer, so held
-  const hostOnlySet: SigningSet = { host: { name: "Host", domain: "host.example", keys: [k("h-1", es2.jwk), k("h-pq", pq2.jwk)], kinds: ["financing-product"], letters: false } };
+  const hostOnlySet: SigningSet = { host: { name: "Host", domain: "host.example", keys: [k("h-1", es2.jwk), k("h-pq", pq2.jwk)], kinds: ["financing-product"], letters: false, quotes: false } };
   const ended: SigningSet = {};
   const viaHost = keyTransition(PUB, hostOnlySet, { ...ended, keyChange: signKeyChange({ publisherId: PUB, from: signingSetHash(hostOnlySet), to: signingSetHash(ended), issuedAt: NOW }, es2.priv, "h-1") }, NOW);
   report(viaHost.action === "hold", "attack: a host's ES256 key alone can't end the grant of a publisher whose only signer it is", JSON.stringify(viaHost).slice(0, 200));

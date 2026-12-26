@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.104`.** A patch release (0.104.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.105`.** A patch release (0.105.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -824,6 +824,12 @@ A provider may sign a quote, of any kind, so the person, their agent, or a provi
 - The quote carries `signature`, a JWS with `typ` `pf-quote+jwt`, and `cosignatures`, by keys listed in `recordKeys` in the manifest of the provider it names, `provider.institutionId`. Like everything else signed with those keys, it is hybrid (section 11a).
 - The claims are the quote's id, the provider's institution id, `expiresAt`, and `quoteHash`. That is the canonical hash of the quote as the schema reads it, with defaults filled in and without its signatures.
 - A verifier checks keys valid at its own time, and that the key was still valid at the quote's `createdAt`. It refuses a field the signature doesn't cover, and a quote dated in the future or already expired, unless it is checking one kept for the record.
+- **A managed host may sign for the provider (0.105.0)**, where the provider's manifest sets `host.quotes`, as `host.letters` lets it sign letters. The quote names the host's domain in `host`. The host is a claim, so who signed can't be changed or dropped. A verifier then checks the host's keys, and only when:
+  - the quote names the host the provider's manifest lists;
+  - that grant has `quotes`;
+  - the grant hasn't ended at the verifier's time.
+
+  A quote without `host` is checked against the provider's own keys. Granting `quotes` widens the signing set, so it needs a key change signed by the pinned keys. A host can't grant it to itself.
 - Signing is optional. An unsigned quote is as valid as before.
 - A signature shows where a quote came from. It doesn't make an estimate or an indicative quote binding: the quote's kind, disclosures and commitment say what it commits to.
 - A quote is never a published record. It isn't in `PUBLISHABLE`, and it goes only to the person and those they share it with.
@@ -1535,7 +1541,7 @@ The provider stays the one whose domain and keys say what the host may do.
   - Routers and registries then fetch the manifest from `https://<manifestHost>/.well-known/personal-finance.json`. A profile there passes the same-domain check.
   - Only the provider's DNS can create that subdomain. So serving the manifest there proves the domain as well as serving it at the root.
   - A subdomain of the host's own domain, such as `lender.host.example`, proves nothing about the provider. It can carry a portal or branding. But a router treats records served there as the host's.
-- **Delegated signing, visible in every record.** The manifest names the host in `host`. That entry gives its name, its own `domain`, its keys, and the record kinds it may sign.
+- **Delegated signing, visible in every record.** The manifest names the host in `host`. That entry gives its name, its own `domain`, its keys, and the record kinds it may sign. It also says whether the host may sign prequalification letters (`letters`) and, from 0.105.0, quotes (`quotes`).
   - A record the host signs carries the host's domain as `host`. It is signed with one of the host's keys.
   - Registries, routers and mirrors accept it only if all of these hold:
     - the publisher's manifest names that host;

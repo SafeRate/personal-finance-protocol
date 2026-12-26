@@ -222,7 +222,8 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       varianceReasons: "Why this quote differs from the one it's based on: scenario changed, market moved, appraisal value, and so on.",
       loanEstimate: "The Loan Estimate behind a provider quote: document, issue and delivery dates, and when the person indicated intent to proceed.",
       signature: "Optional, from 0.104.0: the provider's JWS (typ pf-quote+jwt) over the quote's canonical hash, by a key its manifest lists, so anyone holding the quote can show it came from the provider unchanged. A quote isn't a published record.",
-      cosignatures: "The provider's other signatures over the same claims: ES256 and ML-DSA together, every one verifying." },
+      cosignatures: "The provider's other signatures over the same claims: ES256 and ML-DSA together, every one verifying.",
+      host: "Optional, from 0.105.0: the domain of the managed host that signed the quote for the provider, which the provider's manifest lets sign quotes (host.quotes). Covered by the signature." },
   },
   transaction: {
     title: "Transaction", description: "A bank, card, or investment transaction, aligned to FDX and the aggregators' formats. Always sensitive; lives in the household.",

@@ -19,7 +19,7 @@
  *     last post-quantum key to expire a second later, or drop the key whose algorithm the publisher requires.
  *   - The keys that authorize are the publisher's own record keys. A managed host's keys authorize only for a publisher
  *     with no record keys, and then only changes to the host's own keys: never the publisher's record keys, the host's
- *     kinds, letters, domain or term, which would let a host grant itself more.
+ *     kinds, letters, quotes, domain or term, which would let a host grant itself more.
  *   - No change may leave a publisher with record keys but no valid ML-DSA-65 or ML-DSA-87 key among them, which would
  *     leave it unable to sign anything, this keyChange included.
  *   - Anything else is held: the registry keeps the pinned set and its operator decides.
@@ -50,7 +50,8 @@ export function signingSetHash(m: SigningSet): string {
   const byKid = (a: { kid: string }, b: { kid: string }) => (a.kid < b.kid ? -1 : a.kid > b.kid ? 1 : 0);
   return canonicalHash({
     recordKeys: (m.recordKeys ?? []).map(key).sort(byKid),
-    host: m.host ? { domain: m.host.domain, keys: m.host.keys.map(key).sort(byKid), kinds: [...m.host.kinds].sort(), letters: m.host.letters ?? false, validUntil: m.host.validUntil ?? null } : null,
+    host: m.host ? { domain: m.host.domain, keys: m.host.keys.map(key).sort(byKid), kinds: [...m.host.kinds].sort(), letters: m.host.letters ?? false, validUntil: m.host.validUntil ?? null,
+      ...(m.host.quotes ? { quotes: true } : {}) } : null,   // 0.105.0: only when granted, so every earlier pin keeps its hash
     deliveryKeys: (m.deliveryKeys ?? []).map(key).sort(byKid),
     keyAlerts: m.keyAlerts?.webhook ?? null,
   });
@@ -126,9 +127,9 @@ function keyNarrows(k: RecordKeyT, pinned: RecordKeyT[]): boolean {
   return true;
 }
 
-/** Whether a host grant is the pinned one or cut back: same domain, no new kind, no letters it didn't have, no later end. */
+/** Whether a host grant is the pinned one or cut back: same domain, no new kind, no letters or quotes it didn't have, no later end. */
 const grantNarrows = (ph: ManagedHostT, fh: ManagedHostT) => ph.domain === fh.domain && fh.kinds.every((k) => ph.kinds.includes(k))
-  && !(fh.letters && !ph.letters) && t(fh.validUntil, Infinity) <= t(ph.validUntil, Infinity);
+  && !(fh.letters && !ph.letters) && !(fh.quotes && !ph.quotes) && t(fh.validUntil, Infinity) <= t(ph.validUntil, Infinity);
 
 /** Whether `fresh` lets nothing sign that `pinned` didn't: every key and grant is one pinned, cut back or removed. */
 export function narrows(pinned: SigningSet, fresh: SigningSet): boolean {
@@ -212,7 +213,7 @@ export function keyTransition(publisherId: string, pinned: SigningSet, fresh: Si
     if (fresh.recordKeys?.length) return hold(["record keys for a publisher that had none can be added only with the registry operator's approval; a managed host's keys can't authorize them"]);
     if (!fresh.host || !pinned.host || !grantNarrows(pinned.host, fresh.host) || !(fresh.deliveryKeys ?? []).every((k) => keyNarrows(k, pinned.deliveryKeys ?? []))
       || (fresh.keyAlerts?.webhook ?? null) !== (pinned.keyAlerts?.webhook ?? null))
-      return hold(["a managed host's keys can authorize changes only to its own keys, not its grant (domain, kinds, letters, term) or other keys"]);
+      return hold(["a managed host's keys can authorize changes only to its own keys, not its grant (domain, kinds, letters, quotes, term) or other keys"]);
   }
   if (fresh.keyChange === undefined) return hold([`the manifest changes its signing keys without a keyChange signed by the pinned keys${narrowing ? " (any one valid pinned key may sign a change that only narrows)" : ""}`]);
   // 0.91.0: a narrowing that alters a post-quantum or required key is signed by a post-quantum key it leaves unchanged

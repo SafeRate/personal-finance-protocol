@@ -11,7 +11,7 @@ const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : fa
 const BRITISH = /\b\w*(licenc|modell|labell|honour|judgement|favour|colour|enrolment|behaviour|recognis|catalogue|artefact|travell|programme)\w*/gi;
 /** fulfil, fulfils and fulfilment: 0.65.0 renamed the wire names, and only these files name the old ones, to accept or document them. */
 const FULFIL = /\b[A-Za-z_]*[Ff]ulfil(s|ment|ments)?(_request)?\b/g;
-const OLD_NAMES_OK = new Set(["CHANGELOG.md", "PROTOCOL.md", "src/core/infoRequests.ts", "src/core/fields.ts", "src/protocol/protocol.ts", "src/descriptions.ts", "conformance/info-request.json", "test/flow.test.ts"]);
+const OLD_NAMES_OK = new Set(["CHANGELOG.md", "PROTOCOL.md", "src/core/infoRequests.ts", "src/core/fields.ts", "src/protocol/protocol.ts", "src/protocol/operationsSchema.ts", "src/descriptions.ts", "conformance/info-request.json", "test/flow.test.ts"]);
 // `aria-labelledby` is an attribute name the HTML standard fixes: the demo pages use it to name a region by its heading
 const WIRE = new Set<string>(["labelledby"]);
 

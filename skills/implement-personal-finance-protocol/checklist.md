@@ -1,7 +1,7 @@
-# Requirements checklist (v0.104)
+# Requirements checklist (v0.105)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 360 statements:
-2 SHOULD NOT, 128 MUST NOT, 62 MUST, 12 SHOULD, 42 REFUSED, 69 ONLY, 45 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 364 statements:
+2 SHOULD NOT, 130 MUST NOT, 62 MUST, 12 SHOULD, 42 REFUSED, 70 ONLY, 46 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-82141a`: A patch release (0.104.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-3d0d48`: A patch release (0.105.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -204,6 +204,10 @@ the section as well. Each id is stable while the sentence's wording is.
 ## [9. Quote requests and responses › Signed quotes (0.104.0)](https://personalfinanceprotocol.org/spec/#signed-quotes-01040)
 
 - [ ] **REFUSED** `pfp-9-3cfd62`: It refuses a field the signature doesn't cover, and a quote dated in the future or already expired, unless it is checking one kept for the record.
+- [ ] **MUST NOT** `pfp-9-25c3e4`: The host is a claim, so who signed can't be changed or dropped.
+- [ ] **ONLY** `pfp-9-e9b978`: A verifier then checks the host's keys, and only when:
+- [ ] **REQUIRED** `pfp-9-776761`: Granting `quotes` widens the signing set, so it needs a key change signed by the pinned keys.
+- [ ] **MUST NOT** `pfp-9-560fc6`: A host can't grant it to itself.
 - [ ] **MUST NOT** `pfp-9-6377a3`: A quote is never a published record.
 
 ## [9. Quote requests and responses › Offers to beat](https://personalfinanceprotocol.org/spec/#offers-to-beat)
