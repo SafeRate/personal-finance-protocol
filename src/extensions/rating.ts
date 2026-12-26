@@ -62,3 +62,7 @@ export function ratingIssues(r: z.infer<typeof Rating>, methodologies: z.infer<t
   else if (r.score == null || !d.scale || r.score < d.scale.min || r.score > d.scale.max) out.push(`score outside ${d.id}'s scale`);
   return out;
 }
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type RatingMethodologyInput = z.input<typeof RatingMethodology>;
+export type RatingInput = z.input<typeof Rating>;

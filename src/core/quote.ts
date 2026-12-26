@@ -534,7 +534,7 @@ export const Quote = z.object({
     if (c?.kind === "lock" && !ordered(c.lockedAt, c.expiresAt, writtenFor(q.schemaVersion, SINCE_0_59))) ctx.addIssue({ code: "custom", path: ["commitment", "expiresAt"], message: "a lock expires after it's taken" });
   }
   const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
-  for (const m of buydownIssues(q as never)) issue(["detail", "buydown"], m);
+  for (const m of buydownIssues(q)) issue(["detail", "buydown"], m);
   if (q.detail.family === "financing") for (const m of mortgageTermIssues(q.detail, q.provider.role)) ctx.addIssue({ code: "custom", path: m.path, message: m.message });
   if (q.kind !== "estimate" && (!q.productId || q.productVersion == null)) issue(["productId"], "indicative and provider quotes name the product and its version");
   if (q.kind !== "estimate" && q.basis) issue(["basis"], "only an estimate can rest on a market basis");
@@ -621,3 +621,20 @@ export const Quote = z.object({
 export type Quote = z.infer<typeof Quote>;
 
 export type QuoteInput = z.input<typeof Quote>;
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type Lock = z.infer<typeof Lock>;
+export type Bind = z.infer<typeof Bind>;
+export type RateGuarantee = z.infer<typeof RateGuarantee>;
+export type Commitment = z.infer<typeof Commitment>;
+export type FinancedFee = z.infer<typeof FinancedFee>;
+export type QuoteArm = z.infer<typeof QuoteArm>;
+export type MiTermination = z.infer<typeof MiTermination>;
+export type MortgageInsurance = z.infer<typeof MortgageInsurance>;
+export type SubordinateLien = z.infer<typeof SubordinateLien>;
+export type FinancingQuoteDetail = z.infer<typeof FinancingQuoteDetail>;
+export type InsuranceQuoteDetail = z.infer<typeof InsuranceQuoteDetail>;
+export type DepositQuoteDetail = z.infer<typeof DepositQuoteDetail>;
+export type AnnuityQuoteDetail = z.infer<typeof AnnuityQuoteDetail>;
+export type EquityShareQuoteDetail = z.infer<typeof EquityShareQuoteDetail>;
+export type Provider = z.infer<typeof Provider>;

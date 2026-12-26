@@ -6,7 +6,7 @@
  *
  *   bun run scripts/build-verify-edge.ts [outfile]     default dist/verify-edge.mjs
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { edgePlugin } from "./edge-build";
 
@@ -25,9 +25,35 @@ export async function buildVerifyEdge(): Promise<string> {
   return `// personal-finance-protocol/verify/edge, built from src/verify.ts by scripts/build-verify-edge.ts. Apache-2.0.\n${await out.outputs[0].text()}`;
 }
 
+/**
+ * The entry's types (0.102.0): dist/verify.d.ts and the declarations it reaches, copied to dist/verify-edge/ with
+ * node:crypto's KeyObject swapped for an opaque class and Buffer for Uint8Array, so a project without @types/node (a Worker, a browser app) type-checks
+ * against the edge entry. On the edge a key comes only from keyFromJwk, so nothing needs node's KeyObject. Run after tsc.
+ */
+export function writeVerifyEdgeTypes(dist = join(root, "dist")): number {
+  const out = join(dist, "verify-edge"), seen = new Set<string>();
+  const walk = (rel: string) => {
+    const file = join(dist, rel);
+    if (seen.has(rel) || !existsSync(file)) return;
+    seen.add(rel);
+    let text = readFileSync(file, "utf8");
+    for (const m of text.matchAll(/(?:from |import\()"(\.[^"]+)"/g)) walk(join(dirname(rel), `${m[1]}.d.ts`));
+    text = text.replace(/^import \{ KeyObject \} from "node:crypto";$/m,
+      "/** On the edge, a key made by keyFromJwk: opaque, made and read only by this package (verify/edge has no node:crypto). */\ndeclare class KeyObject { private readonly edgeKey; }");
+    // the edge bundles Buffer privately, so what's a Buffer in Node is typed as the Uint8Array it extends
+    text = text.split("\n").map((l) => /^\s*(\*|\/\/|\/\*)/.test(l) ? l : l.replace(/\bBuffer\b/g, "Uint8Array")).join("\n");
+    if (/from "node:/.test(text)) throw new Error(`${rel} imports from node:, which verify/edge's types can't carry`);
+    mkdirSync(dirname(join(out, rel)), { recursive: true });
+    writeFileSync(join(out, rel), text);
+  };
+  walk("verify.d.ts");
+  return seen.size;
+}
+
 if (import.meta.main) {
   const file = process.argv[2] ?? join(root, "dist/verify-edge.mjs"), text = await buildVerifyEdge();
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, text);
+  if (!process.argv[2]) console.log(`dist/verify-edge/: ${writeVerifyEdgeTypes()} declaration files`);
   console.log(`${file.replace(root + "/", "")}: ${(Buffer.byteLength(text) / 1024).toFixed(0)} KB, ${(Bun.gzipSync(text).byteLength / 1024).toFixed(0)} KB gzipped`);
 }

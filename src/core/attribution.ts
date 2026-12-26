@@ -55,3 +55,7 @@ export const Attribution = z.object({
 });
 export type Attribution = z.infer<typeof Attribution>;
 export type AttributionT = z.infer<typeof Attribution>;
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type Placement = z.infer<typeof Placement>;
+export type AttributionInput = z.input<typeof Attribution>;

@@ -161,3 +161,6 @@ export const Manifest = z.object({
   if (m.host?.keys.some((k) => own.has(k.kid))) ctx.addIssue({ code: "custom", path: ["host", "keys"], message: "a host key can't share a kid with the publisher's own record keys" });
 });
 export type Manifest = z.infer<typeof Manifest>;
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type ManifestInput = z.input<typeof Manifest>;

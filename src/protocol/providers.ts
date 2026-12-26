@@ -134,3 +134,7 @@ const sameScale = (a: string | undefined, b: string | undefined) => creditScoreS
 export function meetsMinimumScore(a: { minCreditScore?: number; minCreditScoreModel?: string }, score: number, model?: string): boolean {
   return a.minCreditScore == null || (sameScale(a.minCreditScoreModel, model) && score >= a.minCreditScore);
 }
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type Channel = z.infer<typeof Channel>;
+export type ProviderProfileInput = z.input<typeof ProviderProfile>;

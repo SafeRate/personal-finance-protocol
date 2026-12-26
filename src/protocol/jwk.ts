@@ -27,3 +27,7 @@ export const AkpJwk = z.object({ kty: z.literal("AKP"), alg: z.enum(ML_DSA), pub
   .refine((k) => akpPubOk(k.alg, k.pub), { path: ["pub"], message: "the public key isn't the length its algorithm's is" });
 export const PublicJwk = z.union([EcJwk, AkpJwk]);
 export type PublicJwkT = z.infer<typeof PublicJwk>;
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type EcJwk = z.infer<typeof EcJwk>;
+export type AkpJwk = z.infer<typeof AkpJwk>;

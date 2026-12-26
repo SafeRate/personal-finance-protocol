@@ -1,6 +1,6 @@
 {
   "name": "personal-finance-protocol",
-  "version": "0.101.1",
+  "version": "0.102.0",
   "description": "The Personal Finance Protocol: an open schema and protocol for shopping loans, savings, insurance, and investments, by people and the AI agents they choose.",
   "license": "Apache-2.0",
   "main": "dist/index.js",
@@ -32,7 +32,10 @@
         "./dist/verify.d.ts"
       ],
       "verify/edge": [
-        "./dist/verify.d.ts"
+        "./dist/verify-edge/verify.d.ts"
+      ],
+      "schemas": [
+        "./dist/schemas.d.ts"
       ],
       "manifest": [
         "./dist/manifest.d.ts"
@@ -179,11 +182,20 @@
       "default": "./dist/verify.js"
     },
     "./verify/edge": {
-      "types": "./dist/verify.d.ts",
+      "types": "./dist/verify-edge/verify.d.ts",
       "workerd": "./dist/verify-edge.mjs",
       "worker": "./dist/verify-edge.mjs",
       "browser": "./dist/verify-edge.mjs",
       "default": "./dist/verify-edge.mjs"
+    },
+    "./schemas": {
+      "source": "./src/schemas.ts",
+      "bun": "./src/schemas.ts",
+      "workerd": "./src/schemas.ts",
+      "worker": "./src/schemas.ts",
+      "types": "./dist/schemas.d.ts",
+      "import": "./dist/esm/schemas.js",
+      "default": "./dist/schemas.js"
     },
     "./manifest": {
       "source": "./src/manifest.ts",

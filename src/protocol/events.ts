@@ -7,29 +7,7 @@
 import { z } from "zod";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
-
-export const EVENT_TYPES = [
-  "quote_request.created", "quote_request.withdrawn", "quote_request.expired", "quote_request.closed", "quote_request.extended", "quote_request.assigned",
-  "application.delivered", "application.withdrawn",
-  "response.acknowledged", "response.quoted", "response.needs_info", "response.declined", "response.overdue",
-  "contact.released", "lock.requested",
-  "documents.signed", "signature.declined", "documents.shared", "document.updated", "prequalification.requested", "letter.requested",
-  "competing_offer.requested", "competing_offer.expired",
-  // outcomes, flowing back to the originating publisher with the referral id
-  "application.decided", "account.opened", "account.funded", "bonus.earned", "loan.funded", "loan.withdrawn",
-  // privacy
-  "consent.revoked", "data.deletion_confirmed",
-] as const;
-
-export const Event = z.object({
-  id: z.string().min(8),                                // also the webhook-id; receivers deduplicate on it
-  schemaVersion: SchemaVersion,
-  type: z.enum(EVENT_TYPES),
-  occurredAt: IsoDateTime,
-  subject: z.object({ requestId: RecordId.optional(), applicationId: RecordId.optional(), responseId: RecordId.optional(), providerId: RecordId.optional() }),
-  data: z.record(z.string(), z.unknown()).default({}),  // minimal: an anonymous scenario for requests; contact details only in a contact.released webhook to its provider
-});
-export type Event = z.infer<typeof Event>;
+export * from "./eventsSchema";
 
 const b64 = (b: Buffer) => b.toString("base64");
 /** Signs a webhook body. `secret` is the endpoint's shared secret (raw bytes, or "whsec_<base64>"). */
@@ -46,3 +24,5 @@ export function verifyWebhook(secret: string, headers: Record<string, string>, b
   const expected = Buffer.from(signWebhook(secret, headers["webhook-id"], ts, body)["webhook-signature"]);
   return (headers["webhook-signature"] ?? "").split(" ").some((s) => { const got = Buffer.from(s); return got.length === expected.length && timingSafeEqual(got, expected); });
 }
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass

@@ -136,3 +136,10 @@ export function rateAtReset(
   for (const s of new Set([...order, ...(["rounding", "per_adjustment_limit", "lifetime_limit"] as const).filter((x) => !order.includes(x))])) steps[s]();
   return Math.round(r * 1e6) / 1e6;
 }
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type ReferenceIndexInput = z.input<typeof ReferenceIndex>;
+export type ObservationInput = z.input<typeof Observation>;
+export type RateLimits = z.infer<typeof RateLimits>;
+export type VariableRate = z.infer<typeof VariableRate>;
+export type RateSpec = z.infer<typeof RateSpec>;

@@ -127,3 +127,10 @@ export function review(r: InfoRequestT, to: "under_review" | "cleared" | "reject
   r.history.push({ status: to, at, by, note });
   return [];
 }
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type RequestStage = z.infer<typeof RequestStage>;
+export type RequestStatus = z.infer<typeof RequestStatus>;
+export type ThreadMessage = z.infer<typeof ThreadMessage>;
+export type Fulfillment = z.infer<typeof Fulfillment>;
+export type InfoRequestInput = z.input<typeof InfoRequest>;

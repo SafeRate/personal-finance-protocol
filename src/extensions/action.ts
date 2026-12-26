@@ -124,3 +124,10 @@ export function orderIssues(o: z.infer<typeof Order>, i: z.infer<typeof Instrume
   if (o.venue === "new_issue" && !["brokered_cd", "corporate_bond", "municipal_bond", "agency_bond"].includes(ac)) out.push("new-issue orders are for bonds and brokered CDs");
   return out;
 }
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type Order = z.infer<typeof Order>;
+export type StandingInstruction = z.infer<typeof StandingInstruction>;
+export type ActionPayload = z.infer<typeof ActionPayload>;
+export type ActionStatus = z.infer<typeof ActionStatus>;
+export type ActionInput = z.input<typeof Action>;

@@ -334,6 +334,12 @@ export const Verification = z.object({
   verifiedAt: IsoDateTime.optional(),
   documentRef: z.string().optional(),
 });
+/**
+ * 0.102.0: the same schema under a name that can't be confused with the underwriting `Verification` record
+ * (protocol/underwriting), which shares its name: this one is a fact's verification status.
+ */
+export const FactVerification = Verification;
+export type FactVerification = z.infer<typeof Verification>;
 
 /** Wrap any shopper-supplied value: when it was true, where it came from, whether it is verified. */
 export const fact = <T extends z.ZodType>(value: T) =>
@@ -757,3 +763,55 @@ export const PublicationEvent = z.object({
 });
 export type PublicationEvent = z.infer<typeof PublicationEvent>;
 export type DocumentT = z.infer<typeof Document>;
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type Cents = z.infer<typeof Cents>;
+export type Pct = z.infer<typeof Pct>;
+export type CreditModel = z.infer<typeof CreditModel>;
+export type Bureau = z.infer<typeof Bureau>;
+export type TermKey = z.infer<typeof TermKey>;
+export type RecordId = z.infer<typeof RecordId>;
+export type Months = z.infer<typeof Months>;
+export type Hostname = z.infer<typeof Hostname>;
+export type HttpsUrl = z.infer<typeof HttpsUrl>;
+export type IsoDate = z.infer<typeof IsoDate>;
+export type UsState = z.infer<typeof UsState>;
+export type CountyFips = z.infer<typeof CountyFips>;
+export type Zip5 = z.infer<typeof Zip5>;
+export type TractGeoid = z.infer<typeof TractGeoid>;
+export type IsoDateTime = z.infer<typeof IsoDateTime>;
+export type SchemaVersion = z.infer<typeof SchemaVersion>;
+export type SchemaVersionTag = z.infer<typeof SchemaVersionTag>;
+export type Occupancy = z.infer<typeof Occupancy>;
+export type CreditPull = z.infer<typeof CreditPull>;
+export type Country = z.infer<typeof Country>;
+export type Subdivision = z.infer<typeof Subdivision>;
+export type LanguageTag = z.infer<typeof LanguageTag>;
+export type Currency = z.infer<typeof Currency>;
+export type Money = z.infer<typeof Money>;
+export type LocalizedText = z.infer<typeof LocalizedText>;
+export type GeoRef = z.infer<typeof GeoRef>;
+export type GeoEligibility = z.infer<typeof GeoEligibility>;
+export type Residency = z.infer<typeof Residency>;
+export type BorrowerRole = z.infer<typeof BorrowerRole>;
+export type FactSource = z.infer<typeof FactSource>;
+export type Sensitivity = z.infer<typeof Sensitivity>;
+export type RecordMeta = z.infer<typeof RecordMeta>;
+export type Headline = z.infer<typeof Headline>;
+export type Fee = z.infer<typeof Fee>;
+export type PaymentPeriod = z.infer<typeof PaymentPeriod>;
+export type TaxTreatment = z.infer<typeof TaxTreatment>;
+export type Disclosure = z.infer<typeof Disclosure>;
+export type FieldIdSchema = z.infer<typeof FieldIdSchema>;
+export type AttrRef = z.infer<typeof AttrRef>;
+export type EligibilityRule = z.infer<typeof EligibilityRule>;
+export type PriceAdjustmentSource = z.infer<typeof PriceAdjustmentSource>;
+export type PricingRef = z.infer<typeof PricingRef>;
+export type AttributeInput = z.input<typeof Attribute>;
+export type AttributeValue = z.infer<typeof AttributeValue>;
+export type QuestionnaireItem = z.infer<typeof QuestionnaireItem>;
+export type Questionnaire = z.infer<typeof Questionnaire>;
+export type DocumentInput = z.input<typeof Document>;
+export type MetricInput = z.input<typeof Metric>;
+export type ChangeEventInput = z.input<typeof ChangeEvent>;
+export type PublicationEventInput = z.input<typeof PublicationEvent>;

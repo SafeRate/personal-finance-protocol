@@ -160,3 +160,11 @@ export function licenseIssues(
   }
   return out;
 }
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type Charter = z.infer<typeof Charter>;
+export type DepositInsurance = z.infer<typeof DepositInsurance>;
+export type LicenseActivity = z.infer<typeof LicenseActivity>;
+export type LicenseInput = z.input<typeof License>;
+export type Exemption = z.infer<typeof Exemption>;
+export type InstitutionInput = z.input<typeof Institution>;

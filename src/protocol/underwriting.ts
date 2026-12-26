@@ -180,3 +180,14 @@ export const RateLock = z.object({
 });
 export type RateLock = z.infer<typeof RateLock>;
 export type RateLockT = z.infer<typeof RateLock>;
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type CreditReportInput = z.input<typeof CreditReport>;
+export type VerificationInput = z.input<typeof Verification>;
+/** 0.102.0: the underwriting record under a name distinct from core's fact-level `Verification` (FactVerification). */
+export const UnderwritingVerification = Verification;
+export type UnderwritingVerification = Verification;
+export type UnderwritingVerificationInput = VerificationInput;
+export type UnderwritingFindingsInput = z.input<typeof UnderwritingFindings>;
+export type AppraisalInput = z.input<typeof Appraisal>;
+export type RateLockInput = z.input<typeof RateLock>;

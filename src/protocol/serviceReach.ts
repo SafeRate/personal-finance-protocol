@@ -67,3 +67,6 @@ export type ServiceReachT = z.infer<typeof ServiceReach>;
  * identifiers and domain. A data publisher states them like any other fact, with its source.
  */
 export const DIRECTORY_FACT_KEYS = { name: "legal_name", state: "hq_state", nmls: "nmls_id", fdic: "fdic_cert", ncua: "ncua_charter", domain: "domain", kind: "institution_kind" } as const;
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type ReachFee = z.infer<typeof ReachFee>;

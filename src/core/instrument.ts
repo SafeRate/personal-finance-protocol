@@ -191,3 +191,7 @@ export const InstrumentPrice = z.object({
 });
 export type InstrumentPrice = z.infer<typeof InstrumentPrice>;
 
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type TreasuryAuction = z.infer<typeof TreasuryAuction>;
+export type InstrumentInput = z.input<typeof Instrument>;
+export type InstrumentPriceInput = z.input<typeof InstrumentPrice>;

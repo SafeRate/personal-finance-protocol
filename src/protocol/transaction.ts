@@ -69,3 +69,7 @@ export type PurchaseTransactionT = z.infer<typeof PurchaseTransaction>;
 
 /** What a participant may be shown. */
 export const PARTICIPANT_SCOPES = ["milestones", "letters", "contract", "documents"] as const;
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type TransactionParty = z.infer<typeof TransactionParty>;
+export type PurchaseTransactionInput = z.input<typeof PurchaseTransaction>;

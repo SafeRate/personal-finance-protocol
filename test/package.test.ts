@@ -162,6 +162,23 @@ out.sharedClass = a.SignerError === b.SignerError; console.log(JSON.stringify(ou
 const ver = await import("../src/verify");
 report(["checkPublish", "verifyRecord", "verifyPublished", "expandPage", "keysFromManifest", "verifyRegistryIndex", "propertyFactsIssues", "keyChangeIssues", "keyTransition", "checkSigned", "keyFromJwk", "verifyLetter", "unsafeTextIssues"].every((n) => typeof (ver as Record<string, unknown>)[n] === "function"),
   "package: the verify entry exports the registry's checks");
+// 0.102.0: verify/edge's types carry nothing from node, so a Worker or browser project with no @types/node type-checks
+// against them (without skipLibCheck)
+{
+  const { writeVerifyEdgeTypes } = await import("../scripts/build-verify-edge");
+  const { mkdirSync, rmSync } = await import("node:fs");
+  const dir = `${process.cwd()}/node_modules/.cache/pfp-edge-types`;
+  rmSync(dir, { recursive: true, force: true });
+  const tsc = `${process.cwd()}/node_modules/.bin/tsc`;
+  const emit = Bun.spawnSync([tsc, "-p", "tsconfig.json", "--emitDeclarationOnly", "--declarationMap", "false", "--outDir", `${dir}/dist`], { stdout: "pipe", stderr: "pipe" });
+  const files = emit.exitCode === 0 ? writeVerifyEdgeTypes(`${dir}/dist`) : 0;
+  mkdirSync(`${dir}/app`, { recursive: true });
+  writeFileSync(`${dir}/app/main.ts`, `import { verifyRecord, keyFromJwk, checkSigned } from "../dist/verify-edge/verify";\nexport const used = [verifyRecord, keyFromJwk, checkSigned];\n`);
+  writeFileSync(`${dir}/app/tsconfig.json`, JSON.stringify({ compilerOptions: { strict: true, noEmit: true, module: "esnext", moduleResolution: "bundler", target: "es2022", lib: ["es2022", "dom"], types: [], skipLibCheck: false }, files: ["main.ts"] }));
+  const check = Bun.spawnSync([tsc, "-p", `${dir}/app/tsconfig.json`], { stdout: "pipe", stderr: "pipe" });
+  report(emit.exitCode === 0 && files > 1 && check.exitCode === 0 && (pkg.exports["./verify/edge"] as Record<string, string>).types === "./dist/verify-edge/verify.d.ts",
+    "package: verify/edge's types import nothing from node, and type-check in a project without @types/node (0.102.0)", (emit.stderr.toString() + check.stdout.toString()).slice(0, 600));
+}
 const ref = await import("../src/reference");
 report(typeof ref.ReferenceRouter === "function" && typeof ref.ReferenceProvider === "function", "package: the reference entry exports ReferenceRouter and ReferenceProvider");
 // the WebMCP entry: its own export, the same conditions, bundled for a browser with nothing from node (no externals at

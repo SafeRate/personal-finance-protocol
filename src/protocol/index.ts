@@ -40,3 +40,4 @@ export { chainIssues } from "./relationships";
 export { chainIssues as auditChainIssues } from "./audit";
 export { DECLINE_REASONS } from "./requests";
 export { DECLINE_REASONS as COMPETING_DECLINE_REASONS } from "./competing";
+export * from "./keyPinning";

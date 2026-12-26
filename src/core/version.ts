@@ -5,4 +5,4 @@
  * It isn't the version to stamp on documents. A document's schemaVersion is the version it was written for, and stays
  * there when the package is upgraded; set from this constant, every upgrade would re-declare every document.
  */
-export const SCHEMA_VERSION = "0.101.1" as const;
+export const SCHEMA_VERSION = "0.102.0" as const;

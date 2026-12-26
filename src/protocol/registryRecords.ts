@@ -146,7 +146,12 @@ const RecordKeyFields = z.object({
   required: z.boolean().optional(),
 }).refine((k) => !k.compromised || k.validUntil, { path: ["validUntil"], message: "a compromised key says from when it isn't trusted (validUntil)" })
   .refine((k) => !k.validFrom || !k.validUntil || Date.parse(k.validFrom) < Date.parse(k.validUntil), { path: ["validUntil"], message: "validUntil comes after validFrom" });   // 0.91.0: as times, not text (".5Z" sorts before "Z")
-export const RecordKey = z.preprocess(misspeltKeyFields, RecordKeyFields);
+/**
+ * 0.102.0: typed as what it takes and gives. The preprocess (which names a misspelt field) made its input type `unknown`,
+ * so a manifest's keys type-checked as anything; at run time it's the same schema.
+ */
+export const RecordKey = z.preprocess(misspeltKeyFields, RecordKeyFields) as unknown as z.ZodType<z.output<typeof RecordKeyFields>, z.input<typeof RecordKeyFields>>;
+export type RecordKeyInput = z.input<typeof RecordKeyFields>;
 
 /**
  * A managed host the publisher names in its manifest: a service that serves its manifest and records and may sign
@@ -180,3 +185,10 @@ export const KeyChange = z.object({
   cosignatures: Cosignatures.optional(),
 }).strict();
 export type KeyChangeT = z.infer<typeof KeyChange>;
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type PageEnvelope = z.infer<typeof PageEnvelope>;
+export type PublishedRecordInput = z.input<typeof PublishedRecord>;
+export type HostedRecordIndexInput = z.input<typeof HostedRecordIndex>;
+export type SignedPageInput = z.input<typeof SignedPage>;
+export type RecordKey = z.infer<typeof RecordKey>;

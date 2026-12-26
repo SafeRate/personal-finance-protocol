@@ -78,3 +78,5 @@ export function normalPropertyFacts(r: Omit<z.input<typeof PropertyFacts>, "sign
   return normal;
 }
 
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type PropertyFact = z.infer<typeof PropertyFact>;

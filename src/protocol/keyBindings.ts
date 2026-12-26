@@ -20,52 +20,8 @@ import { JwsMandate, canonicalHash, canonicalHashMatches, canonicalJson, mandate
 import { b64u } from "./es256";
 import { EcJwk, checkSigned, signClaims, signedIssue, unsignedFields, Cosignatures, type SignKey, type Signer } from "./signatures";
 import type { SigningKey } from "./registry";
-
-export const IDENTITY_CHECKS = ["none", "email_verified", "phone_verified", "bank_account_verified", "document_and_selfie", "in_person"] as const;
-
-export const PersonKeyBinding = z.object({
-  id: RecordId,
-  schemaVersion: SchemaVersion,
-  enroller: z.object({ domain: Hostname, institutionId: RecordId.optional(), name: z.string().min(1) }),
-  personId: RecordId,
-  householdRef: z.string().min(1),
-  key: z.object({
-    format: z.enum(["webauthn", "jws"]),
-    kid: z.string().min(1),                             // a passkey's credential id, or a key id
-    jwk: EcJwk,                                          // passkeys and person keys are ES256
-    rpId: Hostname.optional(),                          // a passkey's relying party
-    origins: z.array(z.url()).optional(),               // where its signatures may be collected (default https://<rpId>)
-  }),
-  identityCheck: z.object({ level: z.enum(IDENTITY_CHECKS), at: IsoDateTime.optional(), method: z.string().optional() }),
-  issuedAt: IsoDateTime,
-  validUntil: IsoDateTime.optional(),
-  supersedes: RecordId.optional(),                      // the binding this one replaces
-  revokedAt: IsoDateTime.optional(),
-  signature: JwsMandate,                                // the enroller's JWS over the binding
-  /**
-   * More signatures by the enroller over the same claims, with other keys (a hybrid record: ES256 and ML-DSA). Every
-   * one must verify, and an enroller whose keyring requires ML-DSA must have signed with it here or in `signature`.
-   */
-  cosignatures: Cosignatures.optional(),
-  /**
-   * For a person identified by a DID (0.74.0): a JWS by the DID's `pfp_custodian` key over the binding (src/protocol/did.ts),
-   * so only the DID's custodian can vouch for keys under it. The enroller's signature covers it.
-   */
-  didProof: z.string().min(1).optional(),
-}).superRefine((b, ctx) => {
-  // A DID person id gets every DID check whatever schemaVersion the binding states (0.74.1): a security check never
-  // rests on a version the signer chose, or a binding marked 0.73.0 could vouch for a DID without its custodian.
-  if (isDid(b.personId)) {
-    const bad = didIssue(b.personId);
-    if (bad) ctx.addIssue({ code: "custom", path: ["personId"], message: bad });
-    else if (didWebOnEnrollerDomain(b.personId, b.enroller.domain)) ctx.addIssue({ code: "custom", path: ["personId"], message: "a did:web on the enroller's own domain names the custodian forever and can't move with the person: use did:plc" });
-    if (!b.didProof && !b.revokedAt) ctx.addIssue({ code: "custom", path: ["didProof"], message: "a binding for a DID carries a didProof by the DID's custodian key" });
-  } else if (b.didProof) ctx.addIssue({ code: "custom", path: ["didProof"], message: "only a binding for a person identified by a DID carries a didProof" });
-  if (b.key.format === "webauthn" && !b.key.rpId) ctx.addIssue({ code: "custom", path: ["key", "rpId"], message: "a passkey names its relying party" });
-  if (b.key.format === "jws" && (b.key.rpId || b.key.origins)) ctx.addIssue({ code: "custom", path: ["key"], message: "only a passkey has a relying party and origins" });
-});
-export type PersonKeyBinding = z.infer<typeof PersonKeyBinding>;
-export type PersonKeyBindingT = z.infer<typeof PersonKeyBinding>;
+export * from "./keyBindingsSchema";
+import { PersonKeyBinding, type PersonKeyBindingT } from "./keyBindingsSchema";
 
 /** The binding as signed: everything but its signatures. */
 const bindingBody = (b: Omit<PersonKeyBindingT, "signature" | "cosignatures">) => ({ ...b, signature: undefined, cosignatures: undefined });
@@ -153,3 +109,5 @@ export function signMandateWithPasskey(claims: MandateClaimsT, privateKey: KeyOb
   const signature = createSign("SHA256").update(Buffer.concat([authenticatorData, createHash("sha256").update(clientDataJSON).digest()])).sign(privateKey);   // DER, as WebAuthn returns
   return { format: "webauthn" as const, claims: b64u(canonicalJson(claims)), credentialId: o.credentialId, authenticatorData: b64u(authenticatorData), clientDataJSON: b64u(clientDataJSON), signature: b64u(signature) };
 }
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass

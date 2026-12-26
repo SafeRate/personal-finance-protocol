@@ -29,60 +29,21 @@ import { PersonKeyBinding } from "./keyBindings";
 import { CompetingOfferRequest, CompetingOfferResponse } from "./competing";
 import { AuditEntry, ExamPackage, LENDER_ACTIONS } from "./audit";
 import { DeidentifiedApplication } from "./deidentified";
+import type { PropertyFactsInput } from "./propertyFactsRecord";
+import type { Event as EventT } from "./eventsSchema";
+import type { ProviderProfile as ProviderProfileT } from "./providers";
+import type { PurchaseTransactionT } from "./transaction";
+import type { RateLockT } from "./underwriting";
+import type { complianceTimeline } from "./audit";
 
 // PROTOCOL_NAME, CAPABILITY_VERSION, CAPABILITIES and Manifest live in manifestSchema.ts (0.95.0).
 import { PROTOCOL_NAME, CAPABILITY_VERSION, CAPABILITIES, CAPABILITY_NEEDS, Manifest, type Capability } from "./manifestSchema";
+export * from "./protocolSchema";
 export { PROTOCOL_NAME, CAPABILITY_VERSION, CAPABILITIES, CAPABILITY_NEEDS, Manifest, type Capability };
 
 // ---------------------------------------------------------------- discovery
 
 // Manifest moved to manifestSchema.ts (0.95.0), which needs no crypto: personal-finance-protocol/manifest.
-
-// ---------------------------------------------------------------- headers
-
-/** Every request carries these. Idempotency-Key is required on every operation that changes state. */
-export const HEADERS = {
-  "agent-id": "Identifies the calling agent (for personal agents, its Poppy agent id).",
-  "signature-input": "RFC 9421 HTTP Message Signatures: covered components and key id.",
-  "signature": "RFC 9421 signature over the covered components.",
-  "idempotency-key": "Unique per state-changing request; replays return the original result.",
-  "request-id": "Caller's trace id, echoed in the response.",
-  "protocol-version": "Capability version the caller expects (YYYY-MM-DD).",
-} as const;
-
-export const ProtocolError = z.object({
-  error: z.object({
-    code: z.enum([
-      "protocol.missing_header", "protocol.invalid_signature", "protocol.unsupported_version", "protocol.unknown_operation",
-      "protocol.invalid_request", "protocol.not_found", "protocol.idempotency_conflict", "protocol.unauthorized", "protocol.forbidden",
-      "protocol.internal",   // the server's own fault (from 0.51.0)
-      // from 0.62.0: a known operation this server doesn't serve (501), and too many requests (429, with Retry-After)
-      "protocol.not_implemented", "protocol.rate_limited",
-    ]),
-    detail: z.string(),
-  }),
-  requestId: z.string().optional(),
-});
-export type ProtocolError = z.infer<typeof ProtocolError>;
-
-// ---------------------------------------------------------------- envelopes
-
-/** Business outcomes: HTTP 200 with status and messages. Only protocol problems use HTTP error codes. */
-export const Envelope = <T extends z.ZodType>(data: T) => z.object({
-  protocol: z.object({ name: z.literal(PROTOCOL_NAME), capability: z.string(), version: z.string() }),
-  requestId: z.string(),
-  status: z.enum(["ok", "needs_human", "rejected"]),
-  data: data.optional(),
-  messages: z.array(Message).default([]),
-  /** A step only the person can do: e-sign, identity verification, entering an SSN, acknowledging disclosures. */
-  requiresHuman: z.object({
-    reason: z.enum(["identity_verification", "e_signature", "ssn_entry", "disclosure_acknowledgment", "provider_portal"]),
-    continueUrl: z.url(),
-    expiresAt: IsoDateTime,
-  }).optional(),
-});
-
-// ---------------------------------------------------------------- operations
 
 const Screening = z.object({
   productId: RecordId, institutionId: RecordId, decision: z.enum(["eligible", "ineligible", "needs_info"]),
@@ -104,6 +65,14 @@ export const DISCOVERABLE_PRODUCTS = ["financing-product", "deposit-product", "i
 export const defaultDiscoveryKinds = (family: string): (typeof DISCOVERABLE_PRODUCTS)[number][] =>
   family === "deposit" ? ["deposit-product"] : family === "insurance" || family === "annuity" ? ["insurance-product"] : ["financing-product"];
 
+// ---------------------------------------------------------------- operations
+
+/**
+ * 0.102.0: a slot that stays as loose as it was at run time (and in the JSON Schema), typed as what it holds. Signed
+ * property facts stay unparsed so their signature still covers them; the rest are a server's own records.
+ */
+const typed = <T>(schema: z.ZodType = z.unknown()) => schema as unknown as z.ZodType<T>;
+
 /**
  * Operations renamed in a later release, by their old name: the name they have now, their old REST route, and request
  * members renamed with them. A provider answers the old name and route as the new operation, so callers written
@@ -123,7 +92,7 @@ export const OPERATIONS = {
     request: z.object({ scenarioId: RecordId, productId: RecordId, providerId: RecordId, householdRef: RecordId }), response: z.object({ application: Application }) },
   submit_application: { capability: "org.personalfinanceprotocol.applications", rest: "POST /applications/{applicationId}/submit", mutating: true, mandate: "data_sharing_consent",
     /** propertyFacts (0.78.0): signed records from data services, checked against each service's keys when received. */
-    request: z.object({ applicationId: RecordId, consent: SignedMandate, propertyFacts: z.array(z.record(z.string(), z.unknown())).max(20).optional() }), response: z.object({ application: Application }) },
+    request: z.object({ applicationId: RecordId, consent: SignedMandate, propertyFacts: z.array(typed<PropertyFactsInput>(z.record(z.string(), z.unknown()))).max(20).optional() }), response: z.object({ application: Application }) },
   get_application: { capability: "org.personalfinanceprotocol.applications", rest: "GET /applications/{applicationId}", mutating: false,
     request: z.object({ applicationId: RecordId }), response: z.object({ application: Application }) },
   list_quotes: { capability: "org.personalfinanceprotocol.quotes", rest: "GET /applications/{applicationId}/quotes", mutating: false,
@@ -143,7 +112,7 @@ export const OPERATIONS = {
       .refine((x) => x.action !== "extend" || !!x.respondBy, { message: "extending names the new deadline", path: ["respondBy"] }),
     response: z.object({ requestId: RecordId, status: z.enum(["open", "closed", "withdrawn", "expired"]), respondBy: IsoDateTime.optional() }) },
   list_deliveries: { capability: "org.personalfinanceprotocol.responses", rest: "GET /deliveries", mutating: false,
-    request: z.object({ after: z.string().optional() }), response: z.object({ events: z.array(z.record(z.string(), z.unknown())), next: z.string().optional() }) },
+    request: z.object({ after: z.string().optional() }), response: z.object({ events: z.array(typed<EventT>(z.record(z.string(), z.unknown()))), next: z.string().optional() }) },
   list_open_requests: { capability: "org.personalfinanceprotocol.responses", rest: "GET /quote-requests/open", mutating: false,
     request: z.object({}), response: z.object({ requests: z.array(z.object({ requestId: RecordId, scenario: Scenario, variants: z.array(Scenario),
       application: DeidentifiedApplication.optional(),   // a de-identified application, when the request carries one
@@ -181,7 +150,7 @@ export const OPERATIONS = {
   find_providers: { capability: "org.personalfinanceprotocol.discovery", rest: "GET /registry/providers", mutating: false,
     request: z.object({ requestType: z.enum(["quote_request", "application", "prequalification", "preapproval", "competing_offer"]), vertical: z.string(), state: z.string().length(2),
       amountCents: Cents.optional(), creditScore: z.number().int().optional(), creditModel: CreditModel.optional(), purpose: z.string().optional(), feature: z.enum(["letters", "native_signatures", "shared_documents", "participants"]).optional() }),
-    response: z.object({ providers: z.array(z.object({ institutionId: RecordId, accepts: z.array(z.unknown()), responseChannels: z.array(z.string()), commitments: z.unknown(), features: z.unknown() })) }) },
+    response: z.object({ providers: z.array(z.object({ institutionId: RecordId, accepts: z.array(typed<NonNullable<ProviderProfileT["accepts"]>[number]>()), responseChannels: z.array(z.string()), commitments: typed<ProviderProfileT["commitments"]>(), features: typed<ProviderProfileT["features"]>() })) }) },
   discover_products: { capability: "org.personalfinanceprotocol.discovery", rest: "POST /registry/products/search", mutating: false,
     request: z.object({ scenario: Scenario, kinds: z.array(z.enum(DISCOVERABLE_PRODUCTS)).optional(), limit: z.number().int().min(1).max(100).default(25) }),
     response: z.object({ results: z.array(z.object({ productId: RecordId, institutionId: RecordId, decision: z.string(), messages: z.array(Message),
@@ -245,7 +214,7 @@ export const OPERATIONS = {
   grant_participant: { capability: "org.personalfinanceprotocol.transactions", rest: "POST /transactions/{transactionId}/participants", mutating: true, mandate: "participant_access",
     request: z.object({ transactionId: RecordId, grants: z.array(SignedMandate).min(1) }), response: z.object({ participantId: z.string() }) },
   get_transaction: { capability: "org.personalfinanceprotocol.transactions", rest: "GET /transactions/{transactionId}", mutating: false,
-    request: z.object({ transactionId: RecordId }), response: z.object({ transaction: z.unknown() }) },
+    request: z.object({ transactionId: RecordId }), response: z.object({ transaction: typed<PurchaseTransactionT>() }) },
   // person keys
   register_key_binding: { capability: "org.personalfinanceprotocol.applications", rest: "POST /person-key-bindings", mutating: true,
     request: z.object({ binding: PersonKeyBinding }), response: z.object({ bindingId: RecordId }) },
@@ -285,14 +254,14 @@ export const OPERATIONS = {
   record_lock: { capability: "org.personalfinanceprotocol.underwriting", rest: "POST /locks", mutating: true,
     request: z.object({ lock: RateLock }), response: z.object({ lockId: RecordId }) },
   change_lock: { capability: "org.personalfinanceprotocol.underwriting", rest: "POST /locks/{lockId}/changes", mutating: true, mandate: "lock_change (when it costs or changes the rate)",
-    request: z.object({ lockId: RecordId, change: z.unknown(), mandate: SignedMandate.optional(), householdRef: z.string().optional() }), response: z.object({ lock: RateLock }) },
+    request: z.object({ lockId: RecordId, change: typed<RateLockT["changes"][number]>(), mandate: SignedMandate.optional(), householdRef: z.string().optional() }), response: z.object({ lock: RateLock }) },
   get_underwriting: { capability: "org.personalfinanceprotocol.underwriting", rest: "GET /applications/{applicationId}/underwriting", mutating: false,
     request: z.object({ applicationId: RecordId }), response: z.object({ view: z.unknown() }) },
   // audit and examination (under review)
   record_compliance_event: { capability: "org.personalfinanceprotocol.audit", rest: "POST /applications/{applicationId}/compliance-events", mutating: true,
     request: z.object({ applicationId: RecordId, action: z.enum(LENDER_ACTIONS), occurredAt: IsoDateTime, refs: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional() }), response: z.object({ seq: z.number().int() }) },
   get_audit_trail: { capability: "org.personalfinanceprotocol.audit", rest: "GET /audit/entries", mutating: false,
-    request: z.object({ applicationId: RecordId.optional() }), response: z.object({ entries: z.array(AuditEntry), timeline: z.unknown().optional() }) },
+    request: z.object({ applicationId: RecordId.optional() }), response: z.object({ entries: z.array(AuditEntry), timeline: typed<ReturnType<typeof complianceTimeline>>().optional() }) },
   export_exam_package: { capability: "org.personalfinanceprotocol.audit", rest: "POST /audit/exam-packages", mutating: true,
     request: z.object({ id: RecordId, request: z.object({ authority: z.string().min(1), reference: z.string().min(1), requestedAt: IsoDateTime }), period: z.object({ from: IsoDateTime, to: IsoDateTime }), applicationIds: z.array(RecordId).optional() }),
     response: z.object({ package: ExamPackage }) },
@@ -320,3 +289,4 @@ export function mcpTools() {
   });
 }
 
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass

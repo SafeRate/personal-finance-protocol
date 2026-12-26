@@ -65,3 +65,6 @@ export const LimitTable = z.object({
 export type LimitTable = z.infer<typeof LimitTable>;
 
 export type LimitTableT = z.infer<typeof LimitTable>;
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type LimitTableInput = z.input<typeof LimitTable>;

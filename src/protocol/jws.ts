@@ -18,3 +18,7 @@ export const Cosignatures = z.array(Jws).min(1).max(3);
  * since signed mandates are stable, and mean what they always meant: ES256 only. New mandates use the short names.
  */
 export const JwsMandate = z.object({ schemaVersion: SchemaVersionTag, format: z.enum(["jws", "jws-es256"]), token: z.string() });
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type Cosignatures = z.infer<typeof Cosignatures>;
+export type JwsMandate = z.infer<typeof JwsMandate>;

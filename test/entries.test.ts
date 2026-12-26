@@ -22,12 +22,26 @@ let passes = 0, failures = 0;
 const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
 
 // ---- each entry bundles for a Worker without nodejs_compat or a browser: nothing from node:, no Buffer
-for (const [entry, zodFree] of [["src/manifest.ts", false], ["src/keygen.ts", true], ["src/propertyFactsEntry.ts", false]] as const) {
+for (const [entry, zodFree] of [["src/schemas.ts", false], ["src/manifest.ts", false], ["src/keygen.ts", true], ["src/propertyFactsEntry.ts", false]] as const) {
   const nodes: string[] = [];
   const out = await Bun.build({ entrypoints: [entry], target: "browser", minify: true, plugins: [{ name: "no-node", setup(b) { b.onResolve({ filter: /^node:|^(crypto|buffer|fs|path)$/ }, (a) => { nodes.push(a.path); return { path: a.path, external: true }; }); } }] });
   const text = out.success ? await out.outputs[0].text() : "";
   report(out.success && !nodes.length && !/\bBuffer\b/.test(text) && (!zodFree || !text.includes("ZodError")),
     `${entry}: bundles with nothing from node: and no Buffer${zodFree ? ", and no zod" : ""} (${(text.length / 1024).toFixed(0)} KB)`, nodes.join(", "));
+}
+
+// ---- /schemas (0.102.0): the main entry's own schema objects, under the same names and namespaces, and every record kind
+{
+  const schemas = await import("../src/schemas");
+  const main = await import("../src/index");
+  const kinds = Object.keys(schemas.ROOTS);
+  const same = kinds.every((k) => schemas.ROOTS[k].schema === main.ROOTS[k].schema) && kinds.length === Object.keys(main.ROOTS).length;
+  const protocolSame = Object.keys(schemas.protocol).filter((n) => /^[A-Z]/.test(n) && n in main.protocol).every((n) => (schemas.protocol as Record<string, unknown>)[n] === (main.protocol as Record<string, unknown>)[n]);
+  const missing = Object.keys(schemas.protocol).filter((n) => !(n in main.protocol));
+  report(same && protocolSame && schemas.Quote === main.Quote && schemas.extensions.InsuranceProduct === main.extensions.InsuranceProduct && !missing.length,
+    `schemas: the same ${kinds.length} record kinds and schema objects as the main entry, under the same names`, missing.join(", "));
+  report(schemas.validateRecord("scenario", { id: "example:s1", family: "financing", vertical: "mortgage", purpose: "purchase", geo: { state: "IL" }, asOf: "2026-12-25" }).ok,
+    "schemas: validateRecord works from the edge entry");
 }
 
 // ---- /manifest: the protocol's own schemas, not copies

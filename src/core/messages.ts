@@ -87,3 +87,6 @@ export type MessageT = z.infer<typeof Message>;
 
 export const msg = (code: MessageCode, extra: Partial<MessageT> = {}): MessageT =>
   ({ type: "error", severity: "blocking", content: MESSAGE_CODES[code], ...extra, code });
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type MessageInput = z.input<typeof Message>;

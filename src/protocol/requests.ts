@@ -149,3 +149,7 @@ export const QuoteResponse = z.object({
   if (r.quotes.some((q) => declined.has(q.scenarioId))) issue(["declinedScenarios"], "a variant is either quoted or declined, not both");
 });
 export type QuoteResponse = z.infer<typeof QuoteResponse>;
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type QuoteRequestInput = z.input<typeof QuoteRequest>;
+export type QuoteResponseInput = z.input<typeof QuoteResponse>;

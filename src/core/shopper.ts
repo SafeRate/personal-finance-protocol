@@ -675,3 +675,23 @@ export const CondoProject = z.object({
     (n) => n >= 0 && n <= 100, "a percentage is from 0 to 100", (path, message) => ctx.addIssue({ code: "custom", path, message }));
 });
 export type CondoProject = z.infer<typeof CondoProject>;
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type Valuation = z.infer<typeof Valuation>;
+export type Account = z.infer<typeof Account>;
+export type Asset = z.infer<typeof Asset>;
+export type AssetDescription = z.infer<typeof AssetDescription>;
+export type Income = z.infer<typeof Income>;
+export type FinancialStatement = z.infer<typeof FinancialStatement>;
+export type Business = z.infer<typeof Business>;
+export type HoldingInput = z.input<typeof Holding>;
+export type TransactionInput = z.input<typeof Transaction>;
+export type Phone = z.infer<typeof Phone>;
+export type ContactPoint = z.infer<typeof ContactPoint>;
+export type Person = z.infer<typeof Person>;
+export type HouseholdInput = z.input<typeof Household>;
+export type ScenarioInput = z.input<typeof Scenario>;
+export type ApplicationStatus = z.infer<typeof ApplicationStatus>;
+export type AccountOpening = z.infer<typeof AccountOpening>;
+export type ApplicationInput = z.input<typeof Application>;
+export type CondoProjectInput = z.input<typeof CondoProject>;

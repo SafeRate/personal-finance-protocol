@@ -103,3 +103,6 @@ export const InsuranceProduct = z.object({
 });
 export type InsuranceProduct = z.infer<typeof InsuranceProduct>;
 
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type Annuity = z.infer<typeof Annuity>;
+export type InsuranceProductInput = z.input<typeof InsuranceProduct>;

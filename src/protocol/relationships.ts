@@ -71,3 +71,7 @@ export function chainIssues(rels: RelationshipT[], path: string[], at: { vertica
   }
   return [];
 }
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type RelationshipKind = z.infer<typeof RelationshipKind>;
+export type RelationshipInput = z.input<typeof Relationship>;

@@ -97,3 +97,10 @@ export const IdentityCheck = z.object({
   if (writtenFor(c.schemaVersion, SINCE_0_50) && !c.subject.businessId && ["business_verification", "beneficial_ownership"].includes(c.kind)) issue(["subject"], "this check is about a business");
 });
 export type IdentityCheck = z.infer<typeof IdentityCheck>;
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type IdentityCheckKind = z.infer<typeof IdentityCheckKind>;
+export type IdentityAssuranceLevel = z.infer<typeof IdentityAssuranceLevel>;
+export type AuthenticatorAssuranceLevel = z.infer<typeof AuthenticatorAssuranceLevel>;
+export type CredentialPresentation = z.infer<typeof CredentialPresentation>;
+export type IdentityCheckInput = z.input<typeof IdentityCheck>;

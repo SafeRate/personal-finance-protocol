@@ -152,3 +152,18 @@ export const FinancialStrengthRatings = z.array(FinancialStrengthRating).refine(
 
 /** The perils of a list of deductibles that appear more than once. */
 export const repeatedPerils = (ds: { peril: string }[]) => [...new Set(ds.map((d) => d.peril).filter((p, i, a) => a.indexOf(p) !== i))];
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type DeductibleOption = z.infer<typeof DeductibleOption>;
+export type QuotedDeductible = z.infer<typeof QuotedDeductible>;
+export type DwellingValuation = z.infer<typeof DwellingValuation>;
+export type RoofValuation = z.infer<typeof RoofValuation>;
+export type ProductValuation = z.infer<typeof ProductValuation>;
+export type QuotedValuation = z.infer<typeof QuotedValuation>;
+export type PolicyTerm = z.infer<typeof PolicyTerm>;
+export type EndorsementEntry = z.infer<typeof EndorsementEntry>;
+export type MailingAddress = z.infer<typeof MailingAddress>;
+export type MortgageeClause = z.infer<typeof MortgageeClause>;
+export type Mortgagees = z.infer<typeof Mortgagees>;
+export type FinancialStrengthRating = z.infer<typeof FinancialStrengthRating>;
+export type FinancialStrengthRatings = z.infer<typeof FinancialStrengthRatings>;

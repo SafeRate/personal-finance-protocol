@@ -23,30 +23,8 @@ import { z } from "zod";
 import type { KeyObject } from "node:crypto";
 import { HttpsUrl } from "../core/primitives";
 import { MandateClaims, SignedMandate, verifyMandate, mandateBasics, canonicalHash, type MandateClaimsT, type PersonKey, type HostKey } from "./mandates";
-
-/** The extension's name and version, as Poppy writes them: a domain this protocol controls, then a path. */
-export const POPPY_MANDATE_EXTENSION = "personalfinanceprotocol.org/mandate";
-export const POPPY_MANDATE_VERSION = "1";
-/** The HTTP header that carries a signed mandate beside Poppy-Approval on an API call: base64url of the mandate's JSON. */
-export const PFP_MANDATE_HEADER = "PFP-Mandate";
-
-/** The provider's entry under "extensions" in its poppy.json: which mandate formats it takes, and its PFP manifest. */
-export const PoppyMandateExtensionEntry = z.object({
-  version: z.literal(POPPY_MANDATE_VERSION),
-  formats: z.array(z.enum(["jws", "webauthn", "host-attested"])).min(1),
-  /** The provider's PFP manifest, where its keys and mandate rules are. https, as Poppy requires of every URL in poppy.json. */
-  manifest: HttpsUrl,
-});
-
-/**
- * The extension's content, as Poppy requires every extension to publish a schema for: in an operation's terms, the
- * claims to sign; in an approval or a conversation message, the signed mandate. One or the other, never both.
- */
-export const PoppyMandateContent = z.union([
-  z.object({ claims: MandateClaims }).strict(),
-  z.object({ mandate: SignedMandate }).strict(),
-]);
-export type PoppyMandateContent = z.infer<typeof PoppyMandateContent>;
+export * from "./poppySchema";
+import { POPPY_MANDATE_EXTENSION, POPPY_MANDATE_VERSION, PoppyMandateContent } from "./poppySchema";
 
 /** A Poppy operation, as the Operations extension (version 3) defines it; terms are the Company's own. */
 export type PoppyOperation = { operation_id: string; revision: string; summary?: string; terms: Record<string, unknown>; expires_at: string };
@@ -122,3 +100,5 @@ export function checkPoppyMandate(operation: PoppyOperation, approval: PoppyAppr
   if (canonicalHash(v.claims) !== canonicalHash((offered.data as { claims: MandateClaimsT }).claims)) return { ok: false, issues: ["the mandate signs different claims from the ones the operation offered"] };
   return { ok: true, claims: v.claims };
 }
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass

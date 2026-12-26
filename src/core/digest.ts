@@ -15,3 +15,7 @@ export * from "./digestCore";
 export const Digest = z.string().regex(ANY_DIGEST_PATTERN, `a digest is <alg>:<lowercase hex>, alg one of ${ALGS} (or, before 0.61.0, 64 hex characters: sha256)`);
 /** A digest that always names its algorithm. */
 export const PrefixedDigest = z.string().regex(PREFIXED_DIGEST_PATTERN, `a digest is <alg>:<lowercase hex>, alg one of ${ALGS}`);
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type Digest = z.infer<typeof Digest>;
+export type PrefixedDigest = z.infer<typeof PrefixedDigest>;

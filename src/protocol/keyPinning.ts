@@ -32,7 +32,7 @@ import { z } from "zod";
 import { IsoDateTime, RecordId, Digest } from "../core/primitives";
 import { canonicalHash } from "./mandates";
 import { checkSigned, checkJws, BAD_KEY_HINT, windowIssue, signClaims, signedIssue, keyFromJwk, Cosignatures, Jws, PQ_ACCEPTED, type SignKey, type Signer, type SigningKey, type SignatureAlg } from "./signatures";
-import type { RecordKey, ManagedHostT } from "./registryRecords";
+import { RecordKey, ManagedHost, type ManagedHostT } from "./registryRecords";
 
 type RecordKeyT = z.infer<typeof RecordKey>;
 /**
@@ -172,20 +172,21 @@ export function unchangedPqAuthorizers(pinned: SigningSet, fresh: SigningSet, at
 /** One adopted signing set in a publisher's pinned history. */
 export const PinnedSet = z.object({
   set: Digest,
-  recordKeys: z.array(z.unknown()).default([]),
-  host: z.unknown().optional(),
+  recordKeys: z.array(RecordKey).default([]),
+  host: ManagedHost.optional(),
   adoptedAt: IsoDateTime,
-  deliveryKeys: z.array(z.unknown()).optional(),
+  deliveryKeys: z.array(RecordKey).optional(),
   keyAlerts: z.object({ webhook: z.string() }).optional(),
+  /** For an approved change: how the operator verified it with the publisher, and when (public); who approved (kept private by a registry). */
   verification: z.object({ method: z.string(), checkedAt: z.string() }).optional(),
+  approvedBy: z.string().optional(),
   note: z.string().optional(),
   /** registered: first use; narrowed: cut back, signed by a pinned key; signed: widened, signed hybrid by the pinned keys; approved: the operator approved it. */
   how: z.enum(["registered", "narrowed", "signed", "approved"]),
 });
-export type PinnedSetT = { set: string; recordKeys: RecordKeyT[]; host?: ManagedHostT; deliveryKeys?: RecordKeyT[]; keyAlerts?: { webhook: string }; adoptedAt: string;
-  how: "registered" | "narrowed" | "signed" | "approved";
-  /** For an approved change: how the operator verified it with the publisher, and when (public); who approved (kept private by a registry). */
-  verification?: { method: string; checkedAt: string }; approvedBy?: string; note?: string };
+/** 0.102.0: the schema's own type (the keys and host were unknown before; the schema and the type now agree). */
+export type PinnedSetT = z.infer<typeof PinnedSet>;
+export type PinnedSetInput = z.input<typeof PinnedSet>;
 
 export const pinSet = (m: SigningSet, at: string, how: PinnedSetT["how"]): PinnedSetT =>
   ({ set: signingSetHash(m), recordKeys: m.recordKeys ?? [], ...(m.host ? { host: m.host } : {}), ...(m.deliveryKeys?.length ? { deliveryKeys: m.deliveryKeys } : {}), ...(m.keyAlerts ? { keyAlerts: m.keyAlerts } : {}), adoptedAt: at, how });

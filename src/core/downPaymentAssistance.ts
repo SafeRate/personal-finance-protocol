@@ -144,3 +144,8 @@ export const DownPaymentAssistance = z.object({
 });
 export type DownPaymentAssistance = z.infer<typeof DownPaymentAssistance>;
 export type DownPaymentAssistanceT = z.infer<typeof DownPaymentAssistance>;
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type AssistanceAmount = z.infer<typeof AssistanceAmount>;
+export type AssistanceRepayment = z.infer<typeof AssistanceRepayment>;
+export type DownPaymentAssistanceInput = z.input<typeof DownPaymentAssistance>;

@@ -33,6 +33,7 @@ const SUITES = [
   "test/file-check.test.ts",
   "test/credit.test.ts",
   "test/package.test.ts",
+  "test/types.test.ts",
   "test/decisions.test.ts",
   "test/shopper.test.ts",
   "test/signing.test.ts",

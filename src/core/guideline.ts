@@ -59,3 +59,7 @@ export const Guideline = z.object({
 export type Guideline = z.infer<typeof Guideline>;
 
 export type GuidelineT = z.infer<typeof Guideline>;
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type GuidelineTerm = z.infer<typeof GuidelineTerm>;
+export type GuidelineInput = z.input<typeof Guideline>;

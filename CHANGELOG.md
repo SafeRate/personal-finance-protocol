@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.102.0 — Types for every schema, a schemas entry for the edge
+
+Published 2026-12-25. Minor, for TypeScript and Workers: no record's rules change, and the JSON Schema is the same apart from the version in each `$id`. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.102.0`.
+
+- **Every schema has an exported type.** 180 schemas that had none now export `type X = z.infer<typeof X>`, and every record kind exports `XInput` (`z.input`: what a caller may pass before defaults are filled in).
+- **`validateRecord` is typed by kind.** With a kind named in code, `validateRecord("quote", x)` returns a `Quote` with no cast; with a string it works as before. New: `RecordKind`, `RecordOf<K>`, `RecordInputOf<K>` and `ValidateRecordResult<K>`.
+- **`personal-finance-protocol/schemas`**: every record's schema and type, `ROOTS`, `validateRecord` and `validateWith`, with nothing from `node:`. It exports the same schema objects as the main entry, under the same names and namespaces. To get there, the schemas of mandates, the protocol envelope, shopper notifications, watches, events, key bindings, Poppy mandates, prequalification, signing, closing and audit moved into their own modules (`mandatesSchema` and so on), which their old modules re-export. Every import path that worked still works.
+- **`verify/edge` has its own declarations.** Its types used to be `verify`'s, which import `KeyObject` from `node:crypto`, so a project without `@types/node` (a Worker, a browser app) failed to type-check against it. The build now writes `dist/verify-edge/` with an opaque key type in place of node's, and a test type-checks against it without `@types/node` or `skipLibCheck`.
+- **Types that said less than the schema:**
+  - `RecordKey`'s input type was `unknown`, so a manifest's keys type-checked as anything. Its runtime is unchanged.
+  - `PinnedSet` checked its keys and host as `unknown`, against a hand-written `PinnedSetT`. It now checks them as `RecordKey` and `ManagedHost`, and `PinnedSetT` is the schema's type.
+  - Key pinning is exported from the `protocol` namespace.
+  - The loose slots in `OPERATIONS` (an events page, a transaction, a lock change, a provider's commitments, the compliance timeline, submitted property facts) are typed. They are as loose as before at run time; signed property facts stay unparsed so their signature still covers them.
+  - `FactVerification` and `UnderwritingVerification` name the two schemas called `Verification`: the fact-level status in core, and the underwriting record.
+  - A cast in the quote's buydown check is gone.
+
+Not in this release: generic types for the rule context and the WebMCP executor (`unknown` already accepts the typed records), and edge signing for vouches, key changes and attributions, which needs its own release and test vectors.
+
 ## 0.101.1 — Scenario attributes carry codes, not identity
 
 Published 2026-12-25. Patch, released before 0.101.0 reached npm. From an audit of 0.101.0.

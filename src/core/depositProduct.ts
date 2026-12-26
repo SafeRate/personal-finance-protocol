@@ -180,3 +180,6 @@ export const DepositProduct = z.object({
 export type DepositProduct = z.infer<typeof DepositProduct>;
 
 export type DepositProductT = z.infer<typeof DepositProduct>;
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type DepositProductInput = z.input<typeof DepositProduct>;

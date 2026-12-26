@@ -31,3 +31,6 @@ export const PublicRecord = z.object({
 });
 export type PublicRecord = z.infer<typeof PublicRecord>;
 export type PublicRecordT = z.infer<typeof PublicRecord>;
+
+// 0.102.0: every schema has an exported type (z.infer), and every record a z.input type for what a caller may pass
+export type PublicRecordInput = z.input<typeof PublicRecord>;

@@ -15,27 +15,28 @@ import { Action } from "./extensions/action";
 import { IdentityCheck } from "./extensions/identity";
 import { Rating, RatingMethodology } from "./extensions/rating";
 import { Message } from "./core/messages";
-import { Manifest, ProtocolError } from "./protocol/protocol";
-import { MandateClaims, SignedMandate } from "./protocol/mandates";
+import { Manifest } from "./protocol/manifestSchema";
+import { ProtocolError } from "./protocol/protocolSchema";
+import { MandateClaims, SignedMandate } from "./protocol/mandatesSchema";
 import { QuoteRequest, QuoteResponse } from "./protocol/requests";
 import { ProviderProfile } from "./protocol/providers";
-import { ShopperNotifications, ContactRelease, ForwardedQuote } from "./protocol/shopper";
-import { SignatureRequest, SignatureEvidence } from "./protocol/signing";
-import { PropertyFacts } from "./protocol/propertyFacts";
-import { Prequalification, PrequalLetter } from "./protocol/prequal";
+import { ShopperNotifications, ContactRelease, ForwardedQuote } from "./protocol/shopperSchema";
+import { SignatureRequest, SignatureEvidence } from "./protocol/signingSchema";
+import { PropertyFacts } from "./protocol/propertyFactsRecord";
+import { Prequalification, PrequalLetter } from "./protocol/prequalSchema";
 import { PurchaseTransaction } from "./protocol/transaction";
 import { CreditReport, Verification, UnderwritingFindings, Appraisal, RateLock } from "./protocol/underwriting";
-import { ClosingDisclosure, ChangedCircumstance, Closing, WireInstructions } from "./protocol/closing";
-import { RateWatch, RateObservation } from "./protocol/watches";
-import { PersonKeyBinding } from "./protocol/keyBindings";
+import { ClosingDisclosure, ChangedCircumstance, Closing, WireInstructions } from "./protocol/closingSchema";
+import { RateWatch, RateObservation } from "./protocol/watchesSchema";
+import { PersonKeyBinding } from "./protocol/keyBindingsSchema";
 import { PublicRecord } from "./protocol/publicRecord";
 import { ServiceReach } from "./protocol/serviceReach";
 import { PersonProfile } from "./protocol/people";
-import { PoppyMandateContent } from "./protocol/poppy";
+import { PoppyMandateContent } from "./protocol/poppySchema";
 import { DeidentifiedApplication } from "./protocol/deidentified";
 import { CompetingOfferRequest, CompetingOfferResponse } from "./protocol/competing";
-import { AuditEntry, ExamPackage } from "./protocol/audit";
-import { Event } from "./protocol/events";
+import { AuditEntry, ExamPackage } from "./protocol/auditSchema";
+import { Event } from "./protocol/eventsSchema";
 import { Relationship } from "./protocol/relationships";
 import { InfoRequest } from "./core/infoRequests";
 import { Attribution } from "./core/attribution";
@@ -46,7 +47,8 @@ import { QuestionSet } from "./extensions/questionSets";
 
 /** under_review: facts and indicative dates pending legal review; may change in any version; not a compliance determination. */
 export type Stability = "stable" | "experimental" | "under_review";
-export const ROOTS: Record<string, { schema: z.ZodType; stability: Stability }> = {
+type RootEntry = { schema: z.ZodType; stability: Stability };
+const ROOT_TABLE = {
   "financing-product": { schema: FinancingProduct, stability: "stable" },
   "deposit-product": { schema: DepositProduct, stability: "stable" },
   "down-payment-assistance": { schema: DownPaymentAssistance, stability: "experimental" },   // 0.83.0
@@ -122,4 +124,12 @@ export const ROOTS: Record<string, { schema: z.ZodType; stability: Stability }> 
   "wire-instructions": { schema: WireInstructions, stability: "under_review" },
   "audit-entry": { schema: AuditEntry, stability: "under_review" },
   "exam-package": { schema: ExamPackage, stability: "under_review" },
-};
+} as const satisfies Record<string, RootEntry>;
+/** Every record kind by its wire name, with its schema and how stable it is. */
+export const ROOTS: Record<string, RootEntry> = ROOT_TABLE;
+/** 0.102.0: a record kind's wire name ("financing-product", "quote", …), as a type. */
+export type RecordKind = keyof typeof ROOT_TABLE;
+/** 0.102.0: the parsed record of a kind: `RecordOf<"quote">` is a Quote. */
+export type RecordOf<K extends RecordKind> = z.infer<(typeof ROOT_TABLE)[K]["schema"]>;
+/** 0.102.0: what a caller may pass for a kind, before defaults are filled in. */
+export type RecordInputOf<K extends RecordKind> = z.input<(typeof ROOT_TABLE)[K]["schema"]>;
