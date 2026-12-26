@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.102/signed-page.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.103/signed-page.schema.json",
   "title": "Signed page",
   "description": "Experimental. A page of published records under one hybrid signature (pf-page+jwt) over an envelope naming the publisher, publishedAt, kind, page, record count and the RFC 6962 Merkle root of the records. The records carry no proofs: a reader hashes them in order, rebuilds the root and checks the one signature. A hosted page may serve it instead of an array.",
   "x-stability": "experimental",
@@ -40,7 +40,11 @@
                     "instrument",
                     "instrument-price",
                     "down-payment-assistance",
-                    "service-reach"
+                    "service-reach",
+                    "relationship",
+                    "rating",
+                    "rating-methodology",
+                    "promptness-attestation"
                   ]
                 },
                 {
@@ -147,7 +151,11 @@
               "instrument",
               "instrument-price",
               "down-payment-assistance",
-              "service-reach"
+              "service-reach",
+              "relationship",
+              "rating",
+              "rating-methodology",
+              "promptness-attestation"
             ]
           },
           "record": {

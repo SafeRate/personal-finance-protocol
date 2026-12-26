@@ -76,6 +76,7 @@ export const SINCE_0_83 = "0.83.0";
  * schemaVersion a quote states).
  */
 export const SINCE_0_98 = "0.98.0";
+export const SINCE_0_103 = "0.103.0";
 /**
  * Commercial real estate an SBA loan can finance as the business's own premises. SBA SOP 50 10 has the program's own
  * lists (not modeled here); whether a building is limited or single purpose, which raises a 504 borrower's

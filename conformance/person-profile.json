@@ -129,7 +129,8 @@
           }
         }
       }
-    }
+    },
+    {"name":"realEstateAgent","record":{"id":"example:sam-rivera","schemaVersion":"0.103.0","institutionId":"example:inst_wholesale","name":"Jordan Lee","title":"Senior Loan Officer","role":"real_estate_agent","identifiers":[],"languages":["en-US","es-US"],"photoUrl":"https://wholesale.example/team/jordan-lee.jpg","bio":"Helps first-time buyers in Illinois and Indiana with conventional and FHA loans.","pageUrl":"https://wholesale.example/team/jordan-lee","applyUrl":"https://wholesale.example/apply?lo=jordan-lee","contact":{"email":"jordan.lee@wholesale.example","phone":"+13125550100"},"activeFrom":"2024-03-01","meta":{"version":1,"recordedAt":"2026-12-01T12:00:00Z","status":"active","sources":[{"kind":"published_page","ref":"https://wholesale.example/team/jordan-lee","retrievedAt":"2026-12-01T12:00:00Z"}],"freshness":{"expected":"event","staleAfterHours":8760}}}}
   ],
   "invalid": [
     {"name":"a bio carrying tag characters","record":{"id":"example:jordan-lee","schemaVersion":"0.61.1","institutionId":"example:inst_wholesale","name":"Jordan Lee","title":"Senior Loan Officer","role":"loan_officer","identifiers":[{"scheme":"nmls","value":"0000001"}],"languages":["en-US","es-US"],"photoUrl":"https://wholesale.example/team/jordan-lee.jpg","bio":"Helps first-time buyers.\udb40\udc41\udb40\udc49","pageUrl":"https://wholesale.example/team/jordan-lee","applyUrl":"https://wholesale.example/apply?lo=jordan-lee","contact":{"email":"jordan.lee@wholesale.example","phone":"+13125550100"},"activeFrom":"2024-03-01","meta":{"version":1,"recordedAt":"2026-12-01T12:00:00Z","status":"active","sources":[{"kind":"published_page","ref":"https://wholesale.example/team/jordan-lee","retrievedAt":"2026-12-01T12:00:00Z"}],"freshness":{"expected":"event","staleAfterHours":8760}}},"expectIssue":"bio"},

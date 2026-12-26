@@ -8,7 +8,7 @@ import { canonicalJson } from "../core/canonical";
 import { Cosignatures, Jws } from "./jws";
 /** What the router records on its own, as it happens. */
 export const OBSERVED_ACTIONS = [
-  "application_shared", "consent_revoked", "documents_shared", "document_fetched", "credit_pulled", "status_changed",
+  "application_shared", "consent_revoked", "documents_shared", "documents_unshared", "document_fetched", "credit_pulled", "status_changed",
   "lock_recorded", "lock_changed", "closing_disclosure_issued", "changed_circumstance_recorded", "closing_updated",
   "competing_offer_received", "competing_offer_answered", "audit_read", "exam_exported",
 ] as const;

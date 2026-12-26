@@ -24,15 +24,19 @@ import type { OperationName } from "./protocol";
 export type Role = "shopper" | "provider" | "publisher" | "participant" | "service";
 export type Principal = { role: Role; subjectId: string; scopes: string[] };
 
-/** open: anyone may call it without credentials (registry reads, so records can be read and mirrored freely). */
-export const OPERATION_ACCESS: Record<OperationName, { roles: Role[]; scope: string; open?: true }> = {
+/**
+ * open: anyone may call it without credentials (registry reads, so records can be read and mirrored freely).
+ * humanOnly (0.103.0): the act is the person's own. The call carries what they signed for it, present, and an agent
+ * may carry that but never make the call on its own say-so: an MCP client asks the person before calling it.
+ */
+export const OPERATION_ACCESS: Record<OperationName, { roles: Role[]; scope: string; open?: true; humanOnly?: true }> = {
   search_products: { roles: ["shopper", "publisher"], scope: "finance:read", open: true },   // the anonymous tier: never behind sign-in
   estimate: { roles: ["shopper", "publisher"], scope: "finance:read", open: true },
   create_application: { roles: ["shopper"], scope: "finance:apply" },
-  submit_application: { roles: ["shopper"], scope: "finance:apply" },
+  submit_application: { roles: ["shopper"], scope: "finance:apply", humanOnly: true },
   get_application: { roles: ["shopper", "provider"], scope: "finance:read" },
   list_quotes: { roles: ["shopper", "provider"], scope: "finance:read" },
-  request_lock: { roles: ["shopper"], scope: "finance:lock" },
+  request_lock: { roles: ["shopper"], scope: "finance:lock", humanOnly: true },
   create_quote_request: { roles: ["shopper", "publisher"], scope: "finance:apply" },
   list_quote_responses: { roles: ["shopper", "publisher"], scope: "finance:read" },
   update_quote_request: { roles: ["shopper", "publisher"], scope: "finance:apply" },
@@ -41,13 +45,13 @@ export const OPERATION_ACCESS: Record<OperationName, { roles: Role[]; scope: str
   list_deliveries: { roles: ["provider"], scope: "finance:respond" },
   submit_quote_response: { roles: ["provider"], scope: "finance:respond" },
   confirm_quote_response: { roles: ["provider"], scope: "finance:respond" },
-  release_contact: { roles: ["shopper"], scope: "finance:apply" },
+  release_contact: { roles: ["shopper"], scope: "finance:apply", humanOnly: true },
   get_released_contact: { roles: ["provider"], scope: "finance:respond" },
   open_conditions: { roles: ["provider"], scope: "finance:underwrite" },
   fulfill_request: { roles: ["shopper"], scope: "finance:apply" },
   review_request: { roles: ["provider"], scope: "finance:underwrite" },
   post_message: { roles: ["shopper", "provider"], scope: "finance:message" },
-  indicate_intent_to_proceed: { roles: ["shopper"], scope: "finance:apply" },
+  indicate_intent_to_proceed: { roles: ["shopper"], scope: "finance:apply", humanOnly: true },
   put_provider_profile: { roles: ["provider", "publisher"], scope: "finance:profile" },
   revoke_consent: { roles: ["shopper"], scope: "finance:apply" },
   confirm_deletion: { roles: ["provider"], scope: "finance:privacy" },
@@ -55,7 +59,7 @@ export const OPERATION_ACCESS: Record<OperationName, { roles: Role[]; scope: str
   discover_products: { roles: ["shopper", "provider", "publisher", "participant", "service"], scope: "finance:read", open: true },
   set_notifications: { roles: ["shopper", "publisher"], scope: "finance:apply" },
   confirm_forwarded_quote: { roles: ["shopper"], scope: "finance:apply" },
-  request_prequalification: { roles: ["shopper"], scope: "finance:apply" },
+  request_prequalification: { roles: ["shopper"], scope: "finance:apply", humanOnly: true },
   issue_prequalification: { roles: ["provider"], scope: "finance:respond" },
   request_letter: { roles: ["shopper"], scope: "finance:apply" },
   issue_letter: { roles: ["provider"], scope: "finance:respond" },
@@ -69,28 +73,30 @@ export const OPERATION_ACCESS: Record<OperationName, { roles: Role[]; scope: str
   get_audit_trail: { roles: ["provider"], scope: "finance:audit" },
   export_exam_package: { roles: ["provider"], scope: "finance:audit" },
   request_signatures: { roles: ["provider"], scope: "finance:sign" },
-  give_esign_consent: { roles: ["shopper"], scope: "finance:sign" },
-  sign_document: { roles: ["shopper"], scope: "finance:sign" },
+  give_esign_consent: { roles: ["shopper"], scope: "finance:sign", humanOnly: true },
+  sign_document: { roles: ["shopper"], scope: "finance:sign", humanOnly: true },
   decline_signature: { roles: ["shopper"], scope: "finance:sign" },
   void_signature_request: { roles: ["provider"], scope: "finance:sign" },
   submit_signature_evidence: { roles: ["provider", "publisher", "service"], scope: "finance:sign" },
-  share_documents: { roles: ["shopper"], scope: "finance:apply" },
+  share_documents: { roles: ["shopper"], scope: "finance:apply", humanOnly: true },
   fetch_document: { roles: ["provider", "participant"], scope: "finance:read" },
   list_document_access: { roles: ["shopper"], scope: "finance:read" },
+  narrow_document_share: { roles: ["shopper"], scope: "finance:apply" },
   put_transaction: { roles: ["shopper"], scope: "finance:apply" },
   add_milestone: { roles: ["shopper", "provider", "participant"], scope: "finance:participate" },
-  grant_participant: { roles: ["shopper"], scope: "finance:apply" },
+  grant_participant: { roles: ["shopper"], scope: "finance:apply", humanOnly: true },
   get_transaction: { roles: ["shopper", "participant"], scope: "finance:participate" },
   register_key_binding: { roles: ["publisher"], scope: "finance:apply" },
   create_watch: { roles: ["shopper", "publisher"], scope: "finance:apply" },   // they change state: not under a read scope
   update_watch: { roles: ["shopper", "publisher"], scope: "finance:apply" },
+  list_watches: { roles: ["shopper", "publisher"], scope: "finance:read" },
   observe_prices: { roles: ["publisher", "provider"], scope: "finance:publish" },
   issue_closing_disclosure: { roles: ["provider"], scope: "finance:underwrite" },
   record_changed_circumstance: { roles: ["provider"], scope: "finance:underwrite" },
   schedule_closing: { roles: ["provider"], scope: "finance:underwrite" },
   issue_wire_instructions: { roles: ["participant"], scope: "finance:participate" },
   get_closing: { roles: ["shopper", "provider"], scope: "finance:read" },
-  authorize_credit: { roles: ["shopper"], scope: "finance:apply" },
+  authorize_credit: { roles: ["shopper"], scope: "finance:apply", humanOnly: true },
   record_credit_report: { roles: ["provider"], scope: "finance:underwrite" },
   record_verification: { roles: ["provider"], scope: "finance:underwrite" },
   record_findings: { roles: ["provider"], scope: "finance:underwrite" },

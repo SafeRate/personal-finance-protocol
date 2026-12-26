@@ -9,7 +9,7 @@ import { writtenFor, SINCE_0_50, SINCE_0_59, idCarriesData, UNSAFE_TEXT, digests
 import { z } from "zod";
 import { InfoRequest } from "./infoRequests";
 import { Attribution } from "./attribution";
-import { UsState, CountyFips, Zip5, TractGeoid, AttributeValue, Bureau, CreditModel, creditScoreScale, scoreOnModel, Cents, Country, Currency, fact, FactSource, IsoDate, IsoDateTime, LanguageTag, Pct, Residency, SchemaVersion, RecordId, CREDIT_EVENTS } from "./primitives";
+import { CityName, UsState, CountyFips, Zip5, TractGeoid, AttributeValue, Bureau, CreditModel, creditScoreScale, scoreOnModel, Cents, Country, Currency, fact, FactSource, IsoDate, IsoDateTime, LanguageTag, Pct, Residency, SchemaVersion, RecordId, CREDIT_EVENTS } from "./primitives";
 import { CareerStage, NonWarrantableReason, Profession, SBA_504_GOALS } from "./financingProduct";
 import { COMMERCIAL_PROPERTY_TYPES, CONDO_LITIGATION_TYPES } from "./fields";
 import { DwellingValuation, Peril } from "./propertyInsurance";
@@ -350,7 +350,13 @@ export const Scenario = z.object({
   geo: z.strictObject({ state: UsState, county: CountyFips.optional(), zip: Zip5.optional(),
     tract: TractGeoid.optional(),                          // census tract, for tract-level area median income
     countySubdivision: z.string().regex(/^\d{5}$/).optional(),            // a New England town, for HUD income limits there
-    cbsa: z.string().regex(/^\d{5}$/).optional() }),                       // 0.101.0: the metro or micro area, for products offered by CBSA
+    cbsa: z.string().regex(/^\d{5}$/).optional(),                         // 0.101.0: the metro or micro area, for products offered by CBSA
+    /**
+     * 0.103.0: the city, when the shopper named one ("buying in Naperville"), so a provider knows the market. Rules and
+     * limits never read it: they key on state, county, zip, CBSA and tract. In a small town, naming it says more about
+     * the person than the county does; leave it out there (PROTOCOL section 18).
+     */
+    city: CityName.optional() }),
   amountCents: Cents.optional(),
   termMonths: z.number().int().optional(),
   /**
@@ -536,7 +542,7 @@ export const AccountOpening = z.object({
 export const Application = z.object({
   id: RecordId,
   schemaVersion: SchemaVersion,
-  kind: z.enum(["loan", "account_opening"]).default("loan"),
+  kind: z.enum(["loan", "account_opening", "insurance"]).default("loan"),   // insurance: 0.103.0, applying for a policy a carrier quoted
   accountOpening: AccountOpening.optional(),
   attribution: Attribution.optional(),
   householdRef: z.string(),
@@ -552,6 +558,8 @@ export const Application = z.object({
     fields: z.array(z.string()).min(1),
     grantedAt: IsoDateTime,
     ssn: z.boolean(),
+    dateOfBirth: z.boolean().optional(),         // 0.103.0: shared only when the consent said so, as the SSN
+    governmentMonitoring: z.boolean().optional(),
     expiresAt: IsoDateTime.optional(),
     mandateId: z.string().optional(),            // the signed data-sharing consent it came from
     mandateIds: z.array(z.string()).optional(),  // with several applicants, each one's own consent
@@ -578,7 +586,7 @@ export const Application = z.object({
    */
   propertyFacts: z.array(z.record(z.string(), z.unknown())).optional(),
   governmentMonitoring: z.object({ collected: z.boolean() }).optional(),   // HMDA data: export only, never a quote field
-  export: z.object({ format: z.enum(["mismo_3_4", "mismo_3_6", "openids", "pdf"]), documentRef: z.string() }).optional(),   // required once delivered; MISMO converters are implementers' own (MISMO's license)
+  export: z.object({ format: z.enum(["mismo_3_4", "mismo_3_6", "openids", "pdf", "package"]), documentRef: z.string() }).optional(),   // package: 0.103.0, an archive of the application and its documents; required once delivered; MISMO converters are implementers' own (MISMO's license)
   deliveredAt: IsoDateTime.optional(),
   status: ApplicationStatus,
   conditions: z.array(InfoRequest).default([]),   // underwriting conditions: requests at prior_to_approval, _docs, _funding
@@ -620,11 +628,11 @@ export const Application = z.object({
     "counteroffered", "denied", "clear_to_close", "closing_scheduled", "closed", "funded"].includes(a.status) && !a.deliveredAt)
     issue(["deliveredAt"], "applications past delivery record when they were delivered");
   if (a.kind === "account_opening" && !a.accountOpening) issue(["accountOpening"], "account openings say which product, who, and how it's funded");
-  if (a.kind === "loan" && a.accountOpening) issue(["accountOpening"], "only account openings carry accountOpening");
+  if (a.kind !== "account_opening" && a.accountOpening) issue(["accountOpening"], "only account openings carry accountOpening");
   if (a.outcome?.decision === "opened" && !a.outcome.accountId) issue(["outcome", "accountId"], "an opened account names the new account");
   if (a.kind === "account_opening" && a.outcome && ["approved", "conditionally_approved", "counteroffered"].includes(a.outcome.decision))
     issue(["outcome", "decision"], "account openings are opened, pending review, or denied");
-  if (a.kind === "loan" && a.outcome && ["opened", "pending_review"].includes(a.outcome.decision)) issue(["outcome", "decision"], "opened and pending_review are for account openings");
+  if (a.kind !== "account_opening" && a.outcome && ["opened", "pending_review"].includes(a.outcome.decision)) issue(["outcome", "decision"], "opened and pending_review are for account openings");
   if (a.outcome?.decision === "denied") {
     if (!a.outcome.reasons.length) issue(["outcome", "reasons"], "denials state specific reasons");
     // a credit denial always has an adverse action notice (12 CFR 1002.9); an account-opening denial needs one when it

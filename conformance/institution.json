@@ -267,7 +267,8 @@
         "kind": "nonprofit",
         "identifiers": []
       }
-    }
+    },
+    {"name":"brokerWithDirectoryFieldsAndNoCharter","record":{"id":"example:inst_lakeshore_brokers","schemaVersion":"0.103.0","legalName":"Lakeshore Home Loans LLC","kind":"mortgage_broker","identifiers":[{"scheme":"nmls","value":"0000002"}],"displayName":"Lakeshore Home Loans","formerNames":["Lakeshore Mortgage Group"],"headquarters":{"state":"IL","city":"Naperville"},"status":"active","domain":"lakeshore.example","applyUrl":"https://lakeshore.example/apply","logoUrl":"https://lakeshore.example/logo.svg","publicContact":{"email":"hello@lakeshore.example","phone":"+1 312 555 0100","url":"https://lakeshore.example/contact"},"businessChannels":["retail"]}}
   ],
   "invalid": [
     {"name":"a legalName with a control character","record":{"id":"example:inst_first_bank","legalName":"Example Bank\u001b[2J","kind":"bank","identifiers":[{"scheme":"fdic_cert","value":"00000"},{"scheme":"nmls","value":"000001"}],"charter":{"type":"national_bank","charteringAuthority":"OCC","primaryFederalRegulator":"occ"},"depositInsurance":{"insurer":"fdic","certOrCharterNumber":"00000","status":"active","source":"fdic_bankfind","verifiedAt":"2026-11-17T12:00:00Z"},"exemptions":[{"activity":"mortgage_lender","states":"all","reason":"federally_chartered_depository"},{"activity":"mortgage_loan_originator","states":"all","reason":"federally_chartered_depository","registration":{"system":"nmls","number":"000001"}}]},"expectIssue":"legalName"},
@@ -434,6 +435,9 @@
         }
       },
       "expectIssue": "a nonprofit holds no insured deposits"
-    }
+    },
+    {"name":"bankWithoutCharter","expectIssue":"charter","record":{"id":"example:inst_nocharter","legalName":"Example Bank, N.A.","kind":"bank","identifiers":[{"scheme":"fdic_cert","value":"00000"},{"scheme":"nmls","value":"000001"}],"schemaVersion":"0.103.0"}},
+    {"name":"successorWithoutMerger","expectIssue":"successorId","record":{"id":"example:inst_x","schemaVersion":"0.103.0","legalName":"Lakeshore Home Loans LLC","kind":"mortgage_broker","identifiers":[{"scheme":"nmls","value":"0000002"}],"displayName":"Lakeshore Home Loans","formerNames":["Lakeshore Mortgage Group"],"headquarters":{"state":"IL","city":"Naperville"},"status":"closed","domain":"lakeshore.example","applyUrl":"https://lakeshore.example/apply","logoUrl":"https://lakeshore.example/logo.svg","publicContact":{"email":"hello@lakeshore.example","phone":"+1 312 555 0100","url":"https://lakeshore.example/contact"},"businessChannels":["retail"],"successorId":"example:inst_y"}},
+    {"name":"displayNameBidiOverride","expectIssue":"displayName","record":{"id":"example:inst_bidi","schemaVersion":"0.103.0","legalName":"Lakeshore Home Loans LLC","kind":"mortgage_broker","identifiers":[{"scheme":"nmls","value":"0000002"}],"displayName":"Lakeshore‮Home","formerNames":["Lakeshore Mortgage Group"],"headquarters":{"state":"IL","city":"Naperville"},"status":"active","domain":"lakeshore.example","applyUrl":"https://lakeshore.example/apply","logoUrl":"https://lakeshore.example/logo.svg","publicContact":{"email":"hello@lakeshore.example","phone":"+1 312 555 0100","url":"https://lakeshore.example/contact"},"businessChannels":["retail"]}}
   ]
 }

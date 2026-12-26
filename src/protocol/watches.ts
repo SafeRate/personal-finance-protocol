@@ -16,10 +16,16 @@ export * from "./watchesSchema";
 import { WATCH_METRICS, type RateObservationT, type RateWatchT, type WatchMetric } from "./watchesSchema";
 
 const valueOf = (o: RateObservationT, m: WatchMetric): number | undefined =>
-  ({ note_rate: o.noteRate, apr: o.apr, monthly_payment_cents: o.monthlyPaymentCents, points: o.points, apy: o.apy, premium_cents: o.premiumCents })[m];
+  ({ note_rate: o.noteRate, apr: o.apr, monthly_payment_cents: o.monthlyPaymentCents, points: o.points, apy: o.apy, premium_cents: o.premiumCents,
+    monthly_savings_cents: o.monthlySavingsCents, upfront_cost_cents: o.upfrontCostCents })[m];
+
+/** The metric a watch compares by: its own, or for a digest without one, the family's usual figure (0.103.0). */
+export const watchMetric = (w: RateWatchT): WatchMetric | undefined =>
+  w.watch.kind === "threshold" ? w.watch.metric : w.watch.kind === "digest" ? w.watch.metric ?? (w.scenario.family === "deposit" ? "apy" : w.scenario.family === "insurance" ? "premium_cents" : "note_rate") : undefined;
 
 /** Whether an observation meets a threshold watch: its scenario, the narrowing filters, and the threshold. */
 export function observationMeets(w: RateWatchT, o: RateObservationT): boolean {
+  if (w.watch.kind === "digest") { const m = watchMetric(w); return o.watchIds.includes(w.id) && m != null && valueOf(o, m) != null; }   // 0.103.0: every price with the figure
   if (w.watch.kind !== "threshold" || !o.watchIds.includes(w.id)) return false;
   const t = w.watch, v = valueOf(o, t.metric);
   if (v == null) return false;
@@ -31,8 +37,9 @@ export function observationMeets(w: RateWatchT, o: RateObservationT): boolean {
 
 /** Which of two observations is better for a watch's metric. */
 export function better(w: RateWatchT, a: RateObservationT, b: RateObservationT): RateObservationT {
-  if (w.watch.kind !== "threshold") return a;
-  const m = w.watch.metric, va = valueOf(a, m), vb = valueOf(b, m);
+  const m = watchMetric(w);
+  if (!m) return a;
+  const va = valueOf(a, m), vb = valueOf(b, m);
   if (va == null || vb == null) return va == null ? b : a;   // one with the figure beats one without
   return (WATCH_METRICS[m] === "below" ? va <= vb : va >= vb) ? a : b;
 }

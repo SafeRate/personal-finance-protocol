@@ -20,6 +20,29 @@
         "publishable": true,
         "computedAt": "2026-11-17T15:00:00Z"
       }
+    },
+    {
+      "name": "ratingOfAPersonWithScoreAndTier",
+      "record": {
+        "id": "example:r-person",
+        "methodologyId": "example:mortgage_methodology",
+        "methodologyVersion": "2026.11",
+        "vertical": "mortgage",
+        "market": {
+          "kind": "state",
+          "code": "IL"
+        },
+        "dimension": "completion",
+        "score": 4.4,
+        "asOf": "2026-11-01",
+        "sampleSize": 212,
+        "inputsRef": "application_deliveries:2026-Q3",
+        "publishable": true,
+        "computedAt": "2026-11-17T15:00:00Z",
+        "schemaVersion": "0.103.0",
+        "personId": "example:jordan-lee",
+        "tier": "excellent"
+      }
     }
   ],
   "invalid": [
@@ -42,6 +65,30 @@
         "inputsRef": "application_deliveries:2026-Q3",
         "publishable": true,
         "computedAt": "2026-11-17T15:00:00Z"
+      }
+    },
+    {
+      "name": "ratingNamesInstitutionAndPerson",
+      "expectIssue": "institutionId",
+      "record": {
+        "id": "example:r-both",
+        "institutionId": "example:inst_first_bank",
+        "methodologyId": "example:mortgage_methodology",
+        "methodologyVersion": "2026.11",
+        "vertical": "mortgage",
+        "market": {
+          "kind": "state",
+          "code": "IL"
+        },
+        "dimension": "completion",
+        "score": 4.4,
+        "asOf": "2026-11-01",
+        "sampleSize": 212,
+        "inputsRef": "application_deliveries:2026-Q3",
+        "publishable": true,
+        "computedAt": "2026-11-17T15:00:00Z",
+        "schemaVersion": "0.103.0",
+        "personId": "example:jordan-lee"
       }
     }
   ]

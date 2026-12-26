@@ -1,8 +1,8 @@
 # Personal Finance Protocol: working rules
 
-An open schema and agentic protocol for personal finance products, now at v0.102.0.
+An open schema and agentic protocol for personal finance products, now at v0.103.0.
 v0.6.1 was brought into this repository on 2026-11-18; v0.7.0 to v0.13.0 followed on
-2026-11-23, v0.14.0 to v0.16.0 on 2026-11-27, v0.17.0 to v0.23.0 on 2026-11-28, v0.24.0 to v0.47.0 on 2026-11-29, and v0.47.1 to v0.49.15 on 2026-11-30, and v0.49.16 to v0.61.0 on 2026-12-01, and v0.61.1 to v0.67.0 on 2026-12-02, and v0.67.1 to v0.71.1 on 2026-12-03, and v0.72.0 to v0.72.1 on 2026-12-04, and v0.73.0 to v0.76.2 on 2026-12-08, and v0.77.0 on 2026-12-17, and v0.78.0 to v0.86.1 on 2026-12-18, and v0.86.2 to v0.90.2 on 2026-12-20, and v0.91.0 to v0.91.2 on 2026-12-21, and v0.91.3 to v0.99.0 on 2026-12-22, and v0.100.0 to v0.102.0 on 2026-12-25. One commit and one `vX.Y.Z`
+2026-11-23, v0.14.0 to v0.16.0 on 2026-11-27, v0.17.0 to v0.23.0 on 2026-11-28, v0.24.0 to v0.47.0 on 2026-11-29, and v0.47.1 to v0.49.15 on 2026-11-30, and v0.49.16 to v0.61.0 on 2026-12-01, and v0.61.1 to v0.67.0 on 2026-12-02, and v0.67.1 to v0.71.1 on 2026-12-03, and v0.72.0 to v0.72.1 on 2026-12-04, and v0.73.0 to v0.76.2 on 2026-12-08, and v0.77.0 on 2026-12-17, and v0.78.0 to v0.86.1 on 2026-12-18, and v0.86.2 to v0.90.2 on 2026-12-20, and v0.91.0 to v0.91.2 on 2026-12-21, and v0.91.3 to v0.99.0 on 2026-12-22, and v0.100.0 to v0.103.0 on 2026-12-25. One commit and one `vX.Y.Z`
 tag per release: release the same way, with its changelog entry.
 
 Releasing (from 0.62.0; never a blanket find-and-replace of the version, which also
@@ -87,7 +87,11 @@ what the product asks for; future encryption is ML-KEM hybrid (PROTOCOL §18, 20
 Bluesky-style, with no recovery key required of them (PROTOCOL §6, 2026-12-08). The protocol is for people and the AI agents they choose,
 not agents alone; data and verification services (signing, identity, credit, income, property data) are a role, `service`,
 never called verifiers or providers (2026-12-08). MISMO is named only where a format must be (export formats); no MISMO
-data-point mappings, and its trademark acknowledged (2026-12-08).
+data-point mappings, and its trademark acknowledged (2026-12-08). Built in 0.103.0 (2026-12-25): relationships publish from either
+side, labeled by source, the principal's record winning and an agent's own word never authorizing it; published ratings are the
+rater's opinion by its own methodology; promptness is an honest accounting (counts, window, median and p90, no sample floor), only
+about providers that joined; the person's own acts are `humanOnly`; a scenario may name a city, which rules never read; PFP holds
+no structured URLA, storefront content (testimonials, photos, reviews) or OAuth/Poppy discovery schemas.
 
 Still open: how much of the schema is marked stable before 1.0, whether title loans and home-equity
 investments stay in. Do not build on a guess;

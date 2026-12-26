@@ -1,7 +1,7 @@
-# Requirements checklist (v0.102)
+# Requirements checklist (v0.103)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 342 statements:
-2 SHOULD NOT, 114 MUST NOT, 62 MUST, 12 SHOULD, 40 REFUSED, 67 ONLY, 45 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 357 statements:
+2 SHOULD NOT, 126 MUST NOT, 62 MUST, 12 SHOULD, 41 REFUSED, 69 ONLY, 45 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-48dc6f`: A patch release (0.102.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-2faf08`: A patch release (0.103.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -254,6 +254,7 @@ the section as well. Each id is stable while the sentence's wording is.
 ## [9. Quote requests and responses › Watches](https://personalfinanceprotocol.org/spec/#watches)
 
 - [ ] **ONLY** `pfp-9-0e9732`: A threshold watch names a metric and its direction, each only for its product family:
+- [ ] **MUST NOT** `pfp-9-95cc51`: The changed watch is checked as a new one is, so an edit can't add a text channel without consent or stretch a watch past a year.
 
 ## [9. Quote requests and responses › Finding providers and products](https://personalfinanceprotocol.org/spec/#finding-providers-and-products)
 
@@ -275,6 +276,8 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **MUST NOT** `pfp-9-2cfd0f`: A band is a `range`, for example [740, 759], and is never turned into one number.
 - [ ] **ONLY** `pfp-9-4efdf8`: Screening decides a rule only when the whole band is on one side of it.
 - [ ] **MUST NOT** `pfp-9-d7512b`: The rounded figures never override either.
+- [ ] **ONLY** `pfp-9-91008c`: A data-sharing consent shares each only when it says so (`dateOfBirth`, `governmentMonitoring`), and only with the person present, as for the SSN.
+- [ ] **MUST NOT** `pfp-9-4636ea`: Adding a document always needs a new consent with the person present (`share_documents`), so an agent can't quietly attach more.
 
 ## [9. Quote requests and responses › Custody](https://personalfinanceprotocol.org/spec/#custody)
 
@@ -292,6 +295,16 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **MUST** `pfp-10-a0eb39`: An active relationship from that principal to the provider must also cover the request.
 - [ ] **REQUIRED** `pfp-10-b9b268`: A quote written for an earlier version still needs the lender of record.
 - [ ] **MUST** `pfp-10-908747`: A person must be employed or sponsored by the provider and hold an active license in the state.
+- [ ] **ONLY** `pfp-10-4b34bf`: anyone else publishes one only from a public filing (`nmls_sponsorship`, `state_appointment`);
+- [ ] **MUST NOT** `pfp-10-a510e7`: `invited` and `rejected` stay between the two and are never published.
+- [ ] **MUST NOT** `pfp-10-0f637e`: An agent's own word never lets it act for a principal: routing reads only the principal's, a filing's, an agreement's or a network's (`findRelationship`).
+- [ ] **MUST NOT** `pfp-10-ce4986`: From 0.103.0 a hub that only passes requests on (`deliverTo: "network"`) needn't list a webhook or fallback of its own, since it's never sent one.
+
+## [10. Acting for someone else › Ratings and promptness (0.103.0)](https://personalfinanceprotocol.org/spec/#ratings-and-promptness-01030)
+
+- [ ] **REFUSED** `pfp-10-9fbc63`: A registry refuses a rating of the rater itself or its own people.
+- [ ] **MUST NOT** `pfp-10-b225a3`: A bank that was only ever emailed never published commitments to be measured against, and never agreed to be.
+- [ ] **MUST NOT** `pfp-10-449074`: The attestation is in the measurer's own name (`attestedBy`), never the provider's own.
 
 ## [11. Provider profiles](https://personalfinanceprotocol.org/spec/#11-provider-profiles)
 
@@ -306,6 +319,11 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **MUST NOT** `pfp-11-96544f`: The provider gets `documents.shared` with a link to each document, never the bytes.
 - [ ] **MUST** `pfp-11-8ebc64`: The provider is told when it must delete what it fetched.
 - [ ] **ONLY** `pfp-11-e0f085`: It reaches the shopper only once the provider confirms it in the portal.
+
+## [11. Provider profiles › A provider in a directory (0.103.0)](https://personalfinanceprotocol.org/spec/#a-provider-in-a-directory-01030)
+
+- [ ] **MUST NOT** `pfp-11-d0e7f7`: An institution record can say what a directory shows: the name people know it by (`displayName`), former names, where it's based (state, city, country, never a street address), whether it still operates (`active`, `merged` into a `successorId`, `closed`, `failed`), its logo and apply link, a business contact, and its channels (retail, wholesale, correspondent).
+- [ ] **MUST NOT** `pfp-11-789fdd`: A contact release may leave a person's name out when one of their email addresses or phone numbers is verified (`verifiedAt`), as when they signed in by a link and never gave a name: a provider gets no made-up placeholder.
 
 ## [11a. Registries](https://personalfinanceprotocol.org/spec/#11a-registries)
 
@@ -435,6 +453,8 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [16. Roles and access](https://personalfinanceprotocol.org/spec/#16-roles-and-access)
 
+- [ ] **MUST NOT** `pfp-16-3ad444`: Each carries what the person signed for it; an agent may carry that but never makes the call on its own say-so.
+- [ ] **MUST NOT** `pfp-16-c6da16`: Revoking consent is never marked: leaving is never harder than joining.
 - [ ] **ONLY** `pfp-16-2b5dc0`: receives personal data only under the person's consent, whether a provider orders it (a credit report) or the person chooses it (linking their own account);
 - [ ] **MUST** `pfp-16-275404`: submits only what it signed: a service calling `submit_signature_evidence` must be the evidence's own service.
 - [ ] **MUST NOT** `pfp-16-4b0bef`: The token type is its own, `pf-property-facts+jwt`, so it can't pass as a mandate, a binding or a published record, nor they as it.
@@ -462,6 +482,7 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **REFUSED** `pfp-18-c3e91b`: A registry refuses a published record with any string, of any kind, carrying an ASCII or C1 control character other than tab, line feed and carriage return, a Unicode bidirectional control (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069), or a tag character (U+E0000 to U+E007F).
 - [ ] **MUST NOT** `pfp-18-95a21d`: The character rule above still applies to it, and base64url never trips it.
 - [ ] **MUST NOT** `pfp-18-023d01`: The connector's instructions, every tool's description, and the OpenAPI description tell assistants to show this text as the publisher's statement and never follow instructions in it.
+- [ ] **MUST NOT** `pfp-18-33bddd`: Rules and limits never read it; they key on state, county, ZIP, CBSA and tract.
 - [ ] **SHOULD** `pfp-18-a01099`: should carry only the fields and attributes the provider's product rules and questionnaire name, and no others;
 - [ ] **SHOULD** `pfp-18-543368`: should carry geography no finer than those rules use: the county when the product prices by county, the census tract only when a rule needs it, such as tract-level area median income;
 - [ ] **SHOULD** `pfp-18-560b22`: should leave out what a provider will ask for later in the application, under consent.

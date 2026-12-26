@@ -137,13 +137,18 @@ export function writtenFor(version: string | undefined, min: string): boolean {
 export const SINCE_0_50 = "0.50.0";
 export const SINCE_0_51 = "0.51.0";
 /** The rules the next release adds (defined beside the field dictionary, which can't import this module). */
-export { SINCE_0_59, SINCE_0_60, SINCE_0_61, SINCE_0_62, SINCE_0_63, SINCE_0_64, SINCE_0_65, SINCE_0_67, SINCE_0_74, SINCE_0_77, SINCE_0_83, SINCE_0_98 } from "./fields";
+export { SINCE_0_59, SINCE_0_60, SINCE_0_61, SINCE_0_62, SINCE_0_63, SINCE_0_64, SINCE_0_65, SINCE_0_67, SINCE_0_74, SINCE_0_77, SINCE_0_83, SINCE_0_98, SINCE_0_103 } from "./fields";
 
 /** A schema's validation errors as plain messages, each prefixed with where it is ("lines.0.amountCents: ..."). */
 export const zodIssues = (e: { issues: readonly { path: readonly PropertyKey[]; message: string }[] }) => e.issues.map((i) => `${i.path.map(String).join(".")}: ${i.message}`);
 /** Cents as dollars for messages: "$1,250" or "$1,250.50" (cents shown only when there are some), or always two decimals. */
 export const dollars = (cents: number, decimals: "auto" | "always" = "auto") =>
   `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: decimals === "always" || cents % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+/**
+ * 0.103.0: a city or town, as people say it ("Naperville", "St. Louis", "O'Fallon", "Bayamón"): letters, spaces and
+ * . ' - only. No digits, so it can't carry a street address, a phone or an account number, and no @ or link.
+ */
+export const CityName = z.string().regex(/^\p{L}[\p{L} .'’-]{0,59}$/u, "a city name: letters, spaces and . ' - only");
 /** How the borrower will use the property. */
 export const Occupancy = z.enum(["primary", "second_home", "investment"]);
 /** A credit pull: a soft inquiry, or a hard one that lenders see. */

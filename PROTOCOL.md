@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.102`.** A patch release (0.102.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.103`.** A patch release (0.103.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -195,6 +195,7 @@ A `{placeholder}` in a REST path names the request field it carries. It is dotte
 | `void_signature_request` | `POST /signature-requests/{signatureRequestId}/void` | yes | the provider that sent it |
 | `submit_signature_evidence` | `POST /signature-requests/{evidence.signatureRequestId}/evidence` | yes | evidence signed by the signing service |
 | `share_documents` | `POST /documents/shares` | yes | data-sharing consents naming the documents, from each person whose data they hold |
+| `narrow_document_share` | `POST /documents/shares/narrow` | yes | the shopper; takes documents out of a share without a new consent (0.103.0). Adding one is `share_documents`, with the person present |
 | `fetch_document` | `GET /documents/{documentId}` | no | an active grant; logged |
 | `list_document_access` | `GET /documents/access` | no | the household |
 | `put_transaction` | `PUT /transactions/{transaction.id}` | yes | the household |
@@ -203,7 +204,8 @@ A `{placeholder}` in a REST path names the request field it carries. It is dotte
 | `get_transaction` | `GET /transactions/{transactionId}` | no | the household, or a granted participant (its scopes only) |
 | `register_key_binding` | `POST /person-key-bindings` | yes | signed by the enroller's published key; alerts the person |
 | `create_watch` | `POST /watches` | yes | text channels' consent times; an anonymous scenario; `finance:apply` |
-| `update_watch` | `PATCH /watches/{watchId}` | yes | the shopper or publisher that created the watch; `finance:apply` |
+| `update_watch` | `PATCH /watches/{watchId}` | yes | the shopper or publisher that created the watch; `finance:apply`. From 0.103.0 it changes channels, cadence, quiet hours and expiry too, checked as `create_watch` checks a new watch |
+| `list_watches` | `GET /watches` | no | the caller's own watches (0.103.0); `finance:read` |
 | `observe_prices` | `POST /watches/observations` | yes | the publisher or provider pricing the watches' scenarios |
 | `issue_closing_disclosure` | `POST /applications/{closingDisclosure.applicationId}/closing-disclosures` | yes | versions in order; E-SIGN consents for electronic delivery (under review) |
 | `record_changed_circumstance` | `POST /applications/{changedCircumstance.applicationId}/changed-circumstances` | yes | the provider (under review) |
@@ -496,7 +498,7 @@ Its wire format is compact JWS, ES256 on P-256, `typ: pf-mandate+jwt`, with the 
 | Type | Person present | Binds to | Used by |
 | --- | --- | --- | --- |
 | `intent` | No | Allowed operations, limits written as field conditions (e.g. `quoteNoteRate ≤ 6.0`), provider and product scope, expiry, the agent's restatement of the request; it works only for the agent it names (`agentId`) | Delegated actions, e.g. "lock if 6% or lower" |
-| `data_sharing_consent` | Yes for an SSN, raw transactions, documents, contact details, or an offer to beat | One provider; an application, a quote request, or a prequalification; named fields; documents only when named by kind or id; raw transactions only with a `transactions` scope of months and accounts | `submit_application`, `release_contact`, `share_documents`, `fulfill_request`, `request_prequalification`, `request_competing_offer` |
+| `data_sharing_consent` | Yes for an SSN, a date of birth or government monitoring answers (0.103.0), raw transactions, documents, contact details, or an offer to beat | One provider; an application, a quote request, or a prequalification; named fields; documents only when named by kind or id; raw transactions only with a `transactions` scope of months and accounts | `submit_application`, `release_contact`, `share_documents`, `fulfill_request`, `request_prequalification`, `request_competing_offer` |
 | `disclosure_acknowledgment` | Yes | A quote and the content hash of each required disclosure; from 0.101.0, before any quote, a provider instead (an affiliated business arrangement disclosure at referral, 12 CFR 1024.15). Only a quote's covers a lock | `request_lock` |
 | `lock_acceptance` | Yes | A quote id, the hash of the exact quote, and the lock period, which the request must match | `request_lock` |
 | `esign_consent` | Yes | One provider, the E-SIGN disclosure by version and hash, a demonstration that the person can open the records, and a scope (one signature request, one application, or the provider) | Signing and electronic delivery (section 13b) |
@@ -995,6 +997,10 @@ Each export is itself an entry, so the next package shows it. The examiner recom
 
 Not verified: what any particular state's examiners ask for, or in what format. This gives them a record they can check. It doesn't replace the exam request or the loan files.
 
+### Insurance applications (0.103.0)
+
+Applying for a policy a carrier quoted is an application of kind `insurance`, on the same consent, documents and status machinery as a loan. Its outcomes are a loan's (approved, conditionally approved, counteroffered, denied); account-opening outcomes stay with account openings.
+
 ### Account openings
 
 Opening a deposit account is an application of kind `account_opening`. It reuses the loan machinery:
@@ -1070,6 +1076,12 @@ A threshold watch names a metric and its direction, each only for its product fa
 
 A threshold watch can be narrowed to products, providers, or a program.
 
+From 0.103.0:
+
+- a **digest** watch has no threshold, only a cadence: the best seen each day, week or month, by the family's usual figure or a metric it names. It keeps going until it expires or is stopped;
+- a financing watch can watch a refinance's **monthly saving** (above) or its **cost up front** (below), which observations carry beside the rate; an observation from a rate sheet can say when the sheet itself is dated (`rateSheetAsOf`);
+- `list_watches` returns the caller's own watches, and `update_watch` changes channels, cadence, quiet hours and expiry as well as the status. The changed watch is checked as a new one is, so an edit can't add a text channel without consent or stretch a watch past a year.
+
 A watch holds an anonymous scenario and the shopper's channels: email, text with consent, or their own agent's webhook. It alerts immediately or as a daily digest of the best seen. It alerts once, or until it expires, which is at most a year.
 
 Texts have quiet hours, and `STOP` is honored.
@@ -1143,6 +1155,8 @@ Provider profiles are filed under `<institutionId>/profile`, and licenses under 
   Coarsening lowers re-identification risk but can't remove it for every household. So it travels under the same rules as a scenario.
 
   Rounding can move a ratio across a pricing threshold, so pricing uses the scenario's exact amounts. The application can also carry exact `ratios` for LTV, CLTV, DTI, and housing DTI, computed before coarsening. The rounded figures never override either.
+- **Date of birth and government monitoring answers (0.103.0).** A data-sharing consent shares each only when it says so (`dateOfBirth`, `governmentMonitoring`), and only with the person present, as for the SSN.
+- **Narrowing a share (0.103.0).** `narrow_document_share` takes documents out of what a provider may fetch, keeping the rest and the consent; the provider is told (`documents.unshared`). Adding a document always needs a new consent with the person present (`share_documents`), so an agent can't quietly attach more.
 - **Market estimates.** An estimate of the market, rather than of any lender's product, names no product. It carries a `basis` with `market`, the program, and where the figures come from, such as wholesale rate sheets. Indicative and provider quotes always name the product.
 
 ### Custody
@@ -1209,9 +1223,26 @@ Each link is backed by a **relationship** record, which is `wholesale_approval`,
 - A broker's provider quote, which comes with the Loan Estimate after an application, names its lender of record (`lenderOfRecordId`). From 0.98.0 a broker's indicative quote may leave it out: a broker sets indicative pricing before it places the loan with a wholesale lender. Then it names no principal, and `onBehalfOf` stays empty. A quote written for an earlier version still needs the lender of record.
 - A person must be employed or sponsored by the provider *and* hold an active license in the state. The license is as a loan originator or insurance producer.
 - A system response is attributed to the company. Whether an automated response may stand in for a licensed individual at the application stage is for counsel. Implementations can require a named person there.
+- **Who publishes a relationship (0.103.0).** `relationship` is a record kind a registry publishes, from either side, labeled by who says so:
+  - the principal publishes its own, with any source but `agent_self_reported`;
+  - the broker or agent publishes its own under its namespace, only as `agent_self_reported`. Readers show it as unverified by the principal;
+  - anyone else publishes one only from a public filing (`nmls_sponsorship`, `state_appointment`);
+  - `invited` and `rejected` stay between the two and are never published.
+
+  For each principal, agent and kind, the principal's latest record wins, then a public filing's, then the agent's own (`relationshipsInForce`). So a principal's `suspended` or `terminated` record overrides a broker's claim, and a wholesale lender with thousands of brokers needn't publish every approval first. An agent's own word never lets it act for a principal: routing reads only the principal's, a filing's, an agreement's or a network's (`findRelationship`).
 - **Network routing:** a principal's profile can deliver to its network, with `network.deliverTo: "network" | "both"`. So a request to a franchise brand reaches its licensed local franchisees.
 
-  A wholesale lender can likewise let its approved brokers receive requests for its products. If no agent can serve the request, nobody is sent it.
+  A wholesale lender can likewise let its approved brokers receive requests for its products. If no agent can serve the request, nobody is sent it. From 0.103.0 a hub that only passes requests on (`deliverTo: "network"`) needn't list a webhook or fallback of its own, since it's never sent one.
+
+### Ratings and promptness (0.103.0)
+
+- **Ratings** and **rating methodologies** are record kinds a registry publishes. A published rating is the rater's opinion: under the rater's namespace, by a methodology in its namespace, with `publishable: true` and its sample size. A registry refuses a rating of the rater itself or its own people. A rating rates an institution or one person at one, and may carry a score and the tier it falls in.
+- **Promptness attestations** (`promptness-attestation`) are a publisher's honest accounting of how a provider it delivered requests to answered them over a period, at most a year:
+  - the counts with their denominators: delivered, acknowledged, answered, and how many of each were on time against the provider's own published commitments;
+  - minutes to acknowledge and to answer, as mean, median and 90th percentile, in the provider's business hours when it publishes them (which may list holidays);
+  - no minimum sample and no grade: a reader sees "answered 2 of 2 in 30 days" and weighs a small sample itself. Scoring belongs in a rating methodology.
+
+  A registry publishes one only about a provider that joined, with a provider profile there. A bank that was only ever emailed never published commitments to be measured against, and never agreed to be. The attestation is in the measurer's own name (`attestedBy`), never the provider's own. `promptnessAttestation` on the reference router builds one.
 
 ## 11. Provider profiles
 
@@ -1269,6 +1300,12 @@ Profiles are versioned. A provider's own manifest at `/.well-known/personal-fina
 - **Signed both ways.** A webhook route can use `rfc9421` signing. The router signs each delivery with a key listed in its own manifest, `deliveryKeys`. So the provider verifies it from the router's domain with no shared secret.
 
   `standard-webhooks` with a privately exchanged secret remains available.
+
+### A provider in a directory (0.103.0)
+
+An institution record can say what a directory shows: the name people know it by (`displayName`), former names, where it's based (state, city, country, never a street address), whether it still operates (`active`, `merged` into a `successorId`, `closed`, `failed`), its logo and apply link, a business contact, and its channels (retail, wholesale, correspondent). A registry takes the logo and apply link only on the publisher's proven domain, as it does a person's page and, from 0.103.0, a person's apply link. A broker, agency, development company or other non-depository needn't name a charter; a bank, credit union or insurer still does, and licenses are checked as before. A person profile can be a real estate or insurance agent or broker; a state license is a license record of its own.
+
+A contact release may leave a person's name out when one of their email addresses or phone numbers is verified (`verifiedAt`), as when they signed in by a link and never gave a name: a provider gets no made-up placeholder.
 
 ## 11a. Registries
 
@@ -1730,7 +1767,7 @@ App-layer settings should still use the protocol's vocabulary, protocol event ty
 
 ## 16. Roles and access
 
-Each operation names the roles that may call it and the scope it needs, in `OPERATION_ACCESS`:
+Each operation names the roles that may call it and the scope it needs, in `OPERATION_ACCESS`. From 0.103.0 the person's own acts are marked `humanOnly`: submitting an application, accepting a lock, releasing contact details, stating intent to proceed, e-sign consent, signing, sharing documents, granting a participant, authorizing a credit pull, and asking for a prequalification. Each carries what the person signed for it; an agent may carry that but never makes the call on its own say-so. MCP tools carry the mark (`_meta`, and in the description) with the standard annotations, so a client asks the person first. Revoking consent is never marked: leaving is never harder than joining.
 
 | Role | Acts for | Examples |
 | --- | --- | --- |
@@ -1791,6 +1828,7 @@ The provider confirms deletion, `confirm_deletion`. It lists anything it keeps a
   - A registry refuses a published record with any string, of any kind, carrying an ASCII or C1 control character other than tab, line feed and carriage return, a Unicode bidirectional control (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069), or a tag character (U+E0000 to U+E007F). These change or hide what a person sees.
   - Fields an assistant shows are bounded: an institution's `legalName` and a product's `programName` at 200 characters, a service's `serviceName` at 200 and its `disclosure` at 2,000, a rule's or table's `note` at 1,000, a public-record fact's value at 500, and a letter's `conditions` at 50 of 500 characters each. Key material isn't capped: an ML-DSA public key's `pub` runs to thousands of characters. The character rule above still applies to it, and base64url never trips it.
   - The connector's instructions, every tool's description, and the OpenAPI description tell assistants to show this text as the publisher's statement and never follow instructions in it. WebMCP tools carry `untrustedContentHint`.
+- **A city is optional (0.103.0).** A scenario may name the city the shopper gave (`geo.city`: letters, spaces and `. ' -`, no digits, so no street address, phone or account number fits). Rules and limits never read it; they key on state, county, ZIP, CBSA and tract. In a small town, the city says more about the person than the county does: leave it out there.
 - **An anonymous request carries only what the product asks for (0.73.0).** Removing the name and street address isn't enough on its own: a census tract with a year built, a floor area and a pool, or a ZIP code with a birth date, can point to one home or one person through public records. So a scenario sent to a provider:
   - should carry only the fields and attributes the provider's product rules and questionnaire name, and no others;
   - should carry geography no finer than those rules use: the county when the product prices by county, the census tract only when a rule needs it, such as tract-level area median income;

@@ -2,7 +2,7 @@
  * The institution layer every family shares: who a provider is (charter), how deposits are insured,
  * and where it and its people may do business (licenses). License checks run on every quote.
  */
-import { writtenFor, SINCE_0_50 } from "./primitives";
+import { writtenFor, SINCE_0_50, SINCE_0_103, CityName } from "./primitives";
 import { z } from "zod";
 import { UsState, Country, Hostname, IsoDate, IsoDateTime, LanguageTag, SchemaVersion, RecordId, HttpsUrl, PlainText } from "./primitives";
 
@@ -97,6 +97,24 @@ export const Institution = z.object({
   manifestHost: Hostname.optional(),
   /** Its website, for people: where a shopper the protocol sends it lands. */
   website: HttpsUrl.optional(),
+  // 0.103.0: what a directory shows. A registry takes logoUrl and applyUrl only on the publisher's proven domain.
+  /** The name people know it by, when it isn't the legal name. */
+  displayName: PlainText(120, 1).optional(),
+  /** Names it went by before: after a rebrand or a merger, so a shopper who knew the old name finds it. */
+  formerNames: z.array(PlainText(200, 1)).max(10).optional(),
+  /** Where it's based: no street address. */
+  headquarters: z.strictObject({ state: UsState.optional(), city: CityName.optional(), country: Country.optional() }).optional(),
+  /** Whether it still operates: merged (into successorId), closed, or failed (a bank or credit union a regulator closed). */
+  status: z.enum(["active", "merged", "closed", "failed"]).optional(),
+  statusDate: IsoDate.optional(),
+  successorId: RecordId.optional(),
+  logoUrl: HttpsUrl.optional(),
+  /** Where a shopper starts an application with it. */
+  applyUrl: HttpsUrl.optional(),
+  /** How the public reaches it: a business address, never a person's own. */
+  publicContact: z.strictObject({ email: z.email().optional(), phone: z.string().regex(/^\+?[0-9][0-9 ().-]{6,19}$/, "a phone number").optional(), url: HttpsUrl.optional() }).optional(),
+  /** How it does business: with shoppers directly (retail), through brokers (wholesale), or buying closed loans (correspondent). */
+  businessChannels: z.array(z.enum(["retail", "wholesale", "correspondent"])).min(1).max(3).optional(),
 }).superRefine((i, ctx) => {
   if (writtenFor(i.schemaVersion, SINCE_0_50)) {   // 0.50.0: an NMLS id is its digits (records written for an earlier version keep its rules)
     i.identifiers.forEach((x, n) => { if (x.scheme === "nmls" && !/^\d{1,12}$/.test(x.value)) ctx.addIssue({ code: "custom", path: ["identifiers", n, "value"], message: "an NMLS id is digits" }); });
@@ -107,7 +125,15 @@ export const Institution = z.object({
     if (i.exemptions.length) issue(["exemptions"], "a data publisher offers no product a licensing exemption would cover");
   } else if (i.kind === "nonprofit") {   // 0.83.0
     if (i.depositInsurance && i.depositInsurance.insurer !== "none") issue(["depositInsurance"], "a nonprofit holds no insured deposits");
+  } else if (writtenFor(i.schemaVersion, SINCE_0_103)) {
+    // 0.103.0: a broker, an agency, a development company or another non-depository needn't name a charter; a bank, a
+    // credit union and an insurer still do. Licenses are separate records, checked as before.
+    if (!i.charter && ["bank", "credit_union", "insurer"].includes(i.kind)) issue(["charter"], `a ${i.kind.replace("_", " ")} names its charter`);
   } else if (!i.charter && i.kind !== "government") issue(["charter"], "an institution names its charter (only a data publisher, a government or a nonprofit may leave it out)");
+  if (i.successorId && i.status !== "merged") issue(["successorId"], "a successor goes with status merged");
+  if (i.successorId && i.successorId === i.id) issue(["successorId"], "an institution doesn't succeed itself");
+  if (i.statusDate && !i.status) issue(["statusDate"], "a status date goes with a status");
+  if (i.businessChannels && new Set(i.businessChannels).size !== i.businessChannels.length) issue(["businessChannels"], "each channel once");
   const charterType: string = i.charter?.type ?? "";
   if (i.manifestHost && (!i.domain || (i.manifestHost !== i.domain && !i.manifestHost.endsWith(`.${i.domain}`))))
     issue(["manifestHost"], "the manifest host is the domain or one of its subdomains");

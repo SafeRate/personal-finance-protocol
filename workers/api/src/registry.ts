@@ -23,7 +23,7 @@
  */
 import { Hono, type Context } from "hono";
 import { z } from "zod";
-import { checkPublish, nextRevision, keysFromManifest, hostFromManifest, namespaceOf, recordIdOf, hostedRecordsUrl, hostedRecordList, hostedListing, hostedPage, pageKindIssue, type HostedPageT, erasureIssue, ERASABLE, type PublisherRegistration, type PullResult, type Erasure, type ErasureReason } from "../../../src/protocol/registry";
+import { checkPublish, participationIssue, nextRevision, keysFromManifest, hostFromManifest, namespaceOf, recordIdOf, hostedRecordsUrl, hostedRecordList, hostedListing, hostedPage, pageKindIssue, type HostedPageT, erasureIssue, ERASABLE, type PublisherRegistration, type PullResult, type Erasure, type ErasureReason } from "../../../src/protocol/registry";
 import { PUBLISHABLE, type RegistryEntryT, type PublishedRecordT } from "../../../src/protocol/registryRecords";
 import { Manifest, OPERATIONS, defaultDiscoveryKinds } from "../../../src/protocol/protocol";
 import { canonicalHash } from "../../../src/protocol/mandates";
@@ -60,7 +60,7 @@ import { screenInsuranceProduct } from "../../../src/engine/insurance";
 export type RegistryEnv = { DATA: R2Bucket; APP_ENV: string; PUBLISH_LIMITER?: RateLimit; SEARCH_LIMITER?: RateLimit; REGISTRY_ADMIN_TOKEN?: string; REGISTRY_APPROVERS?: string; REGISTRY_DELIVERY_KEY?: string };
 
 /** What this registry hosts: providers' own records. Guidelines, limit tables and question sets are the project's. */
-export const HOSTED = ["financing-product", "deposit-product", "insurance-product", "provider-profile", "institution", "license", "public-record", "person-profile", "instrument", "instrument-price", "down-payment-assistance", "service-reach"] as const satisfies readonly (typeof PUBLISHABLE)[number][];
+export const HOSTED = ["financing-product", "deposit-product", "insurance-product", "provider-profile", "institution", "license", "public-record", "person-profile", "instrument", "instrument-price", "down-payment-assistance", "service-reach", "relationship", "rating", "rating-methodology", "promptness-attestation"] as const satisfies readonly (typeof PUBLISHABLE)[number][];
 export const LICENSE = "CC-BY-4.0";
 const MANIFEST_TTL_MS = 3600_000, MANIFEST_STALE_MS = 24 * 3600_000, MAX_RECORD = 256 * 1024, MAX_MANIFEST = 64 * 1024;
 
@@ -303,10 +303,10 @@ async function backfillDirectory(env: RegistryEnv, p: PublishedRecordT, id: stri
 function directoryFacts(p: PublishedRecordT): { subject: string; name: string; state: string; ids: string[] } | undefined {
   const norm = (scheme: string, v: unknown) => { const s = String(v ?? "").trim(); return s ? `${scheme}:${scheme === "domain" ? s.toLowerCase().replace(/^www\./, "") : s}` : ""; };
   if (p.kind === "institution") {
-    const r = p.record as { id?: string; legalName?: string; identifiers?: { scheme: string; value: string }[]; domain?: string };
+    const r = p.record as { id?: string; legalName?: string; identifiers?: { scheme: string; value: string }[]; domain?: string; headquarters?: { state?: string } };
     if (!r.id) return undefined;
     const ids = [...(r.identifiers ?? []).filter((i) => ["nmls", "fdic_cert", "ncua_charter"].includes(i.scheme)).map((i) => norm(i.scheme, i.value)), norm("domain", r.domain)].filter(Boolean);
-    return { subject: r.id, name: r.legalName ?? "", state: "", ids };   // an institution record names no headquarters state
+    return { subject: r.id, name: r.legalName ?? "", state: r.headquarters?.state ?? "", ids };   // 0.103.0: its headquarters state, when it names one
   }
   if (p.kind === "public-record") {
     const r = p.record as { subjectInstitutionId?: string; facts?: { key: string; value: unknown }[] };
@@ -587,6 +587,10 @@ async function ingest(env: RegistryEnv, body: unknown, regOf: (id: string) => Pr
   const checked = checkPublish(body, () => (reg ? toRegistration(reg) : undefined), at, HOSTED);
   if (!checked.ok) return { json: { error: "refused", issues: checked.issues }, status: 422 };
   const p = checked.published, id = recordIdOf(p.kind, p.record);
+  // 0.103.0: promptness only for a provider that joined (its profile is here)
+  const profile = p.kind === "promptness-attestation" ? await env.DATA.head(K.latest("provider-profile", `${String(p.record.institutionId)}/profile`)) : null;
+  const joined = participationIssue(p, () => profile !== null);
+  if (joined) return { json: { error: "refused", issues: [joined] }, status: 422 };
   const closed = await closedIdentifierIssue(env, p);
   if (closed) return { json: { error: "refused", issues: [closed] }, status: 409 };
   // append to the history, retrying if another publish of the same id lands first

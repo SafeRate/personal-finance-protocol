@@ -38,6 +38,7 @@ import { CompetingOfferRequest, CompetingOfferResponse } from "./protocol/compet
 import { AuditEntry, ExamPackage } from "./protocol/auditSchema";
 import { Event } from "./protocol/eventsSchema";
 import { Relationship } from "./protocol/relationships";
+import { PromptnessAttestation } from "./protocol/promptness";
 import { InfoRequest } from "./core/infoRequests";
 import { Attribution } from "./core/attribution";
 import { Guideline } from "./core/guideline";
@@ -124,6 +125,7 @@ const ROOT_TABLE = {
   "wire-instructions": { schema: WireInstructions, stability: "under_review" },
   "audit-entry": { schema: AuditEntry, stability: "under_review" },
   "exam-package": { schema: ExamPackage, stability: "under_review" },
+  "promptness-attestation": { schema: PromptnessAttestation, stability: "experimental" },   // 0.103.0
 } as const satisfies Record<string, RootEntry>;
 /** Every record kind by its wire name, with its schema and how stable it is. */
 export const ROOTS: Record<string, RootEntry> = ROOT_TABLE;

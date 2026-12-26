@@ -131,6 +131,11 @@ const share_documents: Adapter = (ctx) => {
     shared: [...new Set(consents.flatMap((m) => ((claimsOf(m)?.documents as { ids?: string[] } | undefined)?.ids ?? [])))] }));
 };
 
+const narrow_document_share: Adapter = (ctx) => {
+  const { providerId, householdRef, documentIds } = req<"narrow_document_share">(ctx);
+  return notYourHousehold(ctx, householdRef) ?? done(ctx.router.narrowDocumentShare(providerId, [...new Set(documentIds)], householdRef), () => ({ unshared: [...new Set(documentIds)] }));
+};
+
 /** A provider fetches what was shared with it; a participant what the buyers granted one of its parties. Logged either way. */
 const fetch_document: Adapter = (ctx) => {
   const { documentId } = req<"fetch_document">(ctx);
@@ -210,12 +215,14 @@ const create_watch: Adapter = (ctx) => {
 };
 
 const update_watch: Adapter = (ctx) => {
-  const { watchId, status } = req<"update_watch">(ctx);
+  const { watchId, ...changes } = req<"update_watch">(ctx);
   if (!ctx.router.watches.has(watchId)) return { notFound: `no watch ${watchId}` };
-  const issues = ctx.router.setWatchStatus(watchId, status, me(ctx).subjectId);
+  const issues = ctx.router.updateWatch(watchId, changes, me(ctx).subjectId);
   if (issues.includes(WATCH_NOT_YOURS)) return { forbidden: `${watchId} isn't your watch` };
   return done(issues, () => ({ watchId, status: ctx.router.watches.get(watchId)!.status }));
 };
+
+const list_watches: Adapter = (ctx) => ({ ok: { watches: ctx.router.watchesOf(me(ctx).subjectId) } });
 
 /**
  * Prices seen for watches. A provider reports only its own prices; a publisher any it saw. Each observation is taken on
@@ -236,8 +243,8 @@ const observe_prices: Adapter = (ctx) => {
 
 export const DOCUMENTS: Adapters = {
   request_signatures, give_esign_consent, sign_document, decline_signature, void_signature_request, submit_signature_evidence,
-  share_documents, fetch_document, list_document_access,
+  share_documents, narrow_document_share, fetch_document, list_document_access,
   put_transaction, add_milestone, grant_participant, get_transaction,
   register_key_binding,
-  create_watch, update_watch, observe_prices,
+  create_watch, update_watch, list_watches, observe_prices,
 };

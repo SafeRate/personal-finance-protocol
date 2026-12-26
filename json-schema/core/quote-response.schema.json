@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.102/quote-response.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.103/quote-response.schema.json",
   "title": "Quote response",
   "description": "A provider's answer from any channel (API, portal, email, pricing engine): acknowledged, quoted (indicative quotes), needs info (by field), declined (reason codes), or referred; pricing differences declared as assumptions; email-parsed drafts need confirmation.",
   "x-stability": "stable",
@@ -2591,7 +2591,8 @@
               "occupancy_not_eligible",
               "income_documentation",
               "capacity",
-              "other"
+              "other",
+              "channel_refusal"
             ]
           }
         },
@@ -2666,7 +2667,8 @@
                 "occupancy_not_eligible",
                 "income_documentation",
                 "capacity",
-                "other"
+                "other",
+                "channel_refusal"
               ]
             }
           },

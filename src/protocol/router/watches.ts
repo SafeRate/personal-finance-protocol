@@ -48,6 +48,30 @@ export const watchMethods = {
    * Pause, resume, or stop a watch. With `by` (the caller's subject), only whoever set it may: a watch set without an
    * owner can then be changed only by a caller that names none (the watch's own signed link, say).
    */
+  /**
+   * 0.103.0: change a watch's preferences (channels, cadence, quiet hours, expiry), and its status, at once. The changed
+   * watch is checked as a new one is (the schema, then the year from when it began), so no edit gets past create_watch.
+   */
+  updateWatch(this: ReferenceRouter, id: string, changes: { status?: "active" | "paused" | "cancelled"; channels?: unknown; frequency?: string; quietHours?: unknown; expiresAt?: string }, by?: string): string[] {
+    const w = this.watches.get(id);
+    if (!w) return ["unknown watch"];
+    if (by !== undefined && this.watchOwners.get(id) !== by) return [WATCH_NOT_YOURS];
+    if (w.status === "expired" || w.status === "cancelled") return [`the watch is ${w.status}`];
+    const { status, ...prefs } = changes;
+    const set = Object.fromEntries(Object.entries(prefs).filter(([, v]) => v !== undefined));
+    const parsed = RateWatch.safeParse({ ...w, ...set });
+    if (!parsed.success) return zodIssues(parsed.error);
+    const now = this.o.now();
+    if (set.expiresAt && !(instant(parsed.data.expiresAt) > instant(now))) return ["expiresAt: a watch expires after now"];
+    Object.assign(w, { ...parsed.data, createdAt: w.createdAt, status: status ?? w.status });
+    return [];
+  },
+
+  /** The watches set by `owner`, newest first. */
+  watchesOf(this: ReferenceRouter, owner: string): RateWatchT[] {
+    return [...this.watches.values()].filter((w) => this.watchOwners.get(w.id) === owner && (this.watchLive(w), true)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  },
+
   setWatchStatus(this: ReferenceRouter, id: string, status: "active" | "paused" | "cancelled", by?: string): string[] {
     const w = this.watches.get(id);
     if (!w) return ["unknown watch"];
@@ -84,7 +108,7 @@ export const watchMethods = {
       this.o.notify("sms", c.to, subject, body); this.watchSent.push({ watchId: w.id, kind: "sms", to: c.to, at: now, body });
     }
     this.watchSentAt.set(w.id, now);
-    if (w.once) w.status = "triggered";
+    if (w.once && w.watch.kind !== "digest") w.status = "triggered";   // a digest keeps going (0.103.0)
   },
 
   alertFor(this: ReferenceRouter, w: RateWatchT, o: RateObservationT) {
@@ -119,14 +143,15 @@ export const watchMethods = {
     return problems;
   },
 
-  /** Sends the daily digests that are due: one a day per watch, with the best seen. Called from tick(). */
+  /** Sends the digests that are due: one a day, week or month per watch, with the best seen. Called from tick(). */
   sendDigests(this: ReferenceRouter) {
     const now = this.o.now();
     for (const [id, o] of this.watchBest) {
       const w = this.watches.get(id);
       if (!w || !this.watchLive(w)) { this.watchBest.delete(id); continue; }
       const last = this.watchSentAt.get(id);
-      if (last && Date.parse(now) - Date.parse(last) < 24 * 3600_000) continue;
+      const days = w.frequency === "monthly" ? 30 : w.frequency === "weekly" ? 7 : 1;   // 0.103.0: weekly and monthly digests
+      if (last && Date.parse(now) - Date.parse(last) < days * 24 * 3600_000) continue;
       this.watchBest.delete(id);
       this.alertFor(w, o);
     }

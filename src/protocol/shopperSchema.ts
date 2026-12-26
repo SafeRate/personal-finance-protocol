@@ -67,7 +67,11 @@ export const ContactRelease = z.object({
   people: z.array(z.object({
     personId: RecordId,
     role: z.enum(["borrower", "coborrower", "cosigner", "guarantor"]),
-    name: z.object({ given: z.string().min(1), family: z.string().min(1) }),
+    /**
+     * 0.103.0: optional when the person has a verified email or phone below, as when they signed in with a magic link
+     * and never gave a name: a provider gets no made-up placeholder.
+     */
+    name: z.object({ given: z.string().min(1), family: z.string().min(1) }).optional(),
     contacts: z.array(z.discriminatedUnion("kind", [
       /** verifiedAt (0.88.0): when the shopper's custodian last confirmed the person controls this address or number, as the household records it. */
       z.object({ kind: z.literal("email"), value: z.email(), preferred: z.boolean().default(false), verifiedAt: IsoDateTime.optional(),
@@ -90,6 +94,7 @@ export const ContactRelease = z.object({
   if (new Set(ids).size !== ids.length) ctx.addIssue({ code: "custom", path: ["people"], message: "each person is listed once" });
   if (!r.people.some((p) => p.role === "borrower")) ctx.addIssue({ code: "custom", path: ["people"], message: "one person is the borrower" });
   r.people.forEach((p, i) => {
+    if (!p.name && !p.contacts.some((c) => c.verifiedAt)) ctx.addIssue({ code: "custom", path: ["people", i, "name"], message: "a person without a name has a verified email or phone (verifiedAt)" });
     if (p.prefers === "text" && !p.contacts.some((c) => c.kind === "phone" && c.textOk)) ctx.addIssue({ code: "custom", path: ["people", i, "prefers"], message: "prefers text, but no number is cleared for texts" });
     // 0.87.0: these rules read only fields 0.87.0 added, so every earlier release stays valid
     const phones = p.contacts.filter((c) => c.kind === "phone");

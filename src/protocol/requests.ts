@@ -72,6 +72,7 @@ export type QuoteRequest = z.infer<typeof QuoteRequest>;
 export const DECLINE_REASONS = [
   "not_licensed_in_state", "product_not_offered", "loan_amount_out_of_range", "credit_below_minimum", "ltv_too_high",
   "dti_too_high", "property_type_not_eligible", "occupancy_not_eligible", "income_documentation", "capacity", "other",
+  "channel_refusal",   // 0.103.0: it doesn't take requests this way (a lender that quotes only through its own site or brokers)
 ] as const;
 
 const fieldId = z.string().refine((f) => f in FIELDS, { message: "not a field in the dictionary" });   // for assumptions

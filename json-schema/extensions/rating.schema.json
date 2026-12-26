@@ -1,7 +1,7 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.102/rating.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.103/rating.schema.json",
   "title": "Rating",
-  "description": "Experimental. A publisher's score for one institution, vertical, market, and dimension under a named methodology version.",
+  "description": "Experimental. A publisher's score for one institution or person, vertical, market, and dimension under a named methodology version. Published to a registry (0.103.0), it's the rater's opinion, under the rater's own namespace and methodology.",
   "x-stability": "experimental",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
@@ -18,11 +18,16 @@
     },
     "institutionId": {
       "type": "string",
-      "description": "The institution rated."
+      "description": "The institution rated, or (from 0.103.0) absent when it rates a person."
+    },
+    "personId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The person rated, at an institution (0.103.0)."
     },
     "methodologyId": {
       "type": "string",
-      "description": "The rating methodology's id."
+      "description": "The rating methodology's id: published to a registry, the rater's own."
     },
     "methodologyVersion": {
       "type": "string",
@@ -210,12 +215,12 @@
     },
     "score": {
       "type": "number",
-      "description": "A number on the dimension's scale. A rating has a score or a tier."
+      "description": "A number on the dimension's scale. A rating has a score or a tier (from 0.103.0, either or both)."
     },
     "tier": {
       "type": "string",
       "pattern": "^[a-z0-9_]+$",
-      "description": "A tier key from the dimension's tiers. A rating has a score or a tier."
+      "description": "A tier key from the dimension's tiers. A rating has a score or a tier (from 0.103.0, either or both)."
     },
     "asOf": {
       "type": "string",
@@ -246,7 +251,6 @@
   },
   "required": [
     "id",
-    "institutionId",
     "methodologyId",
     "methodologyVersion",
     "vertical",

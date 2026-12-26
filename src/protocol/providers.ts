@@ -4,7 +4,7 @@
  * they belong to the app the provider uses. See PROTOCOL.md, "What belongs where".
  */
 import { z } from "zod";
-import { UsState, IsoDateTime, RecordId, SchemaVersion, LanguageTag, Cents, Condition, ConditionGroup, TermKey, duplicateKeys, Hostname, CreditModel, creditScoreScale, writtenFor, SINCE_0_62 } from "../core/primitives";
+import { UsState, IsoDateTime, RecordId, SchemaVersion, LanguageTag, Cents, Condition, ConditionGroup, TermKey, duplicateKeys, Hostname, CreditModel, creditScoreScale, writtenFor, SINCE_0_62, SINCE_0_103, IsoDate } from "../core/primitives";
 
 /** Events a provider can route. Only quote_request.* carry nothing about who the shopper is. */
 export const ROUTABLE_EVENTS = [
@@ -59,7 +59,9 @@ export const ProviderProfile = z.object({
   commitments: z.object({
     acknowledgeWithinMinutes: z.number().int().positive(),
     respondWithinHours: z.number().positive(),
-    hours: z.object({ timezone: z.string(), weekdays: z.string(), saturday: z.string().optional() }).optional(),   // e.g. "08:00-20:00"
+    hours: z.object({ timezone: z.string(), weekdays: z.string(), saturday: z.string().optional(),   // e.g. "08:00-20:00"
+      /** 0.103.0: local dates it's closed (YYYY-MM-DD), which don't count against its commitments. */
+      holidays: z.array(IsoDate).max(60).optional() }).optional(),
   }),
   capacity: z.object({ maxPerDay: z.number().int().positive() }).optional(),
   /** For principals (wholesale lenders, carriers, franchise brands): deliver requests to agents with an active relationship. */
@@ -111,7 +113,8 @@ export const ProviderProfile = z.object({
     if (a.minCreditScore != null && (a.minCreditScore < min || a.minCreditScore > max))
       ctx.addIssue({ code: "custom", path: ["accepts", i, "minCreditScore"], message: `a ${a.minCreditScoreModel === "fico_sbss" ? "FICO SBSS" : "consumer"} minimum score is from ${min} to ${max}` });
   });
-  if (!p.delivery.webhook && !p.delivery.fallback.email.length && !p.delivery.fallback.sms.length)
+  // 0.103.0: a hub that only passes requests to its network (deliverTo "network") is never sent one itself
+  if (!p.delivery.webhook && !p.delivery.fallback.email.length && !p.delivery.fallback.sms.length && !(writtenFor(p.schemaVersion, SINCE_0_103) && p.network?.deliverTo === "network"))
     ctx.addIssue({ code: "custom", path: ["delivery"], message: "a provider must be reachable: a webhook, or a fallback email or SMS" });
   for (const k of duplicateKeys(p.routes)) ctx.addIssue({ code: "custom", path: ["routes"], message: `duplicate route key ${k}` });
   (p.routes ?? []).forEach((r, i) => {

@@ -61,6 +61,24 @@ export const documentMethods = {
     return [];
   },
 
+  /**
+   * 0.103.0: the shopper takes documents out of a share, keeping the rest. Narrowing needs no new consent; adding a
+   * document always does (share_documents, with the person present). The provider is told which it can no longer fetch.
+   */
+  narrowDocumentShare(this: ReferenceRouter, providerId: string, documentIds: string[], householdRef: string): string[] {
+    const p = this.profiles.get(providerId);
+    if (!p) return [`${providerId} has no profile`];
+    const now = this.o.now();
+    const live = (id: string) => { const g = this.documentGrants.get(`${providerId}|${id}`), held = this.documents.get(id);
+      return g && held && held.householdRef === householdRef && !g.revokedAt && instant(g.expiresAt) > instant(now) ? g : undefined; };
+    const missing = documentIds.filter((id) => !live(id));
+    if (missing.length) return [`not shared with ${providerId} by this household: ${missing.join(", ")}`];
+    for (const id of documentIds) this.documentGrants.set(`${providerId}|${id}`, { ...live(id)!, revokedAt: now });
+    this.dispatch(p, this.event("documents.unshared", { providerId }, { documentIds, at: now }));
+    this.audit(providerId, "documents_unshared", { actor: { role: "shopper" }, refs: { documents: documentIds.length, documentIds: documentIds.join(" ") } });
+    return [];
+  },
+
   /** A provider fetches a shared document through the holder: its record and where to get the bytes, while the grant lasts. Logged. */
   fetchDocument(this: ReferenceRouter, providerId: string, documentId: string): { document: DocumentT; url: string } | undefined {
     const g = this.documentGrants.get(`${providerId}|${documentId}`), held = this.documents.get(documentId);

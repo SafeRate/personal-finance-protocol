@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.102/institution.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.103/institution.schema.json",
   "title": "Institution",
   "description": "A bank, credit union, lender, broker, insurer, agency, data publisher, or other provider.",
   "x-stability": "stable",
@@ -286,6 +286,106 @@
       "type": "string",
       "format": "uri",
       "description": "Its website for people, as an https URL."
+    },
+    "displayName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "The name people know it by, when it isn't the legal name (0.103.0)."
+    },
+    "formerNames": {
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "description": "Names it went by before a rebrand or merger (0.103.0)."
+    },
+    "headquarters": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        "city": {
+          "type": "string",
+          "pattern": "^\\p{L}[\\p{L} .'\\u2019-]{0,59}$"
+        },
+        "country": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Where it's based: state, city and country, no street address (0.103.0)."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "merged",
+        "closed",
+        "failed"
+      ],
+      "description": "Whether it still operates: active, merged, closed or failed (0.103.0)."
+    },
+    "statusDate": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "When its status took effect (0.103.0)."
+    },
+    "successorId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The institution it merged into (0.103.0)."
+    },
+    "logoUrl": {
+      "type": "string",
+      "format": "uri",
+      "description": "Its logo, on its own proven domain (0.103.0)."
+    },
+    "applyUrl": {
+      "type": "string",
+      "format": "uri",
+      "description": "Where a shopper starts an application with it, on its own proven domain (0.103.0)."
+    },
+    "publicContact": {
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+        },
+        "phone": {
+          "type": "string",
+          "pattern": "^\\+?[0-9][0-9 ().-]{6,19}$"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "additionalProperties": false,
+      "description": "A business email, phone and page for the public, never a person's own (0.103.0)."
+    },
+    "businessChannels": {
+      "minItems": 1,
+      "maxItems": 3,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "retail",
+          "wholesale",
+          "correspondent"
+        ]
+      },
+      "description": "How it does business: retail, wholesale (through brokers), correspondent (0.103.0)."
     }
   },
   "required": [

@@ -273,6 +273,13 @@ report(addBusinessMinutes(monday9, 30, { timezone: "America/Chicago", weekdays: 
 report(hoursIssues({ timezone: "Central", weekdays: "9-5" }).length === 2 && addBusinessMinutes(monday9, 30, { timezone: "Central", weekdays: "09:00-17:00" }) === "2026-11-02T15:30:00Z",
   "hours: an unknown time zone or a malformed window is reported, and the clock falls back to elapsed time instead of throwing");
 report(businessMinutesBetween(fridayNight, "2026-11-23T14:20:00Z", hours) === 20, "hours: answering Monday 8:20 a.m. took 20 business minutes");
+// 0.103.0: holidays, as local dates, don't count; an overnight window still runs into one from the evening before
+const thanksgiving = { ...hours, holidays: ["2026-11-26"] };   // Thursday
+report(!isOpen(new Date("2026-11-26T16:00:00Z"), thanksgiving) && isOpen(new Date("2026-11-26T16:00:00Z"), hours), "hours: closed on a listed holiday, open that day without it");
+report(addBusinessMinutes("2026-11-26T01:30:00Z", 60, thanksgiving) === "2026-11-27T14:30:00Z", "hours: an hour's commitment made Wednesday 7:30 p.m. runs 30 minutes that night and the rest Friday 8:30 a.m., skipping Thursday",
+  addBusinessMinutes("2026-11-26T01:30:00Z", 60, thanksgiving));
+const nights = { timezone: "America/Chicago", weekdays: "22:00-06:00", holidays: ["2026-11-26"] };
+report(isOpen(new Date("2026-11-26T10:00:00Z"), nights) && !isOpen(new Date("2026-11-27T05:00:00Z"), nights), "hours: Wednesday night's window runs into the holiday morning; the holiday's own night window doesn't open");
 clock = fridayNight;
 const L = load("licenses.json");
 const router = new ReferenceRouter({
@@ -323,6 +330,19 @@ report(!router.events.some((e) => e.type === "response.overdue" && e.data.missed
   hook = () => { inner = (rp.handle("get_application", H("other-shopper"), { applicationId: "example:app-none" }).body as { error?: { code: string } }).error?.code; outer = state().principal?.subjectId; };
   rp.handle("create_application", H("shopper", { "idempotency-key": "leak-3" }), appBody);
   report(!!inner && outer === HH, "caller: a nested call (from a hook) gives the outer call its own caller back", JSON.stringify({ inner, outer }));
+}
+
+// 0.103.0: the person's own acts are marked, and MCP tools carry annotations
+{
+  const { mcpTools, OPERATIONS } = await import("../src/protocol/protocol");
+  const { OPERATION_ACCESS } = await import("../src/protocol/security");
+  const tools = mcpTools() as { name: string; description: string; annotations: { readOnlyHint: boolean; destructiveHint: boolean }; _meta?: Record<string, unknown> }[];
+  const human = Object.entries(OPERATION_ACCESS).filter(([, a]) => (a as { humanOnly?: true }).humanOnly).map(([n]) => n);
+  report(human.length >= 8 && human.every((n) => (OPERATIONS as Record<string, { mutating: boolean }>)[n].mutating && !(OPERATION_ACCESS as Record<string, { open?: true }>)[n].open),
+    "humanOnly: the person's own acts all change state and none is open", human.join(", "));
+  const submit = tools.find((t) => t.name === "submit_application")!, search = tools.find((t) => t.name === "search_products")!, revoke = tools.find((t) => t.name === "revoke_consent")!;
+  report(submit._meta?.["org.personalfinanceprotocol/humanOnly"] === true && submit.description.includes("ask them before calling") && !submit.annotations.readOnlyHint, "mcp: submitting an application is marked the person's own act");
+  report(search.annotations.readOnlyHint && !search._meta && !revoke._meta && revoke.annotations.destructiveHint, "mcp: a search is read-only; revoking consent is destructive but never needs the person (leaving is never harder than joining)");
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);

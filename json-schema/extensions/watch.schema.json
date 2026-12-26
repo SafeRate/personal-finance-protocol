@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.102/watch.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.103/watch.schema.json",
   "title": "Watch",
   "description": "Experimental. A shopper's watch on an anonymous scenario, for any product family: a threshold on a rate, APR, payment or points (below), APY (above), or premium (below), optionally narrowed to products, providers, or a program; or eligibility, when a product stops ruling the scenario out. Channels, immediate or daily, once or ongoing, quiet hours, and expiry within a year.",
   "x-stability": "experimental",
@@ -88,6 +88,10 @@
             "cbsa": {
               "type": "string",
               "pattern": "^\\d{5}$"
+            },
+            "city": {
+              "type": "string",
+              "pattern": "^\\p{L}[\\p{L} .'\\u2019-]{0,59}$"
             }
           },
           "required": [
@@ -1344,7 +1348,9 @@
                 "monthly_payment_cents",
                 "points",
                 "apy",
-                "premium_cents"
+                "premium_cents",
+                "monthly_savings_cents",
+                "upfront_cost_cents"
               ]
             },
             "direction": {
@@ -1389,6 +1395,31 @@
             "kind": {
               "type": "string",
               "const": "eligibility"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "digest"
+            },
+            "metric": {
+              "type": "string",
+              "enum": [
+                "note_rate",
+                "apr",
+                "monthly_payment_cents",
+                "points",
+                "apy",
+                "premium_cents",
+                "monthly_savings_cents",
+                "upfront_cost_cents"
+              ]
             }
           },
           "required": [
@@ -1470,9 +1501,11 @@
       "type": "string",
       "enum": [
         "immediate",
-        "daily"
+        "daily",
+        "weekly",
+        "monthly"
       ],
-      "description": "immediate, or a daily digest."
+      "description": "immediate, or a daily, weekly or monthly (0.103.0) digest."
     },
     "quietHours": {
       "type": "object",

@@ -29,6 +29,7 @@ export * from "./propertyFactAttributes";
 export * from "./transaction";
 export * from "./underwriting";
 export * from "./watchesSchema";
+export * from "./promptness";
 export * from "./jws";
 export * from "./jwk";
 // as in the main entry's protocol namespace: the plain name keeps its earlier meaning, the other has its own

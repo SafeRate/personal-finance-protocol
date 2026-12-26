@@ -8,7 +8,7 @@ import { leafHash, treeRoot, rootDigest } from "./merkle";
 export const RECORD_TYP = "pf-record+jwt";
 
 /** Record types a provider can publish to a registry. */
-export const PUBLISHABLE = ["financing-product", "deposit-product", "insurance-product", "provider-profile", "institution", "license", "guideline", "limit-table", "question-set", "public-record", "person-profile", "instrument", "instrument-price", "down-payment-assistance", "service-reach"] as const;   // instrument, instrument-price: 0.77.0; down-payment-assistance: 0.83.0; service-reach: 0.85.0
+export const PUBLISHABLE = ["financing-product", "deposit-product", "insurance-product", "provider-profile", "institution", "license", "guideline", "limit-table", "question-set", "public-record", "person-profile", "instrument", "instrument-price", "down-payment-assistance", "service-reach", "relationship", "rating", "rating-methodology", "promptness-attestation"] as const;   // instrument, instrument-price: 0.77.0; down-payment-assistance: 0.83.0; service-reach: 0.85.0; relationship, rating, rating-methodology, promptness-attestation: 0.103.0
 export type PublishableKind = (typeof PUBLISHABLE)[number];
 
 /**

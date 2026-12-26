@@ -5,7 +5,8 @@
  */
 import { readFileSync } from "node:fs";
 import { ReferenceRouter } from "../src/protocol/router";
-import { RateWatch } from "../src/protocol/watches";
+import { RateWatch, RateObservation } from "../src/protocol/watches";
+import { WATCH_NOT_YOURS } from "../src/protocol/router/shared";
 import { verifyWatchLink } from "../src/protocol/shopper";
 
 let failures = 0, passes = 0;
@@ -148,6 +149,46 @@ report(router.watches.get("example:w-2")!.status === "expired", "expiry: a watch
   const morning = notes.filter((x) => x.to === "+13125550199");
   report(sentBefore === 0 && morning.length === 1 && morning[0].body.includes("5.75%") && w2.watchSent.some((x) => x.watchId === "example:w-night" && x.kind === "sms"),
     "quiet hours: five alerts overnight make one text in the morning, the latest, logged as the watch's", `${morning.length} texts`);
+}
+
+// ---- 0.103.0: weekly digests that keep going, refinance metrics, preference edits, and the owner's list
+{
+  clock = "2026-12-01T10:00:00Z";
+  const later = (days: number) => { clock = new Date(Date.parse("2026-12-01T10:00:00Z") + days * 86400_000).toISOString().replace(/\.\d{3}Z$/, "Z"); };
+  const email = [{ kind: "email", to: "pat@home.example" }];
+  const digest = watch("example:w-weekly", { schemaVersion: "0.103.0", watch: { kind: "digest" }, frequency: "weekly", channels: email, createdAt: clock, expiresAt: "2027-03-01T00:00:00Z" });
+  report(router.createWatch(digest as never, "example:owner-1").length === 0, "digest: a weekly digest of the best rate seen, with no threshold");
+  report(!RateWatch.safeParse({ ...digest, frequency: "immediate" }).success, "digest: a digest isn't immediate");
+  const o = (noteRate: number, extra: object = {}) => obs({ watchIds: ["example:w-weekly"], noteRate, asOf: clock, ...extra });
+  const n = notes.length;
+  router.observeRates([o(6.5) as never, o(6.25, { productId: "example:other-30" }) as never]);
+  report(notes.length === n, "digest: nothing is sent as prices arrive");
+  router.tick();
+  report(notes.length === n + 1 && notes.at(-1)!.body.includes("6.25%"), "digest: the first digest has the best rate seen", notes.at(-1)?.body);
+  later(2); router.observeRates([o(6.1, { productId: "example:third-30" }) as never]); router.tick();
+  report(notes.length === n + 1, "digest: not another within the week");
+  later(8); router.tick();
+  report(notes.length === n + 2 && notes.at(-1)!.body.includes("6.1%") && router.watches.get("example:w-weekly")!.status === "active", "digest: the next week's, and the watch keeps going though once is true");
+
+  // preference edits are checked as a new watch is
+  report(router.updateWatch("example:w-weekly", { quietHours: { from: "21:00", to: "08:00", timeZone: "Central" } }, "example:owner-1").some((x) => x.includes("time zone")), "update: quiet hours need a real time zone");
+  report(router.updateWatch("example:w-weekly", { frequency: "immediate" }, "example:owner-1").some((x) => x.includes("digest")), "update: a digest can't be made immediate");
+  report(router.updateWatch("example:w-weekly", { channels: [{ kind: "sms", to: "+13125550111" }] }, "example:owner-1").length > 0, "update: a new text channel needs the person's consent, as at creation");
+  report(router.updateWatch("example:w-weekly", { expiresAt: "2028-06-01T00:00:00Z" }, "example:owner-1").length > 0, "update: still at most a year from when it began");
+  report(router.updateWatch("example:w-weekly", { frequency: "monthly" }, "example:owner-2").includes(WATCH_NOT_YOURS), "update: only whoever set it");
+  report(router.updateWatch("example:w-weekly", { frequency: "monthly", channels: [{ kind: "email", to: "pat@work.example" }] }, "example:owner-1").length === 0
+    && router.watches.get("example:w-weekly")!.frequency === "monthly" && (router.watches.get("example:w-weekly")!.channels[0] as { to?: string }).to === "pat@work.example", "update: the cadence and where it goes change together");
+  report(router.watchesOf("example:owner-1").map((w) => w.id).join() === "example:w-weekly" && router.watchesOf("example:owner-2").length === 0, "list: each caller sees its own watches");
+
+  // a refinance saving, watched above a threshold
+  const refi = watch("example:w-refi", { schemaVersion: "0.103.0", watch: { kind: "threshold", metric: "monthly_savings_cents", direction: "above", threshold: 20000 }, channels: email, createdAt: clock, expiresAt: "2027-03-01T00:00:00Z" });
+  report(!RateWatch.safeParse({ ...refi, scenario: cd }).success, "refinance: a monthly saving isn't watched on a CD");
+  router.createWatch(refi as never, "example:owner-1");
+  const m = notes.length;
+  router.observeRates([obs({ watchIds: ["example:w-refi"], asOf: clock, monthlySavingsCents: 18000, productId: "example:refi-a" }) as never]);
+  router.observeRates([obs({ watchIds: ["example:w-refi"], asOf: clock, monthlySavingsCents: 26000, upfrontCostCents: 450000, productId: "example:refi-b" }) as never]);
+  report(notes.length === m + 1, "refinance: $260 a month saved alerts; $180 doesn't");
+  report(RateObservation.safeParse({ ...obs(), source: "rate_sheet", rateSheetAsOf: "2026-11-30T16:00:00Z" }).success, "observation: a rate sheet says when it's dated");
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);

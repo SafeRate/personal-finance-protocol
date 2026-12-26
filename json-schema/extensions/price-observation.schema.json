@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.102/price-observation.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.103/price-observation.schema.json",
   "title": "Price observation",
   "description": "Experimental. A price someone saw for a product, for the scenarios of named watches: the provider (with its NMLS id and whether it's affiliated with the publisher), the program, whether it's an estimate, a quote, or a published rate, as of when, and the rate, APR, points, payment, APY, or premium.",
   "x-stability": "experimental",
@@ -92,6 +92,24 @@
       "minimum": -9007199254740991,
       "maximum": 9007199254740991,
       "description": "Premium, in cents."
+    },
+    "monthlySavingsCents": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "A refinance's monthly saving against the current payment, in cents (0.103.0)."
+    },
+    "upfrontCostCents": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Its cost up front, points and fees, in cents (0.103.0)."
+    },
+    "rateSheetAsOf": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+      "description": "For a rate sheet, when the sheet itself is dated (0.103.0)."
     }
   },
   "required": [

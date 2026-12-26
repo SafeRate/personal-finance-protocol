@@ -2,7 +2,7 @@
  * Ratings: the open schema defines the shape; each publisher's methodology defines the dimensions.
  * A publisher's own methodologies live in its own code, not here.
  */
-import { writtenFor, SINCE_0_50 } from "../core/primitives";
+import { writtenFor, SINCE_0_50, SINCE_0_103 } from "../core/primitives";
 import { z } from "zod";
 import { GeoRef, IsoDate, IsoDateTime, SchemaVersion, RecordId } from "../core/primitives";
 
@@ -23,15 +23,21 @@ export const RatingMethodology = z.object({
   })).min(1),
   documentationUrl: z.url().optional(),
 }).refine((m) => new Set(m.dimensions.map((d) => d.id)).size === m.dimensions.length, { message: "dimension ids are unique" })
-  .refine((m) => m.dimensions.every((d) => !!d.scale !== !!d.tiers), { message: "each dimension has a numeric scale or tiers, not both" })
+  // 0.103.0: a dimension may have both, a score and the tier it falls in (records written for earlier versions keep one)
+  .refine((m) => m.dimensions.every((d) => (writtenFor(m.schemaVersion, SINCE_0_103) ? !!d.scale || !!d.tiers : !!d.scale !== !!d.tiers)), { message: "each dimension has a numeric scale or tiers, not both (from 0.103.0, either or both)" })
   // 0.50.0: a dimension's tiers are keyed uniquely (records written for an earlier version keep its rules)
   .refine((m) => !writtenFor(m.schemaVersion, SINCE_0_50) || m.dimensions.every((d) => new Set((d.tiers ?? []).map((t) => t.key)).size === (d.tiers ?? []).length), { message: "a dimension's tier keys are unique" });
 export type RatingMethodology = z.infer<typeof RatingMethodology>;
 
+/**
+ * A rating: published (0.103.0), it's the rater's opinion by its own published methodology, under the rater's own
+ * namespace, never the registry's or the rated party's. It rates an institution or (0.103.0) one person at one.
+ */
 export const Rating = z.object({
   id: RecordId,
   schemaVersion: SchemaVersion,
-  institutionId: z.string(),
+  institutionId: z.string().optional(),          // optional from 0.103.0, when it rates a person
+  personId: RecordId.optional(),                 // 0.103.0
   methodologyId: z.string(),
   methodologyVersion: z.string(),
   vertical: z.string(),
@@ -46,7 +52,8 @@ export const Rating = z.object({
   publishable: z.boolean(),
   computedAt: IsoDateTime,
 }).refine((r) => !r.publishable || (r.sampleSize ?? 0) > 0, { message: "published ratings state their sample size" })
-  .refine((r) => (r.score == null) !== (r.tier == null), { message: "a rating has a score or a tier, not both" });
+  .refine((r) => (writtenFor(r.schemaVersion, SINCE_0_103) ? r.score != null || r.tier != null : (r.score == null) !== (r.tier == null)), { message: "a rating has a score or a tier, not both (from 0.103.0, either or both)" })
+  .refine((r) => (writtenFor(r.schemaVersion, SINCE_0_103) ? (r.institutionId == null) !== (r.personId == null) : r.institutionId != null), { path: ["institutionId"], message: "a rating rates an institution or (from 0.103.0) a person, one" });
 export type Rating = z.infer<typeof Rating>;
 
 /** A rating must use a dimension its methodology defines, sit on that dimension's scale, and match its vertical. */
@@ -58,8 +65,13 @@ export function ratingIssues(r: z.infer<typeof Rating>, methodologies: z.infer<t
   if (r.dimension === "overall") return out;
   const d = m.dimensions.find((x) => x.id === r.dimension);
   if (!d) return [...out, `${m.id} has no dimension ${r.dimension}`];
-  if (d.tiers) { if (!r.tier || !d.tiers.some((t) => t.key === r.tier)) out.push(`${d.id} rates in tiers: give one of ${d.tiers.map((t) => t.key).join(", ")}`); }
-  else if (r.score == null || !d.scale || r.score < d.scale.min || r.score > d.scale.max) out.push(`score outside ${d.id}'s scale`);
+  // a dimension with both (0.103.0) takes either or both; each given is checked against its own
+  const tierOk = r.tier != null && !!d.tiers?.some((t) => t.key === r.tier), scoreOk = r.score != null && !!d.scale && r.score >= d.scale.min && r.score <= d.scale.max;
+  if (r.tier != null && !tierOk) out.push(d.tiers ? `${d.id} rates in tiers: give one of ${d.tiers.map((t) => t.key).join(", ")}` : `${d.id} has no tiers`);
+  if (r.score != null && !scoreOk) out.push(`score outside ${d.id}'s scale`);
+  if (r.tier == null && r.score == null) out.push(`${d.id} needs a ${d.tiers ? "tier" : "score"}`);
+  else if (d.tiers && !d.scale && r.tier == null) out.push(`${d.id} rates in tiers: give one of ${d.tiers.map((t) => t.key).join(", ")}`);
+  else if (d.scale && !d.tiers && r.score == null) out.push(`score outside ${d.id}'s scale`);
   return out;
 }
 

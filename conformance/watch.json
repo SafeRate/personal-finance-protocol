@@ -142,6 +142,57 @@
         "expiresAt": "2027-02-15T00:00:00Z",
         "status": "active"
       }
+    },
+    {
+      "name": "weeklyDigest",
+      "record": {
+        "id": "example:w-digest",
+        "schemaVersion": "0.103.0",
+        "scenario": {
+          "id": "example:sc-watch",
+          "asOf": "2026-11-17",
+          "family": "financing",
+          "vertical": "mortgage",
+          "purpose": "purchase",
+          "geo": {
+            "state": "IL"
+          },
+          "amountCents": 40000000,
+          "termMonths": 360,
+          "creditScore": {
+            "score": 742,
+            "pull": "soft"
+          },
+          "dti": 36,
+          "occupancy": "primary",
+          "collateral": [
+            {
+              "kind": "property",
+              "propertyType": "sfr",
+              "purchasePriceCents": 50000000
+            }
+          ]
+        },
+        "watch": {
+          "kind": "digest"
+        },
+        "channels": [
+          {
+            "kind": "email",
+            "to": "pat@home.example"
+          },
+          {
+            "kind": "sms",
+            "to": "+13125550111",
+            "textConsentAt": "2026-11-17T15:00:00Z"
+          }
+        ],
+        "frequency": "weekly",
+        "once": false,
+        "createdAt": "2026-11-17T15:00:00Z",
+        "expiresAt": "2027-02-15T00:00:00Z",
+        "status": "active"
+      }
     }
   ],
   "invalid": [
@@ -358,6 +409,58 @@
         ],
         "frequency": "immediate",
         "once": true,
+        "createdAt": "2026-11-17T15:00:00Z",
+        "expiresAt": "2027-02-15T00:00:00Z",
+        "status": "active"
+      }
+    },
+    {
+      "name": "digestImmediately",
+      "expectIssue": "frequency",
+      "record": {
+        "id": "example:w-digest-bad",
+        "schemaVersion": "0.103.0",
+        "scenario": {
+          "id": "example:sc-watch",
+          "asOf": "2026-11-17",
+          "family": "financing",
+          "vertical": "mortgage",
+          "purpose": "purchase",
+          "geo": {
+            "state": "IL"
+          },
+          "amountCents": 40000000,
+          "termMonths": 360,
+          "creditScore": {
+            "score": 742,
+            "pull": "soft"
+          },
+          "dti": 36,
+          "occupancy": "primary",
+          "collateral": [
+            {
+              "kind": "property",
+              "propertyType": "sfr",
+              "purchasePriceCents": 50000000
+            }
+          ]
+        },
+        "watch": {
+          "kind": "digest"
+        },
+        "channels": [
+          {
+            "kind": "email",
+            "to": "pat@home.example"
+          },
+          {
+            "kind": "sms",
+            "to": "+13125550111",
+            "textConsentAt": "2026-11-17T15:00:00Z"
+          }
+        ],
+        "frequency": "immediate",
+        "once": false,
         "createdAt": "2026-11-17T15:00:00Z",
         "expiresAt": "2027-02-15T00:00:00Z",
         "status": "active"

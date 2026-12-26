@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.102/published-record.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.103/published-record.schema.json",
   "title": "Published record",
   "description": "Experimental. A record as a provider publishes it to a registry: its kind, the record, the publishing institution, when, and the publisher's ES256 signature over the record's hash, with a key listed in the manifest on its own domain, or by the managed host its manifest names (then carrying the host's domain). Registries list every valid signed record, keep every revision, and can't alter one unnoticed.",
   "x-stability": "experimental",
@@ -23,7 +23,11 @@
         "instrument",
         "instrument-price",
         "down-payment-assistance",
-        "service-reach"
+        "service-reach",
+        "relationship",
+        "rating",
+        "rating-methodology",
+        "promptness-attestation"
       ],
       "description": "Record type, e.g. financing-product or provider-profile."
     },
@@ -124,7 +128,11 @@
                     "instrument",
                     "instrument-price",
                     "down-payment-assistance",
-                    "service-reach"
+                    "service-reach",
+                    "relationship",
+                    "rating",
+                    "rating-methodology",
+                    "promptness-attestation"
                   ]
                 },
                 {

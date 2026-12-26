@@ -17,6 +17,7 @@
  * Members tagged internal (the JSDoc tag) are shared with those modules and left out of the published type declarations.
  * (The tag itself mustn't appear in this comment: stripInternal would drop the import below from this file's published declarations.)
  */
+import { PromptnessAttestation, minuteStats, type PromptnessAttestation as PromptnessAttestationT } from "./promptness";
 import { z } from "zod";
 import { QuoteRequest, QuoteResponse, MIN_RESPONSE_WINDOW_MINUTES } from "./requests";
 import { FIELDS, type FieldDef } from "../core/fields";
@@ -341,9 +342,11 @@ export class ReferenceRouter {
     return ps.sort((a, b) => (rank(a.institutionId) - rank(b.institutionId)) || (p.get(a.institutionId)!.delivered - p.get(b.institutionId)!.delivered));
   }
 
-  /** Average minutes to acknowledge, and the rest of a provider's record, for ordering matched requests. */
-  promptness(providerId: string) {
-    const keys = [...this.deliveredAt.keys()].filter((k) => k.endsWith(`|${providerId}`));
+  /** Average minutes to acknowledge, and the rest of a provider's record (in a period, when given), for ordering matched requests. */
+  promptness(providerId: string, period?: { from: string; to: string }) {
+    // 0.103.0: within a period (local to UTC dates, inclusive), for an attestation that names one
+    const inPeriod = (k: string) => { const d = this.deliveredAt.get(k)!.slice(0, 10); return !period || (d >= period.from && d <= period.to); };
+    const keys = [...this.deliveredAt.keys()].filter((k) => k.endsWith(`|${providerId}`) && inPeriod(k));
     const p = this.profiles.get(providerId)!;
     const hours = p.commitments.hours;   // commitments count business time when the provider publishes hours
     const ack = keys.filter((k) => this.firstAck.has(k)).map((k) => businessMinutesBetween(this.deliveredAt.get(k)!, this.firstAck.get(k)!, hours));
@@ -355,7 +358,25 @@ export class ReferenceRouter {
       ackOnTimeRate: keys.length ? ack.filter((m) => m <= p.commitments.acknowledgeWithinMinutes).length / keys.length : undefined,
       answered: ans.length, avgAnswerMinutes: avg(ans),
       answerOnTimeRate: keys.length ? ans.filter((m) => m <= p.commitments.respondWithinHours * 60).length / keys.length : undefined,
+      // 0.103.0: medians and 90th percentiles, since one slow request skews an average on a few
+      ackMinutes: minuteStats(ack), answerMinutes: minuteStats(ans),
+      ackOnTime: ack.filter((m) => m <= p.commitments.acknowledgeWithinMinutes).length, answerOnTime: ans.filter((m) => m <= p.commitments.respondWithinHours * 60).length,
     };
+  }
+
+  /**
+   * 0.103.0: this router's promptness record for a provider, as a record to sign and publish: the counts with their
+   * denominators, the minutes' mean, median and 90th percentile, and the commitments measured against. Unsigned.
+   */
+  promptnessAttestation(providerId: string, o: { id: string; attestedBy: string; period: { from: string; to: string }; schemaVersion?: string }): PromptnessAttestationT {
+    const x = this.promptness(providerId, o.period), p = this.profiles.get(providerId)!;
+    return PromptnessAttestation.parse({
+      id: o.id, ...(o.schemaVersion ? { schemaVersion: o.schemaVersion } : {}), attestedBy: o.attestedBy, institutionId: providerId, period: o.period,
+      delivered: x.delivered, acknowledged: x.acknowledged, answered: x.answered, acknowledgedOnTime: x.ackOnTime, answeredOnTime: x.answerOnTime,
+      ...(x.ackMinutes ? { acknowledgeMinutes: x.ackMinutes } : {}), ...(x.answerMinutes ? { answerMinutes: x.answerMinutes } : {}),
+      commitments: { acknowledgeWithinMinutes: p.commitments.acknowledgeWithinMinutes, respondWithinHours: p.commitments.respondWithinHours },
+      businessHours: !!p.commitments.hours, computedAt: this.o.now(),
+    });
   }
 
   /** Outcomes reported back, by referral id. */
@@ -549,6 +570,7 @@ export class ReferenceRouter {
       }
       case "documents.shared": return { subject: "Documents were shared with you", why: "A shopper shared documents with you." };
       case "document.updated": return { subject: "A shared document was updated", why: "A shopper replaced a document they shared with you." };
+      case "documents.unshared": return { subject: "A shopper stopped sharing documents", why: "A shopper took documents out of what they share with you. Stop using them; the rest stay shared." };
       case "documents.signed": return { subject: "Documents were signed", why: "A shopper signed the documents you sent." };
       case "signature.declined": return { subject: "A shopper declined to sign", why: "A shopper declined to sign the documents you sent." };
       case "prequalification.requested": return { subject: "A shopper asked to be prequalified", why: "A shopper asked you for a prequalification." };
@@ -626,7 +648,7 @@ export class ReferenceRouter {
     const route = this.routeFor(p, ev);
     if (route) return this.sendRoute(p, ev, route, 0, 0);
     if (ev.type === "quote_request.created" || ev.type === "contact.released" || ev.type === "application.delivered" || ev.type === "consent.revoked"
-      || ev.type === "documents.signed" || ev.type === "signature.declined" || ev.type === "documents.shared" || ev.type === "document.updated"
+      || ev.type === "documents.signed" || ev.type === "signature.declined" || ev.type === "documents.shared" || ev.type === "document.updated" || ev.type === "documents.unshared"
       || ev.type === "prequalification.requested" || ev.type === "letter.requested" || ev.type === "competing_offer.requested" || ev.type === "competing_offer.expired") this.deliver(p, ev, 0);
   }
 

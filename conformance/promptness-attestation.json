@@ -1,0 +1,204 @@
+{
+  "valid": [
+    {
+      "name": "providerAnswersOnePromptlyOneLate",
+      "record": {
+        "id": "example:pa-1",
+        "schemaVersion": "0.103.0",
+        "attestedBy": "example:router",
+        "institutionId": "example:inst_first_bank",
+        "period": {
+          "from": "2026-11-01",
+          "to": "2026-11-30"
+        },
+        "delivered": 3,
+        "acknowledged": 2,
+        "answered": 2,
+        "acknowledgedOnTime": 2,
+        "answeredOnTime": 1,
+        "acknowledgeMinutes": {
+          "mean": 12.5,
+          "median": 12.5,
+          "p90": 20
+        },
+        "answerMinutes": {
+          "mean": 150,
+          "median": 150,
+          "p90": 240
+        },
+        "commitments": {
+          "acknowledgeWithinMinutes": 30,
+          "respondWithinHours": 4
+        },
+        "businessHours": true,
+        "computedAt": "2026-12-01T09:00:00Z"
+      }
+    },
+    {
+      "name": "oneDeliveredNoneAnswered",
+      "record": {
+        "id": "example:pa-0",
+        "schemaVersion": "0.103.0",
+        "attestedBy": "example:router",
+        "institutionId": "example:inst_first_bank",
+        "period": {
+          "from": "2026-11-01",
+          "to": "2026-11-30"
+        },
+        "delivered": 1,
+        "acknowledged": 0,
+        "answered": 0,
+        "acknowledgedOnTime": 0,
+        "answeredOnTime": 0,
+        "commitments": {
+          "acknowledgeWithinMinutes": 30,
+          "respondWithinHours": 4
+        },
+        "businessHours": true,
+        "computedAt": "2026-12-01T09:00:00Z"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "promptnessAnsweredMoreThanDelivered",
+      "expectIssue": "answered",
+      "record": {
+        "id": "example:pa-1",
+        "schemaVersion": "0.103.0",
+        "attestedBy": "example:router",
+        "institutionId": "example:inst_first_bank",
+        "period": {
+          "from": "2026-11-01",
+          "to": "2026-11-30"
+        },
+        "delivered": 3,
+        "acknowledged": 2,
+        "answered": 4,
+        "acknowledgedOnTime": 2,
+        "answeredOnTime": 1,
+        "acknowledgeMinutes": {
+          "mean": 12.5,
+          "median": 12.5,
+          "p90": 20
+        },
+        "answerMinutes": {
+          "mean": 150,
+          "median": 150,
+          "p90": 240
+        },
+        "commitments": {
+          "acknowledgeWithinMinutes": 30,
+          "respondWithinHours": 4
+        },
+        "businessHours": true,
+        "computedAt": "2026-12-01T09:00:00Z"
+      }
+    },
+    {
+      "name": "promptnessMinutesWithoutAnswers",
+      "expectIssue": "answerMinutes",
+      "record": {
+        "id": "example:pa-1",
+        "schemaVersion": "0.103.0",
+        "attestedBy": "example:router",
+        "institutionId": "example:inst_first_bank",
+        "period": {
+          "from": "2026-11-01",
+          "to": "2026-11-30"
+        },
+        "delivered": 3,
+        "acknowledged": 2,
+        "answered": 0,
+        "acknowledgedOnTime": 2,
+        "answeredOnTime": 0,
+        "acknowledgeMinutes": {
+          "mean": 12.5,
+          "median": 12.5,
+          "p90": 20
+        },
+        "answerMinutes": {
+          "mean": 150,
+          "median": 150,
+          "p90": 240
+        },
+        "commitments": {
+          "acknowledgeWithinMinutes": 30,
+          "respondWithinHours": 4
+        },
+        "businessHours": true,
+        "computedAt": "2026-12-01T09:00:00Z"
+      }
+    },
+    {
+      "name": "promptnessMedianAboveP90",
+      "expectIssue": "acknowledgeMinutes",
+      "record": {
+        "id": "example:pa-1",
+        "schemaVersion": "0.103.0",
+        "attestedBy": "example:router",
+        "institutionId": "example:inst_first_bank",
+        "period": {
+          "from": "2026-11-01",
+          "to": "2026-11-30"
+        },
+        "delivered": 3,
+        "acknowledged": 2,
+        "answered": 2,
+        "acknowledgedOnTime": 2,
+        "answeredOnTime": 1,
+        "acknowledgeMinutes": {
+          "mean": 12,
+          "median": 30,
+          "p90": 20
+        },
+        "answerMinutes": {
+          "mean": 150,
+          "median": 150,
+          "p90": 240
+        },
+        "commitments": {
+          "acknowledgeWithinMinutes": 30,
+          "respondWithinHours": 4
+        },
+        "businessHours": true,
+        "computedAt": "2026-12-01T09:00:00Z"
+      }
+    },
+    {
+      "name": "promptnessSelfAttested",
+      "expectIssue": "attestedBy",
+      "record": {
+        "id": "example:pa-1",
+        "schemaVersion": "0.103.0",
+        "attestedBy": "example:inst_first_bank",
+        "institutionId": "example:inst_first_bank",
+        "period": {
+          "from": "2026-11-01",
+          "to": "2026-11-30"
+        },
+        "delivered": 3,
+        "acknowledged": 2,
+        "answered": 2,
+        "acknowledgedOnTime": 2,
+        "answeredOnTime": 1,
+        "acknowledgeMinutes": {
+          "mean": 12.5,
+          "median": 12.5,
+          "p90": 20
+        },
+        "answerMinutes": {
+          "mean": 150,
+          "median": 150,
+          "p90": 240
+        },
+        "commitments": {
+          "acknowledgeWithinMinutes": 30,
+          "respondWithinHours": 4
+        },
+        "businessHours": true,
+        "computedAt": "2026-12-01T09:00:00Z"
+      }
+    }
+  ]
+}

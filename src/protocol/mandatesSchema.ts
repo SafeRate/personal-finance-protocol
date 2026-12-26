@@ -26,7 +26,7 @@ export const IntentMandate = z.object({ ...Base, type: z.literal("intent"),
 });
 
 /**
- * Consent to share specific fields with one provider. Sharing an SSN, raw transactions, documents or contact details
+ * Consent to share specific fields with one provider. Sharing an SSN, a date of birth, government monitoring answers (0.103.0), raw transactions, documents or contact details
  * needs the person present (PROTOCOL section 6), whatever version the consent states: an agent acting alone can't give it.
  */
 export const DataSharingConsent = z.object({ ...Base, type: z.literal("data_sharing_consent"),
@@ -35,6 +35,11 @@ export const DataSharingConsent = z.object({ ...Base, type: z.literal("data_shar
   requestId: RecordId.optional(),            // a quote request whose response the shopper chose (releasing contact details)
   prequalificationId: RecordId.optional(),   // or a prequalification the shopper asked for
   fields: z.array(z.string()).min(1), ssn: z.boolean(),
+  /**
+   * 0.103.0: the date of birth and the government monitoring (HMDA demographic) answers, each shared only when true
+   * here, and each only with the person present, as the SSN. Without them a provider gets neither.
+   */
+  dateOfBirth: z.boolean().optional(), governmentMonitoring: z.boolean().optional(),
   /**
    * For an application with more than one applicant: this person intends to apply jointly with these others, stated
    * when applying (Regulation B comment 7(d)(1)-3). Each applicant signs their own.
@@ -52,7 +57,7 @@ export const DataSharingConsent = z.object({ ...Base, type: z.literal("data_shar
   transactions: z.object({ months: z.number().int().min(1).max(24), accountIds: z.array(z.string()).optional() }).optional(),
 }).superRefine((c, ctx) => {
   if (c.humanPresent) return;
-  const what = [c.ssn && "an SSN", c.transactions && "raw transactions", c.documents && "documents", c.fields.includes("contact") && "contact details"].filter(Boolean);
+  const what = [c.ssn && "an SSN", c.dateOfBirth && "a date of birth", c.governmentMonitoring && "government monitoring answers", c.transactions && "raw transactions", c.documents && "documents", c.fields.includes("contact") && "contact details"].filter(Boolean);
   if (what.length) ctx.addIssue({ code: "custom", path: ["humanPresent"], message: `sharing ${what.join(", ")} needs the person present` });
 });
 

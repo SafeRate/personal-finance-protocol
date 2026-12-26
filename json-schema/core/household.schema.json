@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.102/household.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.103/household.schema.json",
   "title": "Household",
   "description": "A shopper's private picture: people, income, assets, accounts, holdings, businesses. Values are Facts with as-of dates, sources, and verification.",
   "x-stability": "stable",

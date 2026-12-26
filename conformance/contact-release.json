@@ -122,6 +122,48 @@
           }
         ]
       }
+    },
+    {
+      "name": "namelessWithVerifiedContact",
+      "record": {
+        "people": [
+          {
+            "personId": "example:pat",
+            "role": "borrower",
+            "contacts": [
+              {
+                "kind": "email",
+                "value": "pat@home.example",
+                "preferred": true,
+                "verifiedAt": "2026-11-17T15:00:00Z"
+              },
+              {
+                "kind": "phone",
+                "value": "+13125550111",
+                "preferred": false,
+                "textOk": true,
+                "verifiedAt": "2026-11-17T15:00:00Z"
+              }
+            ],
+            "prefers": "text"
+          },
+          {
+            "personId": "example:sam",
+            "role": "coborrower",
+            "name": {
+              "given": "Sam",
+              "family": "Shopper"
+            },
+            "contacts": [
+              {
+                "kind": "email",
+                "value": "sam@home.example",
+                "preferred": false
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "invalid": [
@@ -294,6 +336,47 @@
                 "value": "pat@home.example",
                 "preferred": true,
                 "verifiedAt": "yesterday"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "namelessUnverified",
+      "expectIssue": "name",
+      "record": {
+        "people": [
+          {
+            "personId": "example:pat",
+            "role": "borrower",
+            "contacts": [
+              {
+                "kind": "email",
+                "value": "pat@home.example",
+                "preferred": true
+              },
+              {
+                "kind": "phone",
+                "value": "+13125550111",
+                "preferred": false,
+                "textOk": true
+              }
+            ],
+            "prefers": "text"
+          },
+          {
+            "personId": "example:sam",
+            "role": "coborrower",
+            "name": {
+              "given": "Sam",
+              "family": "Shopper"
+            },
+            "contacts": [
+              {
+                "kind": "email",
+                "value": "sam@home.example",
+                "preferred": false
               }
             ]
           }

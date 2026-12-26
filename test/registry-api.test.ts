@@ -322,6 +322,18 @@ const pubProfile = await call("POST", "/v1/registry/records", signedProfile);
 report(pubProfile.status === 201, "discovery: the lender publishes its profile", JSON.stringify(pubProfile.body).slice(0, 400));
 const staleProfile = await call("POST", "/v1/registry/records", signRecord({ kind: "provider-profile", record: { ...profileRec, languages: ["en-US", "es-US"] }, publisherId: LL, publishedAt: now() }, lk.privateKey, "letters-1", lk.also));
 report(staleProfile.status === 409 && (await call("GET", `/v1/registry/records/${encodeURIComponent(`${LL}/profile`)}`)).status === 200, "discovery: profiles are filed under <institution>/profile, and a change needs a higher version");
+// 0.103.0: promptness is attested only about a provider that joined (its profile is here)
+{
+  const pa = load("promptness-attestation.json").valid[0].record;
+  const aboutNobody = await call("POST", "/v1/registry/records", signRecord({ kind: "promptness-attestation", record: { ...pa, id: "letters:pa-1", attestedBy: LL, institutionId: "example:inst_never_joined" }, publisherId: LL, publishedAt: now() } as never, lk.privateKey, "letters-1", lk.also));
+  report(aboutNobody.status === 422 && JSON.stringify(aboutNobody.body).includes("no provider profile"), "promptness: refused about a provider that never joined", JSON.stringify(aboutNobody.body).slice(0, 300));
+  const mk = key(), METER = "meter:inst_router";
+  manifests.set("meter.example", manifest(METER, { recordKeys: [{ kid: "meter-1", jwk: mk.jwk }, { kid: mk.pqKid, jwk: mk.pq.jwk }] }));
+  await call("POST", "/v1/registry/publishers", { publisherId: METER, domain: "meter.example", acceptLicense: "CC-BY-4.0" });
+  await approve(METER, "meter.example", { legalName: "Example Router" });
+  const aboutLL = await call("POST", "/v1/registry/records", signRecord({ kind: "promptness-attestation", record: { ...pa, id: "meter:pa-1", attestedBy: METER, institutionId: LL }, publisherId: METER, publishedAt: now() } as never, mk.privateKey, "meter-1", mk.also));
+  report(aboutLL.status === 201, "promptness: published about a provider that publishes its profile", JSON.stringify(aboutLL.body).slice(0, 300));
+}
 const llProduct = { ...product, id: "letters:conforming", institutionId: LL };
 report((await call("POST", "/v1/registry/records", signRecord({ kind: "financing-product", record: llProduct, publisherId: LL, publishedAt: now() }, lk.privateKey, "letters-1", lk.also))).status === 201, "discovery: and a product");
 const find = async (q: string) => ((await call("GET", `/v1/registry/providers?${q}`)).body.providers as { institutionId: string }[] | undefined) ?? [];

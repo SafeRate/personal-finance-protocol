@@ -38,7 +38,8 @@ export const PersonProfile = z.object({
   institutionId: RecordId,
   name: PlainText(200, 1),
   title: PlainText(200, 1).optional(),
-  role: z.enum(["loan_officer", "agent", "manager", "processor"]),
+  /** 0.103.0: real estate and insurance roles. A state license is a license record of its own, as for loan officers. */
+  role: z.enum(["loan_officer", "agent", "manager", "processor", "real_estate_agent", "real_estate_broker", "insurance_agent", "insurance_broker"]),
   /** Public identifiers, at most one per scheme. */
   identifiers: z.array(PersonIdentifier).max(2).default([]),
   languages: z.array(LanguageTag).min(1).optional(),

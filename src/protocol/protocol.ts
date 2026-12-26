@@ -202,6 +202,9 @@ export const OPERATIONS = {
   // shared documents
   share_documents: { capability: "org.personalfinanceprotocol.documents", rest: "POST /documents/shares", mutating: true, mandate: "data_sharing_consent",
     request: z.object({ providerId: RecordId, householdRef: z.string(), consents: z.array(SignedMandate).min(1) }), response: z.object({ shared: z.array(RecordId) }) },
+  // 0.103.0: take documents out of a share without revoking the consent; adding one is share_documents, with a new consent
+  narrow_document_share: { capability: "org.personalfinanceprotocol.documents", rest: "POST /documents/shares/narrow", mutating: true,
+    request: z.object({ providerId: RecordId, householdRef: z.string(), documentIds: z.array(RecordId).min(1).max(100) }), response: z.object({ unshared: z.array(RecordId) }) },
   fetch_document: { capability: "org.personalfinanceprotocol.documents", rest: "GET /documents/{documentId}", mutating: false,
     request: z.object({ documentId: RecordId }), response: z.object({ document: Document, url: z.url() }) },
   list_document_access: { capability: "org.personalfinanceprotocol.documents", rest: "GET /documents/access", mutating: false,
@@ -222,7 +225,15 @@ export const OPERATIONS = {
   create_watch: { capability: "org.personalfinanceprotocol.watches", rest: "POST /watches", mutating: true,
     request: z.object({ watch: RateWatch }), response: z.object({ watchId: RecordId }) },
   update_watch: { capability: "org.personalfinanceprotocol.watches", rest: "PATCH /watches/{watchId}", mutating: true,
-    request: z.object({ watchId: RecordId, status: z.enum(["active", "paused", "cancelled"]) }), response: z.object({ watchId: RecordId, status: z.string() }) },
+    // 0.103.0: preferences too (channels, cadence, quiet hours, expiry), checked as create_watch checks a new watch
+    request: z.object({ watchId: RecordId, status: z.enum(["active", "paused", "cancelled"]).optional(),
+      channels: RateWatch.shape.channels.optional(), frequency: z.enum(["immediate", "daily", "weekly", "monthly"]).optional(),
+      quietHours: RateWatch.shape.quietHours, expiresAt: IsoDateTime.optional() })
+      .refine((r) => r.status || r.channels || r.frequency || r.quietHours || r.expiresAt, { message: "say what changes" }),
+    response: z.object({ watchId: RecordId, status: z.string() }) },
+  // 0.103.0: the caller's own watches
+  list_watches: { capability: "org.personalfinanceprotocol.watches", rest: "GET /watches", mutating: false,
+    request: z.object({}), response: z.object({ watches: z.array(RateWatch) }) },
   observe_prices: { capability: "org.personalfinanceprotocol.watches", rest: "POST /watches/observations", mutating: true,
     request: z.object({ observations: z.array(RateObservation).min(1) }), response: z.object({ accepted: z.number().int() }) },
   // closing (under review)
@@ -285,7 +296,11 @@ export function mcpTools() {
       schema.required = [...(schema.required ?? []), "idempotencyKey"];
     // the call's own id, echoed in the result, unless the operation already has a requestId (a quote request's id): that one stays
     if (!schema.properties?.requestId) schema.properties = { ...(schema.properties ?? {}), requestId: { type: "string", description: "Echoed in the result." } };
-    return { name, description: `${CAPABILITIES[op.capability as Capability]}${op.mutating ? " Changes state: send an idempotency key." : ""}`, inputSchema: schema };
+    // 0.103.0: MCP tool annotations, and the person's own acts marked so a client asks them first
+    const access = OPERATION_ACCESS[name as OperationName] as { humanOnly?: true };
+    return { name, description: `${CAPABILITIES[op.capability as Capability]}${op.mutating ? " Changes state: send an idempotency key." : ""}${access.humanOnly ? " The person's own act: ask them before calling, and send what they signed for it." : ""}`, inputSchema: schema,
+      annotations: { readOnlyHint: !op.mutating, destructiveHint: name === "revoke_consent", idempotentHint: true, openWorldHint: true },
+      ...(access.humanOnly ? { _meta: { "org.personalfinanceprotocol/humanOnly": true } } : {}) };
   });
 }
 

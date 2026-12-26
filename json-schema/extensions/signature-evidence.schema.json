@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.102/signature-evidence.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.103/signature-evidence.schema.json",
   "title": "Signature evidence",
   "description": "Experimental. What any e-signature service reports for a completed signature request: each document's pre-signing and sealed hashes and how it was prepared, how each signer was authenticated, when they consented and signed, any native signatures, the seal, and the audit trail's hash-chain head.",
   "x-stability": "experimental",

@@ -312,7 +312,8 @@ export class ReferenceProvider {
             issues.push(msg("operation.refused", { content: `propertyFacts[${i}]: ${p}` }));
         if (issues.length) return this.env(op, requestId, "rejected", { application: app }, issues);
         if (facts.length) app.propertyFacts = facts as Record<string, unknown>[];
-        app.consent = { fields: c!.fields, grantedAt: c!.issuedAt, ssn: c!.ssn, expiresAt: c!.expiresAt, mandateId: c!.id, transactions: c!.transactions };
+        app.consent = { fields: c!.fields, grantedAt: c!.issuedAt, ssn: c!.ssn, expiresAt: c!.expiresAt, mandateId: c!.id, transactions: c!.transactions,
+          ...(c!.dateOfBirth ? { dateOfBirth: true } : {}), ...(c!.governmentMonitoring ? { governmentMonitoring: true } : {}) };
         if (app.status === "draft") this.transition(app, "consented", "shopper");
         // each applicant verifies their own identity: the applicants named, or else the person who consented
         const unverified = this.o.identityVerificationRequired ? (app.applicants?.map((a) => a.personId) ?? [c!.personId]).filter((p) => !this.verifiedIdentity.has(`${app.householdRef} ${p}`)) : [];

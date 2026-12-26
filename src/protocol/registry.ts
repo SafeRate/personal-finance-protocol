@@ -26,7 +26,8 @@ import { SignedPage, type SignedPageT } from "./registryRecords";
 export { PUBLISHABLE, PublishedRecord, RegistryEntry, RecordKey, type PublishedRecordT, type RegistryEntryT } from "./registryRecords";
 export { ManagedHost, type ManagedHostT } from "./registryRecords";
 import { PUBLISHABLE, PublishedRecord, type PublishedRecordT, type RegistryEntryT, type RecordKey, type ManagedHostT } from "./registryRecords";
-import { zodIssues, unsafeTextIssues } from "../core/primitives";
+import { zodIssues, unsafeTextIssues, writtenFor, SINCE_0_103 } from "../core/primitives";
+import { relationshipPublishIssues, type RelationshipT } from "./relationships";
 
 const namespace = (id: string) => id.split(":")[0];
 const claims = (p: Omit<PublishedRecordT, "signature">) => publishedRecordClaims(p);
@@ -149,7 +150,9 @@ type Result = { ok: true; entry: RegistryEntryT } | { ok: false; issues: string[
 function boundUrls(kind: string, record: Record<string, unknown>): [string, string][] {
   const at = (k: string): [string, string][] => (typeof record[k] === "string" ? [[k, record[k] as string]] : []);
   if (kind === "service-reach") return at("startUrl");
-  if (kind === "person-profile") return at("pageUrl");
+  // 0.103.0: a person's apply link (records written for 0.103.0 on), and an institution's apply link and logo
+  if (kind === "person-profile") return [...at("pageUrl"), ...(writtenFor(record.schemaVersion as string | undefined, SINCE_0_103) ? at("applyUrl") : [])];
+  if (kind === "institution") return [...at("applyUrl"), ...at("logoUrl")];
   return [];
 }
 /** Whether a URL is https, on the default port with no credentials, on the domain or a subdomain of it (or of the host's). */
@@ -187,7 +190,16 @@ export function checkPublish(input: unknown, publisher: (id: string) => Publishe
   const id = recordIdOf(p.kind, p.record), inst = p.record.institutionId;
   if (!id) issues.push("the record has no id");
   else if (namespace(id) !== namespace(p.publisherId)) issues.push(`${p.publisherId} can't publish ${id}: the record's namespace isn't its own`);
-  if (typeof inst === "string" && inst !== p.publisherId) issues.push(`the record belongs to ${inst}, not ${p.publisherId}`);
+  // a rating or a promptness attestation names the institution it's about, not its owner (0.103.0)
+  if (typeof inst === "string" && inst !== p.publisherId && p.kind !== "rating" && p.kind !== "promptness-attestation") issues.push(`the record belongs to ${inst}, not ${p.publisherId}`);
+  if (p.kind === "relationship" && schema.success) issues.push(...relationshipPublishIssues(p.publisherId, p.record as RelationshipT));
+  if (p.kind === "rating") {
+    // the rater's opinion, by the rater's own published methodology
+    if (namespace(String(p.record.methodologyId ?? "")) !== namespace(p.publisherId)) issues.push(`a published rating follows ${p.publisherId}'s own methodology: ${String(p.record.methodologyId)} isn't in its namespace`);
+    if (p.record.publishable !== true) issues.push("a rating published to a registry says publishable: true, with its sample size");
+    if (p.record.institutionId === p.publisherId || namespace(String(p.record.personId ?? "")) === namespace(p.publisherId)) issues.push("a publisher doesn't rate itself or its own people");
+  }
+  if (p.kind === "promptness-attestation" && p.record.attestedBy !== p.publisherId) issues.push(`a promptness attestation is the measurer's own: attestedBy is ${p.publisherId}`);
   if (p.kind === "license") {
     // A license is the holder's: an institution's own, or a person's in the institution's namespace.
     const h = p.record.holder as { institutionId?: unknown; personId?: unknown } | undefined;
@@ -301,6 +313,16 @@ export function erasureIssue(e: Erasure | undefined, p: PublishedRecordT): strin
 /** A record id's namespace: the part before the colon. */
 export const namespaceOf = (id: string) => id.split(":")[0];
 
+/**
+ * 0.103.0: a promptness attestation is only about a provider that joined: one with a provider profile in this registry,
+ * which is where its commitments are published. A bank that was only ever emailed never agreed to be measured.
+ */
+export function participationIssue(p: { kind: string; record: Record<string, unknown> }, hasProfile: (institutionId: string) => boolean): string | undefined {
+  if (p.kind !== "promptness-attestation") return undefined;
+  const inst = String(p.record.institutionId ?? "");
+  return hasProfile(inst) ? undefined : `${inst} publishes no provider profile here: promptness is attested only for providers that joined the protocol`;
+}
+
 /** A reference registry, in memory, enforcing the rules above. */
 export class ReferenceRegistry {
   private publishers = new Map<string, PublisherRegistration>();
@@ -319,6 +341,8 @@ export class ReferenceRegistry {
     const checked = checkPublish(input, (id) => this.publishers.get(id), this.o.now(), this.o.hosts);
     if (!checked.ok) return checked;
     const p = checked.published, id = recordIdOf(p.kind, p.record);
+    const joined = participationIssue(p, (inst) => this.entries.has(`${inst}/profile`));
+    if (joined) return { ok: false, issues: [joined] };
     const erased = erasureIssue(this.erasures.get(id), p);
     if (erased) return { ok: false, issues: [erased] };
     const history = this.entries.get(id) ?? [];

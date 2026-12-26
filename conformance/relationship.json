@@ -111,6 +111,49 @@
         "source": "agreement_on_file",
         "verifiedAt": "2026-11-01T00:00:00Z"
       }
+    },
+    {
+      "name": "brokerSaysItIsApproved",
+      "record": {
+        "id": "example:rel-self",
+        "principalId": "example:inst_wholesale",
+        "agentId": "example:inst_chicago_broker",
+        "kind": "wholesale_approval",
+        "scope": {
+          "verticals": [
+            "mortgage"
+          ],
+          "states": [
+            "IL"
+          ]
+        },
+        "status": "active",
+        "effectiveFrom": "2026-01-01",
+        "source": "agent_self_reported",
+        "verifiedAt": "2026-11-01T00:00:00Z"
+      }
+    },
+    {
+      "name": "approvalAskedFor",
+      "record": {
+        "id": "example:rel-inv",
+        "principalId": "example:inst_wholesale",
+        "agentId": "example:inst_chicago_broker",
+        "kind": "wholesale_approval",
+        "scope": {
+          "verticals": [
+            "mortgage"
+          ],
+          "states": [
+            "IL"
+          ]
+        },
+        "status": "invited",
+        "effectiveFrom": "2026-01-01",
+        "source": "principal_attested",
+        "verifiedAt": "2026-11-01T00:00:00Z",
+        "schemaVersion": "0.103.0"
+      }
     }
   ],
   "invalid": [

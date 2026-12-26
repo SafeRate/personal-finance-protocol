@@ -316,5 +316,60 @@ report(!ownNsOtherHolder.ok && ownNsOtherHolder.issues.some((i) => i.includes("b
   report(HttpsUrl.safeParse("https://xn--bcher-kva.example/").success && HttpsUrl.safeParse("https://lender.xn--p1ai/apply").success, "https URL: on an internationalized host too");
 }
 
+// ---- 0.103.0: relationships both sides publish (labeled, the principal wins), ratings as the rater's opinion,
+// promptness only about providers that joined, and an institution's directory links on its own domain
+{
+  const { relationshipsInForce, findRelationship } = await import("../src/protocol/relationships");
+  const BROKER = "brokers:inst_broker", RATER = "rater:inst_rater", ROUTER = "router:inst_router";
+  const keyOf = () => generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const k = { broker: keyOf(), rater: keyOf(), router: keyOf() };
+  const reg = new ReferenceRegistry({ now: () => NOW, hosts: ["relationship", "rating", "rating-methodology", "promptness-attestation", "provider-profile", "institution"] });
+  reg.registerPublisher({ publisherId: LENDER, domain: "wholesale.example", keys: keysFromManifest(recordKeys), domainVerified: true });
+  for (const [id, domain, kp] of [[BROKER, "broker.example", k.broker], [RATER, "rater.example", k.rater], [ROUTER, "router.example", k.router]] as const)
+    reg.registerPublisher({ publisherId: id, domain, keys: { "k1": kp.publicKey }, domainVerified: true });
+  const pub = (kind: string, record: Record<string, unknown>, publisherId: string, key = lenderKey, kid = "records-2026") =>
+    reg.publish(signRecord({ kind: kind as never, record, publisherId, publishedAt: NOW }, key, kid));
+  const by = (publisherId: string): [typeof lenderKey, string] => publisherId === LENDER ? [lenderKey, "records-2026"] : [{ [BROKER]: k.broker, [RATER]: k.rater, [ROUTER]: k.router }[publisherId]!.privateKey, "k1"];
+  const rel = (id: string, over: object = {}) => ({ id, schemaVersion: "0.103.0", principalId: LENDER, agentId: BROKER, kind: "wholesale_approval", status: "active", effectiveFrom: "2026-11-01", source: "agent_self_reported", verifiedAt: NOW, ...over });
+  const issues = (r: { ok: boolean; issues?: string[] }) => (r.ok ? "" : r.issues!.join("; "));
+
+  const self = pub("relationship", rel("brokers:rel-1"), BROKER, ...by(BROKER));
+  report(self.ok, "relationship: a broker publishes its own approval, as agent_self_reported", issues(self));
+  report(!pub("relationship", rel("brokers:rel-2", { source: "principal_attested" }), BROKER, ...by(BROKER)).ok, "relationship: a broker can't claim the lender attested it");
+  report(!pub("relationship", rel("brokers:rel-3", { status: "invited" }), BROKER, ...by(BROKER)).ok, "relationship: an invitation isn't published");
+  report(!pub("relationship", rel("rater:rel-4", { source: "principal_attested" }), RATER, ...by(RATER)).ok && pub("relationship", rel("rater:rel-5", { source: "nmls_sponsorship" }), RATER, ...by(RATER)).ok,
+    "relationship: a third party publishes one only from a public filing");
+  const lenderSays = pub("relationship", rel(`${LENDER.split(":")[0]}:rel-6`, { source: "principal_attested", status: "terminated" }), LENDER);
+  report(lenderSays.ok, "relationship: the lender publishes its own record", issues(lenderSays));
+  const all = ["brokers:rel-1", "rater:rel-5", `${LENDER.split(":")[0]}:rel-6`].map((id) => reg.history(id).at(-1)!.published as unknown as { publisherId: string; publishedAt: string; record: never });
+  const inForce = relationshipsInForce(all);
+  report(inForce.length === 1 && inForce[0].standing === "principal" && (inForce[0].record as { status: string }).status === "terminated", "relationship: the lender's terminated record overrides the broker's claim");
+  report(relationshipsInForce(all.slice(0, 1))[0].standing === "self_reported", "relationship: alone, the broker's claim shows as self-reported");
+  report(!findRelationship([rel("x") as never], LENDER, BROKER, ["wholesale_approval"], { onDate: "2026-12-01" }), "relationship: a self-reported approval never lets a broker act for the lender");
+
+  // ratings: the rater's own methodology, never itself
+  const rating = (id: string, over: object = {}) => ({ id, schemaVersion: "0.103.0", institutionId: "example:inst_first_bank", methodologyId: "rater:mortgage", methodologyVersion: "2026.12", vertical: "mortgage",
+    market: "national", dimension: "overall", score: 4.2, tier: "good", asOf: "2026-12-01", sampleSize: 40, inputsRef: "deliveries:2026-11", publishable: true, computedAt: NOW, ...over });
+  report(pub("rating", rating("rater:r1"), RATER, ...by(RATER)).ok, "rating: a rater publishes its opinion by its own methodology, with a score and a tier");
+  report(!pub("rating", rating("rater:r2", { methodologyId: "example:mortgage_methodology" }), RATER, ...by(RATER)).ok, "rating: not by someone else's methodology");
+  report(!pub("rating", rating("rater:r3", { publishable: false, sampleSize: undefined }), RATER, ...by(RATER)).ok, "rating: one published says it's publishable, with its sample size");
+  report(!pub("rating", rating("rater:r4", { institutionId: RATER }), RATER, ...by(RATER)).ok, "rating: a rater doesn't rate itself");
+  report(pub("rating", rating("rater:r5", { institutionId: undefined, personId: "example:jordan-lee" }), RATER, ...by(RATER)).ok, "rating: or rates one person");
+
+  // promptness: only about a provider that joined
+  const pa = load("promptness-attestation.json").valid[0].record;
+  const att = { ...pa, id: "router:pa-1", attestedBy: ROUTER, institutionId: LENDER };
+  report(issues(pub("promptness-attestation", att, ROUTER, ...by(ROUTER))).includes("no provider profile"), "promptness: refused for a provider that publishes no profile here");
+  const profile = { ...load("provider-profile.json").valid[0].record, institutionId: LENDER };
+  report(pub("provider-profile", profile, LENDER).ok, "promptness: (the lender joins, publishing its profile)", "");
+  report(pub("promptness-attestation", att, ROUTER, ...by(ROUTER)).ok, "promptness: then a router attests to how it answered");
+  report(!pub("promptness-attestation", { ...att, id: "router:pa-2", attestedBy: RATER }, ROUTER, ...by(ROUTER)).ok, "promptness: in the measurer's own name");
+
+  // an institution's apply link and logo are on its own domain
+  const inst = { ...load("institution.json").valid.find((v: { name: string }) => v.name === "brokerWithDirectoryFieldsAndNoCharter").record, id: "brokers:inst_broker", domain: "broker.example", applyUrl: "https://broker.example/apply", logoUrl: "https://broker.example/logo.svg" };
+  report(pub("institution", inst, BROKER, ...by(BROKER)).ok, "institution: a broker's directory fields, with no charter", issues(pub("institution", inst, BROKER, ...by(BROKER))));
+  report(issues(pub("institution", { ...inst, applyUrl: "https://elsewhere.example/apply" }, BROKER, ...by(BROKER))).includes("applyUrl"), "institution: an apply link off its proven domain is refused");
+}
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

@@ -63,6 +63,10 @@ export const WEBMCP_TOOL_DEFINITIONS = [
                 "cbsa": {
                   "type": "string",
                   "pattern": "^\\d{5}$"
+                },
+                "city": {
+                  "type": "string",
+                  "pattern": "^\\p{L}[\\p{L} .'\\u2019-]{0,59}$"
                 }
               },
               "required": [
@@ -210,6 +214,10 @@ export const WEBMCP_TOOL_DEFINITIONS = [
                 "cbsa": {
                   "type": "string",
                   "pattern": "^\\d{5}$"
+                },
+                "city": {
+                  "type": "string",
+                  "pattern": "^\\p{L}[\\p{L} .'\\u2019-]{0,59}$"
                 }
               },
               "required": [
@@ -347,6 +355,10 @@ export const WEBMCP_TOOL_DEFINITIONS = [
                 "cbsa": {
                   "type": "string",
                   "pattern": "^\\d{5}$"
+                },
+                "city": {
+                  "type": "string",
+                  "pattern": "^\\p{L}[\\p{L} .'\\u2019-]{0,59}$"
                 }
               },
               "required": [

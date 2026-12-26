@@ -13,7 +13,8 @@
           { "id": "completion", "label": "Completion", "definition": "Share of applications that close.", "scale": { "min": 1, "max": 5 }, "inputs": ["application_events"] }
         ]
       }
-    }
+    },
+    {"name":"dimensionWithScaleAndTiers","record":{"id":"example:mortgage_methodology_2","publisher":"example","version":"2026.11","vertical":"mortgage","dimensions":[{"id":"cost","label":"Cost","definition":"Rates and fees compared with similar offers.","scale":{"min":1,"max":5},"inputs":["quotes"],"tiers":[{"key":"excellent","label":"Excellent","definition":"4.5 and up"},{"key":"good","label":"Good","definition":"Below 4.5"}]},{"id":"speed","label":"Speed","definition":"Time from application to a decision.","scale":{"min":1,"max":5},"inputs":["application_events"]},{"id":"completion","label":"Completion","definition":"Share of applications that close.","scale":{"min":1,"max":5},"inputs":["application_events"]}],"schemaVersion":"0.103.0"}}
   ],
   "invalid": [
     {

@@ -206,6 +206,15 @@ const pa = router.promptness(A), pb = router.promptness(B), pc = router.promptne
 report(pa.ackOnTimeRate === 1 && pa.answerOnTimeRate === 1, "promptness: Example Bank met both commitments", JSON.stringify(pa));
 report(pb.ackOnTimeRate === 0 && pb.answerOnTimeRate === 1, "promptness: the broker acknowledged late but answered within 4 hours", JSON.stringify(pb));
 report(pc.ackOnTimeRate === 0 && pc.answerOnTimeRate === 1, "promptness: Email Broker's confirmation came after its 60-minute window", JSON.stringify(pc));
+// 0.103.0: an honest record to publish: counts with their denominators, medians and 90th percentiles, in a period
+{
+  const day = clock.slice(0, 10);
+  const att = router.promptnessAttestation(B, { id: "example:pa-broker", attestedBy: "example:router", period: { from: day, to: day }, schemaVersion: "0.103.0" });
+  report(att.delivered === pb.delivered && att.acknowledged === pb.acknowledged && att.acknowledgedOnTime === 0 && att.answeredOnTime === att.answered && att.acknowledgeMinutes?.median === att.acknowledgeMinutes?.mean,
+    "promptness: the broker's attestation has its counts, and on one request the median is the mean", JSON.stringify(att));
+  const before = router.promptnessAttestation(B, { id: "example:pa-none", attestedBy: "example:router", period: { from: "2026-01-01", to: "2026-01-31" } });
+  report(before.delivered === 0 && !before.acknowledgeMinutes, "promptness: a period with no requests says so: none delivered, no times");
+}
 
 // ---- 6. routing modes and capacity
 at(130); brokerUp = true;

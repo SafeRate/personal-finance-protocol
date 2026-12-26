@@ -113,5 +113,15 @@ report(router.fetchDocument(B, urla.id) === undefined && router.fetchDocument(B,
   "withdrawal: the joint 1003 (both versions) can't be fetched any more, and the broker is told when to delete it");
 report(router.fetchDocument(B, stub.id) !== undefined, "withdrawal: Pat's own pay stub, under Pat's consent alone, is still shared");
 
+// 0.103.0: the shopper takes a document out of a share without revoking the consent; the rest stays shared
+{
+  const before = sent.length;
+  report(router.narrowDocumentShare(B, ["example:doc-nobody"], OTHER_HH).some((x) => x.includes("not shared")), "narrow: only a document this household shared with the provider");
+  report(router.narrowDocumentShare(B, [stub.id], OTHER_HH).some((x) => x.includes("not shared")), "narrow: another household can't take back Pat's pay stub");
+  report(router.narrowDocumentShare(B, [stub.id], HH).length === 0 && router.fetchDocument(B, stub.id) === undefined, "narrow: Pat takes the pay stub out of the broker's share, and the broker can't fetch it");
+  report(sent.slice(before).some((x) => JSON.parse(x.body).type === "documents.unshared" && JSON.parse(x.body).data.documentIds.includes(stub.id)), "narrow: the broker is told which document it can no longer fetch");
+  report(router.narrowDocumentShare(B, [stub.id], HH).some((x) => x.includes("not shared")), "narrow: twice is refused: it isn't shared any more");
+}
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

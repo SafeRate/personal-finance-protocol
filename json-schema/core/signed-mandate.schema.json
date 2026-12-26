@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.102/signed-mandate.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.103/signed-mandate.schema.json",
   "title": "Signed mandate",
   "description": "A mandate as transmitted: a compact JWS (ES256 or ML-DSA), a host's attestation, or a passkey (WebAuthn) assertion.",
   "x-stability": "stable",

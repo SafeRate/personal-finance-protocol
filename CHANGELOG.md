@@ -1,5 +1,58 @@
 # Changelog
 
+## 0.103.0 — Directories, ratings and promptness, relationships from either side, and the person's own acts
+
+Published 2026-12-25. Minor: new record kinds, fields and enum values. Rules that are new apply to records written for 0.103.0, apart from registry checks on new kinds and fields. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.103.0`.
+
+These are the owner's calls on the integrator audit's open items, with the auditor's guardrails.
+
+- **Relationships publish from either side, labeled by who says so.** `relationship` is a published kind.
+  - The principal publishes its own. A broker or agent publishes its own only as the new source `agent_self_reported`, which readers show as unverified. Anyone else publishes one only from a public filing.
+  - New statuses `invited` and `rejected` are never published.
+  - `relationshipsInForce` picks, per principal, agent and kind, the principal's latest record, then a filing's, then the agent's. So a principal's terminated record overrides a broker's claim.
+  - `findRelationship` never lets an agent's own word authorize acting for a principal.
+- **Ratings are published as the rater's opinion.** `rating` and `rating-methodology` are published kinds. A registry takes a rating only:
+  - under the rater's own namespace and methodology;
+  - marked publishable, with its sample size;
+  - never of the rater itself or its own people.
+
+  A rating may rate one person (`personId`) and carry a score and a tier, on a dimension that has both.
+- **Promptness attestations** (new kind `promptness-attestation`) are an honest accounting with no minimum sample and no grade:
+  - delivered, acknowledged and answered counts, and how many were on time;
+  - mean, median and 90th-percentile minutes;
+  - the period, and the commitments measured against.
+
+  A registry publishes one only about a provider with a provider profile there, and only in the measurer's own name. The reference router's `promptnessAttestation` builds one, and `promptness` adds medians and percentiles. A provider's business hours can list `holidays`, which don't count against it. New decline reason: `channel_refusal`.
+- **Watches:**
+  - weekly and monthly digests;
+  - a `digest` watch with no threshold, which keeps going;
+  - refinance metrics `monthly_savings_cents` and `upfront_cost_cents`;
+  - `rateSheetAsOf` on observations;
+  - `list_watches`;
+  - `update_watch` changes channels, cadence, quiet hours and expiry, each checked as at creation.
+- **Sharing:**
+  - a data-sharing consent shares the date of birth and the government monitoring answers only when it says so (`dateOfBirth`, `governmentMonitoring`), and only with the person present;
+  - `narrow_document_share` takes documents out of a share without revoking the consent (adding one still needs a new, human-present consent), and the provider gets `documents.unshared`;
+  - an application can be exported as a `package`.
+- **Insurance applications:** Application `kind` gains `insurance`.
+- **Directories:**
+  - Institutions gain `displayName`, `formerNames`, `headquarters` (state, city, country), `status` with `statusDate` and `successorId`, `logoUrl` and `applyUrl` (a registry takes both only on the publisher's proven domain), `publicContact` and `businessChannels`.
+  - From 0.103.0 only a bank, credit union or insurer must name a charter.
+  - A person's `applyUrl` is held to the publisher's domain too, for profiles written for 0.103.0.
+  - Person roles add real estate and insurance agents and brokers.
+  - The registry's directory reads an institution's headquarters state.
+- **Contact releases:** a person's name may be left out when one of their contacts is verified.
+- **A hub that only routes to its network** needn't list delivery channels of its own.
+- **The person's own acts are marked `humanOnly`** in `OPERATION_ACCESS`. MCP tools carry the mark and standard annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). Revoking consent is never marked.
+- **City:** `geo.city` on a scenario: letters, spaces and `. ' -`, no digits. Rules and limits never read it, and PROTOCOL section 18 says to leave it out in a small town.
+
+Declined, as the owner decided:
+- a structured URLA, and the 300 fields that would mirror it (MISMO is named as an export format only);
+- storefront content: testimonials, photos, video, social links and third-party reviews;
+- OAuth, RFC 8414 and 9728, and Poppy discovery schemas;
+- Treasury watches (deferred);
+- a state license field on a person profile, since a state license is already a license record of its own.
+
 ## 0.102.0 — Types for every schema, a schemas entry for the edge
 
 Published 2026-12-25. Minor, for TypeScript and Workers: no record's rules change, and the JSON Schema is the same apart from the version in each `$id`. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.102.0`.
@@ -965,7 +1018,7 @@ Published 2026-12-03. Patch; no schema changes and no new rules: every record wr
   - It needs a Chromium and ffmpeg on the machine. Neither is a dependency of the package.
 - **Design standard.** `site/DESIGN.md` sets out the site's identity, its writing rules and its components. The site build now checks part of it: colors only as tokens, contrast of 4.5 to 1 in both themes, and no dashes or inflated words in hand-written copy.
 - **Site build.** The header gains Demos. `scripts/build-site.ts --serve` listens on this machine only unless `HOST` is set, and sends the site's content security policy.
-- **Spelling check:** `aria-labelledby` is allowed, as a name the HTML standard fixes.
+- **Spelling check:** `aria-labeledby` is allowed, as a name the HTML standard fixes.
 - **Plan:** `docs/simulator-and-demos.md` records what was considered, what is built and what is not.
 - **Brand.** The project has a mark: two leaves on one stem, with a hole where they meet. `site/BRAND.md` has its story, its drawing, the colors and the type, and `site/brand/` has the files.
   - **The site** takes it on: the mark and the lowercase wordmark in the header, a favicon, an app icon and a link preview image.
