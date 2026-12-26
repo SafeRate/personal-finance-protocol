@@ -192,3 +192,11 @@ byte for byte. Sign with the test keys and run your output through `bun run chec
    Hand-written signers hash a slightly different record from the one the verifier hashes; a default field is the
    usual cause.
 3. **One signature, not two.** ES256 gets wired up first, and the record fails at verification, not at signing.
+4. **`recordKeys` derived from the signing secrets at startup or request time.** Building the manifest's public keys
+   from the secrets the Worker loaded can look tidier than reading a file, and it is wrong. `recordKeys` is a key
+   history: retired keys stay listed with their `validUntil`, and a leaked key stays with `compromised: true`. A list
+   derived from today's secrets loses those on the first rotation. Registries hold the change because no keyChange
+   signed it, old signatures stop verifying, and `createEdgeSigner`'s stale-key check compares the keys with
+   themselves. Load `recordKeys` from the committed public file (rule 2) and add to it when keys change
+   ([rotation.md](rotation.md)). `initialRecordKeysFromSecrets` on `personal-finance-protocol/keygen/setup` writes
+   that file once, from keys already held. It is for setup scripts and tests, and a Worker can't import it.

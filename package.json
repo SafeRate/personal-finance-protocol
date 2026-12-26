@@ -1,6 +1,6 @@
 {
   "name": "personal-finance-protocol",
-  "version": "0.103.1",
+  "version": "0.104.0",
   "description": "The Personal Finance Protocol: an open schema and protocol for shopping loans, savings, insurance, and investments, by people and the AI agents they choose.",
   "license": "Apache-2.0",
   "main": "dist/index.js",
@@ -42,6 +42,9 @@
       ],
       "keygen": [
         "./dist/keygen.d.ts"
+      ],
+      "keygen/setup": [
+        "./dist/keygenSetup.d.ts"
       ],
       "property-facts": [
         "./dist/propertyFactsEntry.d.ts"
@@ -214,6 +217,15 @@
       "types": "./dist/keygen.d.ts",
       "import": "./dist/esm/keygen.js",
       "default": "./dist/keygen.js"
+    },
+    "./keygen/setup": {
+      "source": "./src/keygenSetup.ts",
+      "types": "./dist/keygenSetup.d.ts",
+      "bun": "./src/keygenSetup.ts",
+      "node": {
+        "import": "./dist/esm/keygenSetup.js",
+        "require": "./dist/keygenSetup.js"
+      }
     },
     "./property-facts": {
       "source": "./src/propertyFactsEntry.ts",

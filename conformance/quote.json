@@ -2087,6 +2087,61 @@
         },
         "schemaVersion": "0.101.0"
       }
+    },
+    {
+      "name": "signedQuote",
+      "record": {
+        "id": "example-lender:q-vector-1",
+        "schemaVersion": "0.104.0",
+        "currency": "USD",
+        "lang": "en-US",
+        "kind": "indicative",
+        "productId": "example-lender:conforming-30",
+        "productVersion": 1,
+        "provider": {
+          "institutionId": "example-lender:institution",
+          "kindAtQuote": "independent_mortgage_bank",
+          "role": "lender",
+          "channel": "direct",
+          "affiliated": false,
+          "nmlsId": "0000002"
+        },
+        "scenarioId": "example-shopper:sc-1",
+        "createdAt": "2026-12-18T20:00:00Z",
+        "expiresAt": "2027-01-17T20:00:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.5,
+          "unit": "pct",
+          "basis": "note_rate"
+        },
+        "fees": [],
+        "disclosures": [
+          {
+            "code": "indicative_not_binding",
+            "text": "This is an indicative quote, not a commitment to lend.",
+            "lang": "en-US",
+            "mustPresent": false
+          }
+        ],
+        "discounts": [],
+        "detail": {
+          "family": "financing",
+          "noteRate": 6.5,
+          "discountPoints": 0,
+          "lenderCredit": 0
+        },
+        "signature": {
+          "format": "jws",
+          "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6InBmLXF1b3RlK2p3dCIsImtpZCI6InRlc3QtZXMyNTYifQ.eyJ0eXAiOiJwZi1xdW90ZSIsInF1b3RlSWQiOiJleGFtcGxlLWxlbmRlcjpxLXZlY3Rvci0xIiwiaW5zdGl0dXRpb25JZCI6ImV4YW1wbGUtbGVuZGVyOmluc3RpdHV0aW9uIiwiZXhwaXJlc0F0IjoiMjAyNy0wMS0xN1QyMDowMDowMFoiLCJxdW90ZUhhc2giOiJzaGEyNTY6ZWYzMDRkZjM5NWZmNzkyNzhkNzlmNjZlMDY2NGNhM2JkZmJmMmEwZmMwZjA3YjQyYjdhOGI2ZjNkNTQxOTQ1MiJ9.qVYbH__zWp6sNlLU1z-PfET6NmHeq4F5wCRXqoSfYWO14DJNAJkCOc8rWoSiyGoYlXRjb0JKjy4o4IkFtjJQHA"
+        },
+        "cosignatures": [
+          {
+            "format": "jws",
+            "token": "eyJhbGciOiJNTC1EU0EtNjUiLCJ0eXAiOiJwZi1xdW90ZStqd3QiLCJraWQiOiJ0ZXN0LW1sZHNhNjUifQ.eyJ0eXAiOiJwZi1xdW90ZSIsInF1b3RlSWQiOiJleGFtcGxlLWxlbmRlcjpxLXZlY3Rvci0xIiwiaW5zdGl0dXRpb25JZCI6ImV4YW1wbGUtbGVuZGVyOmluc3RpdHV0aW9uIiwiZXhwaXJlc0F0IjoiMjAyNy0wMS0xN1QyMDowMDowMFoiLCJxdW90ZUhhc2giOiJzaGEyNTY6ZWYzMDRkZjM5NWZmNzkyNzhkNzlmNjZlMDY2NGNhM2JkZmJmMmEwZmMwZjA3YjQyYjdhOGI2ZjNkNTQxOTQ1MiJ9.Sct8H3G5hBlPsN7noHImrQMKnuSQYGgshDHN0cnMdERto1FHlA-aV1vS6BLrLEbQnu2MXTjcAw9IGVdXgC-qOSWztVHodMRw2CRfc7ElFhkduIvVkQnWxEL-aUV6TXVLhYLuR25bHWp4rAI6YgfvIH-UEDNCsLphlDtPNUxHbFrFdKq6X8Jcx1T0web_-EpdFsdU_BoBdHdomLC74NgM3CMZUZ7pyKQrciyFZHJexg9tfxmodD9qaF9bflUt1fJshrBsWCN-vshyW9ObbBg6RPfQbgeEgoBzvnNlJuld2z9gdMtrQoagGvcyVzWVQyvJqTURUelzS55cyRf-WzSCl3RCU_5BgwdoCiS_diWHO9Spt9tSEjsmasJuel32YPtfi1Et0KKfBhoW7PKbDY4sjd58rZEjdz8V20PyL_G0IoUt9f21zLCsHVEfdl-I4zX54hmpGbk0MrUqKbhRVVsC0yzzE9FbfLoV0aV1Xgxebm9oZeqrx1QVDQSMMUjUGr9_vFAbgjjGby0460iV-WzPMXBDL2gxXzCYKjLuw-1slTOuxgD1aNWKNJz8MyDpyZWr8hRosCdLcv4tLirexWCBqpV5pstiQ38SFhRq20sahsXXWvltOr9i-9msfViPCZ6Zm-Vx5qfsGwhcyFeBA6rWkwfQq6p3EoUkvGOEbkz3YwFj4056P-tRMN8lHB3ZE-SqEEjfeafeGH2bAzMbgTKvGmZfjr0ceDZuix3CEdfagdU45jMjRNfKVp0-XpgA83lC4EIkMxAmV58ct8H39DwUJIwgKX8OQ-52yfMMXafQAgIJd9ZLqVZfY_FuYrP1k7BYNlq2gqqTilyzgGJ6yw-NeeCseZXjfdF3rOLOwsv_J9MWZ4K_TE6eG544onyWWn4GhvGbrdz2sK8J_BD5a88tieGiCxNt1wl-mU00Gg3sQqlv9Co3qd0N3pKkM_QTnCT6YAFhiDCTSCcdkK85ju2wBX7kl1oYb3moHnEcEi0a31KHcjCBTNWcZRPRv83zB3fiyY83TY0DZU6dYM2K-ECSdyiF8Zpx17pK30jyQzz-mz78lW0ad_o21uGCpa9PXzoNV0Ptk226MJA3cTFuYwpG_11J2JlmCeLCZ3qLyqTAx2AR_8PBm1mFdEmrwspsNtk-8tU1hTBDXm3TGKpCcLca1lsH6GvKV8rux_o2QwPPW_QwT3GCjiSGsAiJRGGQxuGt4fwoa-w12TLkWq3QkBslaV4TU0Ih8Jz43Pbd8_1mlMzmpIAZxNKGrlRLnyb3HXsIcRlSpBbiq2-FVmwNp-y6uIpqoizQ8Y1arb__aqdCleUmqomMHceTeRniBcs_QLWgMcAmhhVF9aZuTuAVLJMUrWNu5ZTlW2TYsddx071g_8IVOS6asuddIed4hxeKy71diA7FgaENMTro1VYRAmVVW88vInVvklP-LTVfzn2nJxondY1_318f8iaM9GdlvtUlK1kjyIX7BJPi9bYU8jUnT35XTatLk36s7es8H8eC9uujzjLDp5NJQ_ntxjsMW0rjeoDp_tCFIa-kegn4XusRAY5GuigPh_jQbjojI96uDW3wFuNJlliB04UcJqhgqSuh63NmJHIcGdoyB3GoDdPNJCrCcTzJmzbZijMK9CvW2Fm92S64YWLS5LRPYczez04Hp0in_N9ZWGAcCWW0ZrO0G1ZNEUDU4AoRg4pggUTTuFE0TtWwMWZFEj9QyzBS6sqfUxl3zPBsn4ZyPJcr-6nhiRb3-KULOzNeWFPo5U7mznj-axisiKonh-qzmE3ovgtBI8TCYOTZs4kAFxF9Qtp9syJmivPQa-0Kw5xORV3I-_h7x_uyA8uft-b2x8c7onNReAtNJXCFiXfGgT9dFJhp0RWRtER2G0CC8gzjgxzeiPRM4HYfUVhJmaAgUUXsXJjAZaJ6XhNV6qrhafxH7YmiPuCnIVBEtgNKNlOD4g2DWn3K1e7pl44aYxi5c55QuLgcFVcCw1E5LyzY5TPVgX69lZosOE5lthwSryZV061xF5wzNqJH6cRHwZ1kGMCAmo5XFcbTo3VoBfaRg41AresvtfjKTbR6kaABEIQr5mUqWP62oPxtnRuEngxeHrJXVUm4atU5pOwJOvZjqONs4fAyjjZnuykBwF1ESAQhcgwN225VRJ2v_PDke7b0d5S9qKaWVWQt0VTk58lRmn3jeIA39VtwEdXI-EMD_XCliaOFsNH0Pfh-cFK_-Dy8HsDHzHpVXNTy2GCEySe6PHJgjDI6TKNJ6mBk46-Mbv_6qtiQK0MYpDECER2Yxu-UQNPkn0dcxUZK48C4lhSTVm8dqLU8iNfl8db4Rc1vthWzrjb1-OUabjxJ428qTSTqEkm9RmfqQiEJcgvEH8Q04H7VL8cO1UACexJdnT7R0tTOwkLtMkpUhhpxHe8T4YXqvoC37DoFntv51xW2GbM32iLv3MtsFMBFI9W3FdHigGgU0C7JqJYaHXI8TeLed2lX9lY3d1VMjIib-BEz8Xncp3f-27-9AR2TCO6kaW_lsj4CSS21mI1LN5WSRyKvfC7EGcwTa5MWvaQNKzvdKhBOBJxGUYkx4vLYKcXLjPyND20EHHo7mbpD8LUX6Q4YXs_kj0TeXjiMgwZN3WK8EzJWLd7aeuhikjehSIRXWz-RY_H_3LA4H6dF_9iRGc9aXttR7lmfryf1kVsO1hvriwqcfJF3i2y39YXBsDuTogZPCstX4JPP9JT2MZb-_K6gK3E2y9F1cb4-H5RTb3xMPbiyG3He8Y0uTMzgB4XaPlgpf7sacRCGAPhOwQVjNbXxHihOz8JHd-PsfTSVr21KSPWgPKr9et1raGKPk6rGLLfHlJlnYj1Ix-zUSFyRMbpBOLqJSck8x0PT8lbNuyYqLa09LEXmdrwW6PKijgJXQhfETNTH6LE-M2XNe4g64PEWUAy0VfvYmwJxs6amYwxOsLEwz-ASllLQ04oC-gY-1CYDxIGsD98hMBQPNZp1H5AfF8dgIMHHHeefH4aSu5eVY9Q1zTcPaB4wlOWsEdh9htv3iZmBDfVmSoTdfffj4pduzUXthSMsqxlpOOEKHVucK5-5yxz-JRrbmj6xHT4S1SDDr3xcYKA1kqz4Rynh0IKpoDNkAu3Rq-YY3QodGNn48d-zWTsyUlhenUwPQ8v8nCI5YW9j3_a_tGU51xPKquCFNvAjRg6kw0y0gG-jsi-760T6aeqW2eOa1H1lZQg3Z0UNbEvM7y2Wkdv-Lh8fvk0MVBgJnR_uIEq9NTcIydnM-L-F1J7QdX--mVliBpmxsf1ksnhBEhi5oY8lE3136g7XIqpIWVqOQO6wCPJ-LoxJyzQYnRwYZxkgoNxexPrxF6S7xEwrAWrBZR67_u-NLmgkPHzD3xcmJpM1OMu3t__PFdqJRGrt-748bZnEWQjiZC5pOvFrAiifWUPxcpEW0_aXhAeAdrAUa_pGETcx7rAEiHriVcejYf30kRVT0AJhF432hL40Fys0_LTPMU6ztSzSb_-3xNtqFHcTqGVgbYhHqwS05wJRGmiOkIoHJjBBBoZRxYBcV8FuH3u_ozuYW2StKby2vbwKKkF4Xng5zZmPl1POvRK6QqjcF7bu8JVI2cTN4sDcFRolz5Bj2ef2Jkm0eBnS9d56EGZ84ABqUDDk0sOMLnmGxZoyp2f1G4vhGmjjk574fkr79ORYJX_rjMfjwIZwVw-4FoWA_wneyfiwJaJp1iFUnEBoSgVbmOgD9BPcLwPlMUi7tDDFkJ8ibQRqGPLlWeztqyIgu1GjhpB4WBWNH5oExxIqfEKPFqWcz6rXmxgL8M3Z_nlpoq7JdTSCiQgGwNiK9r6CeCnAWrJ4GhN9KKsMffu2mdpb5eR5QdgzD9L0LopGbIpzO5WIcKf23_iUrIqbW3tDeumEev-cH85EeqiOOWK4dnnKFoyz13wTTSfFdRsszOqYjqKDWnSOiNkfL6vtcvSXIMR1fcan-01awE37E9Fr9zDn_KnI487_QzaFbSC3BKOKiO4_B8LSFvBLyY9MHPeVc0Wf2YZiE6mEo3AGqQAxGNLZg-V0mgFpmYXRVw0rDom6zzV6pmkwQmo6yh4Y606eLFQCwMKVhG4KL1ntXMcq-sToe5kyZS846BIX9Vy3MB93bNSUizkr3jylSL-j6oCcF0vR5mg67KT4DsnXRsQgg6gSdjejufCqmRKuo0XD9NmMzUOXd7KwpSAl1Duv8mO7Rdv0ddDtRAlj5pX_1EbURxKTprg8gDodre8hDO5l_VM7JOrWiySFhAFcwjWR7ZSk2mwa7RbYgS8egGc3uLNAgzhtY8OVxllW7dtU3gQiF7CaveQ4QHJ8o7Y5SISV9QpFY4GCx9PZ4-4TVNjhHylsb73DyNDkAAAAAAAAAAAAAAAAAAAAAAAAAwkOGBwl"
+          }
+        ]
+      }
     }
   ],
   "invalid": [
@@ -6597,6 +6652,58 @@
         "documents": [],
         "schemaVersion": "0.101.0",
         "note": "Priced for a 30-day lock; a 45-day lock costs about 0.125 points more."
+      }
+    },
+    {
+      "name": "cosignaturesWithoutSignature",
+      "expectIssue": "cosignatures go with a signature",
+      "record": {
+        "id": "example-lender:q-vector-1",
+        "schemaVersion": "0.104.0",
+        "currency": "USD",
+        "lang": "en-US",
+        "kind": "indicative",
+        "productId": "example-lender:conforming-30",
+        "productVersion": 1,
+        "provider": {
+          "institutionId": "example-lender:institution",
+          "kindAtQuote": "independent_mortgage_bank",
+          "role": "lender",
+          "channel": "direct",
+          "affiliated": false,
+          "nmlsId": "0000002"
+        },
+        "scenarioId": "example-shopper:sc-1",
+        "createdAt": "2026-12-18T20:00:00Z",
+        "expiresAt": "2027-01-17T20:00:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.5,
+          "unit": "pct",
+          "basis": "note_rate"
+        },
+        "fees": [],
+        "disclosures": [
+          {
+            "code": "indicative_not_binding",
+            "text": "This is an indicative quote, not a commitment to lend.",
+            "lang": "en-US",
+            "mustPresent": false
+          }
+        ],
+        "discounts": [],
+        "detail": {
+          "family": "financing",
+          "noteRate": 6.5,
+          "discountPoints": 0,
+          "lenderCredit": 0
+        },
+        "cosignatures": [
+          {
+            "format": "jws",
+            "token": "eyJhbGciOiJNTC1EU0EtNjUiLCJ0eXAiOiJwZi1xdW90ZStqd3QiLCJraWQiOiJ0ZXN0LW1sZHNhNjUifQ.eyJ0eXAiOiJwZi1xdW90ZSIsInF1b3RlSWQiOiJleGFtcGxlLWxlbmRlcjpxLXZlY3Rvci0xIiwiaW5zdGl0dXRpb25JZCI6ImV4YW1wbGUtbGVuZGVyOmluc3RpdHV0aW9uIiwiZXhwaXJlc0F0IjoiMjAyNy0wMS0xN1QyMDowMDowMFoiLCJxdW90ZUhhc2giOiJzaGEyNTY6ZWYzMDRkZjM5NWZmNzkyNzhkNzlmNjZlMDY2NGNhM2JkZmJmMmEwZmMwZjA3YjQyYjdhOGI2ZjNkNTQxOTQ1MiJ9.Sct8H3G5hBlPsN7noHImrQMKnuSQYGgshDHN0cnMdERto1FHlA-aV1vS6BLrLEbQnu2MXTjcAw9IGVdXgC-qOSWztVHodMRw2CRfc7ElFhkduIvVkQnWxEL-aUV6TXVLhYLuR25bHWp4rAI6YgfvIH-UEDNCsLphlDtPNUxHbFrFdKq6X8Jcx1T0web_-EpdFsdU_BoBdHdomLC74NgM3CMZUZ7pyKQrciyFZHJexg9tfxmodD9qaF9bflUt1fJshrBsWCN-vshyW9ObbBg6RPfQbgeEgoBzvnNlJuld2z9gdMtrQoagGvcyVzWVQyvJqTURUelzS55cyRf-WzSCl3RCU_5BgwdoCiS_diWHO9Spt9tSEjsmasJuel32YPtfi1Et0KKfBhoW7PKbDY4sjd58rZEjdz8V20PyL_G0IoUt9f21zLCsHVEfdl-I4zX54hmpGbk0MrUqKbhRVVsC0yzzE9FbfLoV0aV1Xgxebm9oZeqrx1QVDQSMMUjUGr9_vFAbgjjGby0460iV-WzPMXBDL2gxXzCYKjLuw-1slTOuxgD1aNWKNJz8MyDpyZWr8hRosCdLcv4tLirexWCBqpV5pstiQ38SFhRq20sahsXXWvltOr9i-9msfViPCZ6Zm-Vx5qfsGwhcyFeBA6rWkwfQq6p3EoUkvGOEbkz3YwFj4056P-tRMN8lHB3ZE-SqEEjfeafeGH2bAzMbgTKvGmZfjr0ceDZuix3CEdfagdU45jMjRNfKVp0-XpgA83lC4EIkMxAmV58ct8H39DwUJIwgKX8OQ-52yfMMXafQAgIJd9ZLqVZfY_FuYrP1k7BYNlq2gqqTilyzgGJ6yw-NeeCseZXjfdF3rOLOwsv_J9MWZ4K_TE6eG544onyWWn4GhvGbrdz2sK8J_BD5a88tieGiCxNt1wl-mU00Gg3sQqlv9Co3qd0N3pKkM_QTnCT6YAFhiDCTSCcdkK85ju2wBX7kl1oYb3moHnEcEi0a31KHcjCBTNWcZRPRv83zB3fiyY83TY0DZU6dYM2K-ECSdyiF8Zpx17pK30jyQzz-mz78lW0ad_o21uGCpa9PXzoNV0Ptk226MJA3cTFuYwpG_11J2JlmCeLCZ3qLyqTAx2AR_8PBm1mFdEmrwspsNtk-8tU1hTBDXm3TGKpCcLca1lsH6GvKV8rux_o2QwPPW_QwT3GCjiSGsAiJRGGQxuGt4fwoa-w12TLkWq3QkBslaV4TU0Ih8Jz43Pbd8_1mlMzmpIAZxNKGrlRLnyb3HXsIcRlSpBbiq2-FVmwNp-y6uIpqoizQ8Y1arb__aqdCleUmqomMHceTeRniBcs_QLWgMcAmhhVF9aZuTuAVLJMUrWNu5ZTlW2TYsddx071g_8IVOS6asuddIed4hxeKy71diA7FgaENMTro1VYRAmVVW88vInVvklP-LTVfzn2nJxondY1_318f8iaM9GdlvtUlK1kjyIX7BJPi9bYU8jUnT35XTatLk36s7es8H8eC9uujzjLDp5NJQ_ntxjsMW0rjeoDp_tCFIa-kegn4XusRAY5GuigPh_jQbjojI96uDW3wFuNJlliB04UcJqhgqSuh63NmJHIcGdoyB3GoDdPNJCrCcTzJmzbZijMK9CvW2Fm92S64YWLS5LRPYczez04Hp0in_N9ZWGAcCWW0ZrO0G1ZNEUDU4AoRg4pggUTTuFE0TtWwMWZFEj9QyzBS6sqfUxl3zPBsn4ZyPJcr-6nhiRb3-KULOzNeWFPo5U7mznj-axisiKonh-qzmE3ovgtBI8TCYOTZs4kAFxF9Qtp9syJmivPQa-0Kw5xORV3I-_h7x_uyA8uft-b2x8c7onNReAtNJXCFiXfGgT9dFJhp0RWRtER2G0CC8gzjgxzeiPRM4HYfUVhJmaAgUUXsXJjAZaJ6XhNV6qrhafxH7YmiPuCnIVBEtgNKNlOD4g2DWn3K1e7pl44aYxi5c55QuLgcFVcCw1E5LyzY5TPVgX69lZosOE5lthwSryZV061xF5wzNqJH6cRHwZ1kGMCAmo5XFcbTo3VoBfaRg41AresvtfjKTbR6kaABEIQr5mUqWP62oPxtnRuEngxeHrJXVUm4atU5pOwJOvZjqONs4fAyjjZnuykBwF1ESAQhcgwN225VRJ2v_PDke7b0d5S9qKaWVWQt0VTk58lRmn3jeIA39VtwEdXI-EMD_XCliaOFsNH0Pfh-cFK_-Dy8HsDHzHpVXNTy2GCEySe6PHJgjDI6TKNJ6mBk46-Mbv_6qtiQK0MYpDECER2Yxu-UQNPkn0dcxUZK48C4lhSTVm8dqLU8iNfl8db4Rc1vthWzrjb1-OUabjxJ428qTSTqEkm9RmfqQiEJcgvEH8Q04H7VL8cO1UACexJdnT7R0tTOwkLtMkpUhhpxHe8T4YXqvoC37DoFntv51xW2GbM32iLv3MtsFMBFI9W3FdHigGgU0C7JqJYaHXI8TeLed2lX9lY3d1VMjIib-BEz8Xncp3f-27-9AR2TCO6kaW_lsj4CSS21mI1LN5WSRyKvfC7EGcwTa5MWvaQNKzvdKhBOBJxGUYkx4vLYKcXLjPyND20EHHo7mbpD8LUX6Q4YXs_kj0TeXjiMgwZN3WK8EzJWLd7aeuhikjehSIRXWz-RY_H_3LA4H6dF_9iRGc9aXttR7lmfryf1kVsO1hvriwqcfJF3i2y39YXBsDuTogZPCstX4JPP9JT2MZb-_K6gK3E2y9F1cb4-H5RTb3xMPbiyG3He8Y0uTMzgB4XaPlgpf7sacRCGAPhOwQVjNbXxHihOz8JHd-PsfTSVr21KSPWgPKr9et1raGKPk6rGLLfHlJlnYj1Ix-zUSFyRMbpBOLqJSck8x0PT8lbNuyYqLa09LEXmdrwW6PKijgJXQhfETNTH6LE-M2XNe4g64PEWUAy0VfvYmwJxs6amYwxOsLEwz-ASllLQ04oC-gY-1CYDxIGsD98hMBQPNZp1H5AfF8dgIMHHHeefH4aSu5eVY9Q1zTcPaB4wlOWsEdh9htv3iZmBDfVmSoTdfffj4pduzUXthSMsqxlpOOEKHVucK5-5yxz-JRrbmj6xHT4S1SDDr3xcYKA1kqz4Rynh0IKpoDNkAu3Rq-YY3QodGNn48d-zWTsyUlhenUwPQ8v8nCI5YW9j3_a_tGU51xPKquCFNvAjRg6kw0y0gG-jsi-760T6aeqW2eOa1H1lZQg3Z0UNbEvM7y2Wkdv-Lh8fvk0MVBgJnR_uIEq9NTcIydnM-L-F1J7QdX--mVliBpmxsf1ksnhBEhi5oY8lE3136g7XIqpIWVqOQO6wCPJ-LoxJyzQYnRwYZxkgoNxexPrxF6S7xEwrAWrBZR67_u-NLmgkPHzD3xcmJpM1OMu3t__PFdqJRGrt-748bZnEWQjiZC5pOvFrAiifWUPxcpEW0_aXhAeAdrAUa_pGETcx7rAEiHriVcejYf30kRVT0AJhF432hL40Fys0_LTPMU6ztSzSb_-3xNtqFHcTqGVgbYhHqwS05wJRGmiOkIoHJjBBBoZRxYBcV8FuH3u_ozuYW2StKby2vbwKKkF4Xng5zZmPl1POvRK6QqjcF7bu8JVI2cTN4sDcFRolz5Bj2ef2Jkm0eBnS9d56EGZ84ABqUDDk0sOMLnmGxZoyp2f1G4vhGmjjk574fkr79ORYJX_rjMfjwIZwVw-4FoWA_wneyfiwJaJp1iFUnEBoSgVbmOgD9BPcLwPlMUi7tDDFkJ8ibQRqGPLlWeztqyIgu1GjhpB4WBWNH5oExxIqfEKPFqWcz6rXmxgL8M3Z_nlpoq7JdTSCiQgGwNiK9r6CeCnAWrJ4GhN9KKsMffu2mdpb5eR5QdgzD9L0LopGbIpzO5WIcKf23_iUrIqbW3tDeumEev-cH85EeqiOOWK4dnnKFoyz13wTTSfFdRsszOqYjqKDWnSOiNkfL6vtcvSXIMR1fcan-01awE37E9Fr9zDn_KnI487_QzaFbSC3BKOKiO4_B8LSFvBLyY9MHPeVc0Wf2YZiE6mEo3AGqQAxGNLZg-V0mgFpmYXRVw0rDom6zzV6pmkwQmo6yh4Y606eLFQCwMKVhG4KL1ntXMcq-sToe5kyZS846BIX9Vy3MB93bNSUizkr3jylSL-j6oCcF0vR5mg67KT4DsnXRsQgg6gSdjejufCqmRKuo0XD9NmMzUOXd7KwpSAl1Duv8mO7Rdv0ddDtRAlj5pX_1EbURxKTprg8gDodre8hDO5l_VM7JOrWiySFhAFcwjWR7ZSk2mwa7RbYgS8egGc3uLNAgzhtY8OVxllW7dtU3gQiF7CaveQ4QHJ8o7Y5SISV9QpFY4GCx9PZ4-4TVNjhHylsb73DyNDkAAAAAAAAAAAAAAAAAAAAAAAAAwkOGBwl"
+          }
+        ]
       }
     }
   ]

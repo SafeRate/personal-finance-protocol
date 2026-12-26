@@ -127,6 +127,12 @@ These come from the spec. Each is in `checklist.md`; they're here because gettin
   disclosures) go to the person, never to an agent acting alone. See [section 7]({{site}}/spec/#7-human-handoff).
 - **Never present an estimate or an indicative quote as a commitment,** and never alter or drop a must-present
   disclosure. See [section 8]({{site}}/spec/#8-finance-specific-rules).
+- **Never derive `/.well-known/personal-finance.json`'s `recordKeys` from live signing secrets at runtime.** The list
+  is the company's key history, loaded from a committed or stored file. A list rebuilt from today's secrets drops
+  retired keys on the first rotation, with no `validUntil` and no signed keyChange. Registries then hold the update, old
+  signatures stop verifying, and a leaked key can never be marked `compromised: true`. It also makes
+  `createEdgeSigner`'s check that its keys are listed pass by construction. See `keys.md` and
+  [section 11a]({{site}}/spec/#11a-registries).
 
 ## Rules for you
 

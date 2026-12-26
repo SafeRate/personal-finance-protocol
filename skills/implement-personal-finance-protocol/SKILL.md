@@ -11,7 +11,7 @@ lender, broker, bank or credit union, insurance carrier or agency that personal 
 send applications to, under the person's signed consent. You survey, propose a design, wait for approval, build one
 milestone at a time, check each one, and draft a report. You recommend; the engineer decides.
 
-This kit follows schema v0.103 and capability version 2026-11-18. The spec is the authority.
+This kit follows schema v0.104 and capability version 2026-11-18. The spec is the authority.
 This kit only points into it, and where the two seem to disagree, the spec wins: say so in the feedback log.
 
 **Done** means: the file checks and the live check pass for everything in the approved design, every checklist item in
@@ -35,7 +35,7 @@ the design's sections is marked done, not applicable (with why), or open, and th
 | `directory.md` | When the company lists lenders it doesn't run (a data publisher) or reaches lenders not on PFP for people (a service), rather than being a lender itself. |
 
 **Where the reference material is.** The spec, field dictionary and JSON Schemas are published at
-[https://personalfinanceprotocol.org/spec/](https://personalfinanceprotocol.org/spec/), [https://personalfinanceprotocol.org/fields/](https://personalfinanceprotocol.org/fields/) and `https://personalfinanceprotocol.org/schema/v0.103/<name>.schema.json`. For
+[https://personalfinanceprotocol.org/spec/](https://personalfinanceprotocol.org/spec/), [https://personalfinanceprotocol.org/fields/](https://personalfinanceprotocol.org/fields/) and `https://personalfinanceprotocol.org/schema/v0.104/<name>.schema.json`. For
 offline work, use the first of these that exists:
 
 1. `<skill-dir>/reference/` (PROTOCOL.md, FIELDS.md, CONFORMANCE.md, an example manifest) and `<skill-dir>/schemas/`:
@@ -127,6 +127,12 @@ These come from the spec. Each is in `checklist.md`; they're here because gettin
   disclosures) go to the person, never to an agent acting alone. See [section 7](https://personalfinanceprotocol.org/spec/#7-human-handoff).
 - **Never present an estimate or an indicative quote as a commitment,** and never alter or drop a must-present
   disclosure. See [section 8](https://personalfinanceprotocol.org/spec/#8-finance-specific-rules).
+- **Never derive `/.well-known/personal-finance.json`'s `recordKeys` from live signing secrets at runtime.** The list
+  is the company's key history, loaded from a committed or stored file. A list rebuilt from today's secrets drops
+  retired keys on the first rotation, with no `validUntil` and no signed keyChange. Registries then hold the update, old
+  signatures stop verifying, and a leaked key can never be marked `compromised: true`. It also makes
+  `createEdgeSigner`'s check that its keys are listed pass by construction. See `keys.md` and
+  [section 11a](https://personalfinanceprotocol.org/spec/#11a-registries).
 
 ## Rules for you
 

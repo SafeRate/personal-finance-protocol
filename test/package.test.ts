@@ -140,7 +140,9 @@ report(conditions("./verify") === nodeOnly && (pkg.exports["./verify"] as Record
   try { buildEsm(); built = true; } catch (e) { error = e instanceof Error ? e.message : String(e); }
   report(built, "package: the ES modules build, every relative import resolving to a module (0.94.0)", error.slice(0, 500));
   const full = JSON.parse(readFileSync("package.json", "utf8")) as { exports: Record<string, Record<string, string>> };
-  report(Object.entries(ESM_ENTRIES).every(([k, v]) => full.exports[k]?.import === `./${v}`) && !full.exports["./registry-data"].import, "package: each ES module entry is its export's import condition, and registry-data has none (0.94.0)");
+  // 0.104.0: keygen/setup is Node and Bun only, so its import condition sits under node
+  const importOf = (e: Record<string, unknown> | undefined) => (e?.import ?? (e?.node as { import?: string } | undefined)?.import);
+  report(Object.entries(ESM_ENTRIES).every(([k, v]) => importOf(full.exports[k]) === `./${v}`) && !full.exports["./registry-data"].import, "package: each ES module entry is its export's import condition, and registry-data has none (0.94.0)");
   const probe = `const E = ${JSON.stringify(ESM_ENTRIES)}; const out = {};
 for (const [k, f] of Object.entries(E)) out[k] = Object.keys(await import(process.cwd() + "/" + f)).sort();
 const a = await import(process.cwd() + "/" + E["./signer"]), b = await import(process.cwd() + "/" + E["./signer/records"]);

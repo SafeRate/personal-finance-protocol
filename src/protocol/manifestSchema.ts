@@ -61,6 +61,18 @@ export const CAPABILITY_NEEDS: Record<Capability, { credentialed: boolean; manda
   "org.personalfinanceprotocol.underwriting": { credentialed: true, mandate: true },
 };
 
+/** Where a capability's specification is published: SPEC_BASE, then its version (CAPABILITY_VERSION unless given), then the capability's last name. */
+export const SPEC_BASE = "https://personalfinanceprotocol.org/spec";
+/**
+ * The `spec` URL a manifest lists for a capability (0.104.0), so a publisher builds it instead of typing it:
+ * capabilitySpecUrl("org.personalfinanceprotocol.quotes") is https://personalfinanceprotocol.org/spec/2026-11-18/quotes.
+ */
+export function capabilitySpecUrl(capability: Capability, version: string = CAPABILITY_VERSION): string {
+  if (typeof capability !== "string" || !Object.hasOwn(CAPABILITIES, capability)) throw new Error(`${String(capability).slice(0, 60)} isn't one of the protocol's capabilities`);
+  if (typeof version !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(version)) throw new Error("a capability version is a date, YYYY-MM-DD");
+  return `${SPEC_BASE}/${version}/${capability.split(".").at(-1)}`;
+}
+
 /** Served at /.well-known/personal-finance.json. Agents read it before calling anything. */
 export const Manifest = z.object({
   protocol: z.literal(PROTOCOL_NAME),

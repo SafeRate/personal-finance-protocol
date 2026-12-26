@@ -23,7 +23,7 @@ import { OPERATION_ACCESS, jwkThumbprint } from "./security";
 export const UCP_VERSION = "2026-08-25";
 export const UCP_SERVICE = "org.personalfinanceprotocol.finance";
 export const UCP_SCHEMA_BASE = `https://personalfinanceprotocol.org/ucp/${UCP_VERSION}`;
-const SPEC_BASE = "https://personalfinanceprotocol.org/spec";
+import { SPEC_BASE } from "./manifestSchema";
 
 /** org.personalfinanceprotocol.products → org.personalfinanceprotocol.finance.products */
 export const ucpCapabilityName = (c: Capability) => `${UCP_SERVICE}.${c.split(".").at(-1)}`;

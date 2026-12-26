@@ -169,6 +169,7 @@ export const ManagedHost = z.object({
   validUntil: IsoDateTime.optional(),
 }).refine((h) => !h.kinds.includes("institution"), { path: ["kinds"], message: "a host can't sign the publisher's institution record: who it is and its domain stay under its own key" });
 export type ManagedHostT = z.infer<typeof ManagedHost>;
+export type ManagedHostInput = z.input<typeof ManagedHost>;
 
 /** A publisher's statement, signed by its pinned keys, that they authorize the signing set its manifest now lists (0.70.0; moved here from keyPinning.ts in 0.95.0). */
 export const KeyChange = z.object({

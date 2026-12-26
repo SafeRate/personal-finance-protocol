@@ -1,5 +1,5 @@
 /**
- * The edge signer (0.80.1): signs published records, pages of them (0.82.0) and property facts, hybrid (ES256 and
+ * The edge signer (0.80.1): signs published records, pages of them (0.82.0), property facts and (0.104.0) quotes, hybrid (ES256 and
  * ML-DSA), in any runtime with Web Crypto, a Cloudflare Worker included, without nodejs_compat. It imports nothing from
  * node: and no Buffer.
  *
@@ -14,9 +14,12 @@
 import { createEdgeSigner as createRecordSigner, SignerError, type RecordSigner, type EdgeSignerKeys, type PublishedKey } from "./core";
 import { propertyFactAttributeProblems, type AttributeDef } from "../protocol/propertyFactAttributes";
 import { normalPropertyFacts, propertyFactsClaims, PROPERTY_FACTS_TYP, type PropertyFactsT, type PropertyFactsInput } from "../protocol/propertyFactsRecord";
+import { normalQuote, quoteClaims, QUOTE_TYP, type QuoteToSign } from "../protocol/quoteClaims";
+import type { Quote } from "../core/quote";
 
 export * from "./core";
 export { propertyFactsClaims, normalPropertyFacts, PROPERTY_FACTS_TYP, PropertyFacts, PropertyFact, MATCH_PRECISION, type PropertyFactsT, type MatchPrecision, type PropertyFactsInput } from "../protocol/propertyFactsRecord";
+export { quoteClaims, quoteBody, normalQuote, QUOTE_TYP, type QuoteToSign } from "../protocol/quoteClaims";
 export { propertyFactAttributeIssues, propertyFactAttributeProblems, REGISTERED_ATTRIBUTES, type AttributeDef, type AttributeProblem } from "../protocol/propertyFactAttributes";
 
 export interface EdgeSigner extends RecordSigner {
@@ -27,6 +30,12 @@ export interface EdgeSigner extends RecordSigner {
    * or this one's widened by a value its authority added) to sign those.
    */
   signPropertyFacts(r: PropertyFactsInput, opts?: { attributes?: readonly AttributeDef[] }): Promise<PropertyFactsT>;
+  /**
+   * Signs a quote (0.104.0), as signQuote does: read through the schema first, defaults filled in, so the hash matches
+   * what quoteSignatureIssues checks. The signer is the provider the quote names; a quote that doesn't parse is a
+   * SignerError `bad-quote`. A signed quote isn't a published record and never goes to a registry.
+   */
+  signQuote(q: QuoteToSign): Promise<Quote>;
 }
 
 /**
@@ -45,6 +54,11 @@ export async function createEdgeSigner(keys: EdgeSignerKeys, published: readonly
       if (bad.length && bad.every((b) => b.kind === "unregistered-value")) throw new SignerError("unregistered-value", `a fact's value isn't one its registered attribute lists: ${bad.map((b) => b.message).join("; ").slice(0, 600)}`);
       if (bad.length) throw new SignerError("bad-attribute", `property facts name an attribute the registry doesn't have, or a value of the wrong type: ${bad.map((b) => b.message).join("; ").slice(0, 600)}`);
       return { ...normal, ...(await s.signClaims(PROPERTY_FACTS_TYP, propertyFactsClaims(normal))) };
+    },
+    async signQuote(q) {
+      let normal: ReturnType<typeof normalQuote>;
+      try { normal = normalQuote(q); } catch (e) { throw new SignerError("bad-quote", `the quote isn't valid: ${String((e as Error).message).slice(0, 600)}`); }
+      return { ...normal, ...(await s.signClaims(QUOTE_TYP, quoteClaims(normal))) };
     },
   };
 }

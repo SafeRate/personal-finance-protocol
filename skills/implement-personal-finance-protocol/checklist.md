@@ -1,7 +1,7 @@
-# Requirements checklist (v0.103)
+# Requirements checklist (v0.104)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 357 statements:
-2 SHOULD NOT, 126 MUST NOT, 62 MUST, 12 SHOULD, 41 REFUSED, 69 ONLY, 45 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 360 statements:
+2 SHOULD NOT, 128 MUST NOT, 62 MUST, 12 SHOULD, 42 REFUSED, 69 ONLY, 45 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-2faf08`: A patch release (0.103.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-82141a`: A patch release (0.104.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -201,6 +201,11 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **MUST NOT** `pfp-9-71f722`: Under TRID, a lender generally can't charge fees beyond a credit report until then.
 - [ ] **SHOULD** `pfp-9-2c5c46`: Counsel should confirm the rules an implementation enforces.
 
+## [9. Quote requests and responses › Signed quotes (0.104.0)](https://personalfinanceprotocol.org/spec/#signed-quotes-01040)
+
+- [ ] **REFUSED** `pfp-9-3cfd62`: It refuses a field the signature doesn't cover, and a quote dated in the future or already expired, unless it is checking one kept for the record.
+- [ ] **MUST NOT** `pfp-9-6377a3`: A quote is never a published record.
+
 ## [9. Quote requests and responses › Offers to beat](https://personalfinanceprotocol.org/spec/#offers-to-beat)
 
 - [ ] **ONLY** `pfp-9-35a549`: A lender can answer with a Loan Estimate of its own only once it has an application too.
@@ -328,6 +333,7 @@ the section as well. Each id is stable while the sentence's wording is.
 ## [11a. Registries](https://personalfinanceprotocol.org/spec/#11a-registries)
 
 - [ ] **MUST NOT** `pfp-11a-700010`: So it can't change one without the change showing.
+- [ ] **MUST NOT** `pfp-11a-5e60fe`: It is never derived from the active signing secrets at run time: a list rebuilt from today's secrets drops retired keys on the first rotation, without the signed key change a registry needs.
 - [ ] **REFUSED** `pfp-11a-01da9e`: A registry judges it when it receives it and refuses one dated in the future.
 - [ ] **REFUSED** `pfp-11a-3ed686`: They are checked against keys valid at the verifier's own time, and refused when dated in the future.
 - [ ] **MUST** `pfp-11a-13ee55`: It must name the algorithm of the key it cites.

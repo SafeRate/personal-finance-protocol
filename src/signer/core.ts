@@ -26,6 +26,10 @@
  *    compromised. Every refusal is a SignerError with a stable `code`, so a scheduled job can record why it signed nothing.
  *  - 0.92.0: kidsFromManifest finds each key's kid by its public half, which stays right during a rotation, when old
  *    and new keys are listed side by side.
+ *
+ * `published` is the manifest's recordKeys, loaded from a committed or stored file that keeps the key history
+ * (validFrom, validUntil, compromised). Never derive it from the secrets being signed with: the check above would then
+ * compare the keys with themselves, and a rotation would drop every retired key (0.104.0).
  */
 import { ml_dsa65, ml_dsa87 } from "@noble/post-quantum/ml-dsa.js";
 import { publishedRecordClaims, RECORD_TYP, PAGE_TYP, pageClaims, pageEnvelope, pageRoot, STANDALONE, type PublishableKind, MAX_HOSTED_RECORDS, MAX_HOSTED_PAGE_BYTES, MAX_HOSTED_PAGES, type PageRecordT, type PageEnvelopeT } from "../protocol/recordClaims";
@@ -138,7 +142,8 @@ export type SignerErrorCode =
   | "missing-key" | "missing-kid" | "same-kid" | "bad-es256-key" | "bad-mldsa-key"
   | "private-field-in-manifest" | "duplicate-kid" | "key-not-listed" | "key-mismatch" | "ambiguous-key"
   | "key-compromised" | "key-not-yet-valid" | "key-expired" | "bad-key-date"
-  | "bad-token-type" | "bad-page" | "page-too-large" | "bad-attribute" | "bad-evidence" | "unregistered-value" | "misspelt-key-field";
+  | "bad-token-type" | "bad-page" | "page-too-large" | "bad-attribute" | "bad-evidence" | "unregistered-value" | "misspelt-key-field"
+  | "bad-quote";   // 0.104.0
 /**
  * A signer's refusal (0.92.0): an Error, so existing catch blocks keep working, with a stable `code`. Its message names
  * kids, fields and dates only, never key material.
@@ -224,7 +229,8 @@ export type EdgeSignerSecrets = { es256: { jwk: Es256PrivateJwk; kid?: string };
  * The kid the manifest publishes each key under, found by its public half (0.92.0), so it stays right during a
  * rotation, when old and new keys are listed side by side. Among the manifest's entries for that public key, the one
  * valid now is chosen. It refuses (SignerError) when the key is listed under no kid, under two kids valid now
- * ("ambiguous-key"), or under any kid marked compromised. Returns the keys with their kids, for createEdgeSigner:
+ * ("ambiguous-key"), or under any kid marked compromised. `published` is the persisted key list (key history), never
+ * one built from these secrets. Returns the keys with their kids, for createEdgeSigner:
  *
  *   const signer = await createEdgeSigner(kidsFromManifest(secrets, manifest.recordKeys), manifest.recordKeys);
  */
@@ -252,7 +258,8 @@ export function kidsFromManifest(secrets: EdgeSignerSecrets, published: readonly
 
 /**
  * A hybrid signer for a publisher or data service. `published` is the manifest's recordKeys: each key must be listed
- * there under its kid, with the same public key, valid now. `now` is for tests.
+ * there under its kid, with the same public key, valid now. It comes from the persisted key list, with its retired
+ * and compromised keys, never derived from `keys` at run time. `now` is for tests.
  */
 export async function createEdgeSigner(keys: EdgeSignerKeys, published: readonly PublishedKey[], opts: { now?: () => Date } = {}): Promise<RecordSigner> {
   const now = opts.now ?? (() => new Date());

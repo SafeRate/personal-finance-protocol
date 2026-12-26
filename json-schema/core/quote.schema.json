@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.103/quote.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.104/quote.schema.json",
   "title": "Quote",
   "description": "A publisher's estimate or a provider's quote, with fees, payment schedule, disclosures, documents, per-subject lines, and any commitment.",
   "x-stability": "stable",
@@ -2036,6 +2036,47 @@
         }
       ],
       "description": "Family-specific detail. Insurance adds, for property lines, the deductible priced for each peril (flat, or a percentage of the dwelling limit with what it comes to), the dwelling and roof valuation, endorsements and exclusions, mortgagees by lien position (ISAOA/ATIMA, address, loan number), escrow billing, and the carrier's financial-strength ratings."
+    },
+    "signature": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "jws"
+        },
+        "token": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "format",
+        "token"
+      ],
+      "description": "Optional, from 0.104.0: the provider's JWS (typ pf-quote+jwt) over the quote's canonical hash, by a key its manifest lists, so anyone holding the quote can show it came from the provider unchanged. A quote isn't a published record."
+    },
+    "cosignatures": {
+      "minItems": 1,
+      "maxItems": 3,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "const": "jws"
+          },
+          "token": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "format",
+          "token"
+        ]
+      },
+      "description": "The provider's other signatures over the same claims: ES256 and ML-DSA together, every one verifying."
     }
   },
   "required": [

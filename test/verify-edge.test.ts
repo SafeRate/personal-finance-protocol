@@ -47,12 +47,15 @@ const tamper = <T extends { signature: { token: string } }>(r: T): T => {
 const sv = JSON.parse(readFileSync("conformance/signing.json", "utf8"));
 const nRing = node.keysFromManifest(sv.keys.recordKeys), eRing = noBuffer(() => edge.keysFromManifest(sv.keys.recordKeys));
 const nSvc = (d: string) => (d === "data.example" ? nRing : undefined), eSvc = (d: string) => (d === "data.example" ? eRing : undefined);
-const [rec, pf] = sv.valid;
+const [rec, pf, sq] = sv.valid;
+const nProv = (id: string) => (id === "example-lender:institution" ? nRing : undefined), eProv = (id: string) => (id === "example-lender:institution" ? eRing : undefined);
+same("signing vectors: the signed quote verifies", node.quoteSignatureIssues(sq.signed, nProv, sv.verifyAt), noBuffer(() => edge.quoteSignatureIssues(sq.signed, eProv, sv.verifyAt)), ok);
+same("a quote with a changed signature is refused alike", node.quoteSignatureIssues(tamper(sq.signed), nProv, sv.verifyAt), noBuffer(() => edge.quoteSignatureIssues(tamper(sq.signed), eProv, sv.verifyAt)), refused("verify"));
 same("signing vectors: the signed record verifies", node.verifyRecord(rec.signed, nRing, sv.verifyAt), noBuffer(() => edge.verifyRecord(rec.signed, eRing, sv.verifyAt)), ok);
 same("signing vectors: the signed property facts verify", node.propertyFactsIssues(pf.signed, nSvc, sv.verifyAt), noBuffer(() => edge.propertyFactsIssues(pf.signed, eSvc, sv.verifyAt)), ok);
 for (const c of sv.invalid) {
-  const n = c.kind === "record" ? node.verifyRecord(c.signed, nRing, sv.verifyAt) : node.propertyFactsIssues(c.signed, nSvc, sv.verifyAt);
-  const e = noBuffer(() => c.kind === "record" ? edge.verifyRecord(c.signed, eRing, sv.verifyAt) : edge.propertyFactsIssues(c.signed, eSvc, sv.verifyAt));
+  const n = c.kind === "record" ? node.verifyRecord(c.signed, nRing, sv.verifyAt) : c.kind === "quote" ? node.quoteSignatureIssues(c.signed, nProv, sv.verifyAt) : node.propertyFactsIssues(c.signed, nSvc, sv.verifyAt);
+  const e = noBuffer(() => c.kind === "record" ? edge.verifyRecord(c.signed, eRing, sv.verifyAt) : c.kind === "quote" ? edge.quoteSignatureIssues(c.signed, eProv, sv.verifyAt) : edge.propertyFactsIssues(c.signed, eSvc, sv.verifyAt));
   same(`signing vectors: refused alike, ${c.name}`, n, e, refused(c.expectIssue));
 }
 same("a record with a changed ES256 or ML-DSA signature byte is refused alike", node.verifyRecord(tamper(rec.signed), nRing, sv.verifyAt), noBuffer(() => edge.verifyRecord(tamper(rec.signed), eRing, sv.verifyAt)), refused("doesn't verify"));

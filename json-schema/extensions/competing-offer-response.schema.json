@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.103/competing-offer-response.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.104/competing-offer-response.schema.json",
   "title": "Competing offer response",
   "description": "Experimental. The lender's answer to a request to beat a Loan Estimate: its own Loan Estimate, a revised quote, or a decline with a reason, with the quote's comparable figures for a section-by-section comparison.",
   "x-stability": "experimental",
@@ -2026,6 +2026,45 @@
               ]
             }
           ]
+        },
+        "signature": {
+          "type": "object",
+          "properties": {
+            "format": {
+              "type": "string",
+              "const": "jws"
+            },
+            "token": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "format",
+            "token"
+          ]
+        },
+        "cosignatures": {
+          "minItems": 1,
+          "maxItems": 3,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "format": {
+                "type": "string",
+                "const": "jws"
+              },
+              "token": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "format",
+              "token"
+            ]
+          }
         }
       },
       "required": [

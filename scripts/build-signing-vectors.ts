@@ -16,6 +16,7 @@ import { canonicalJson, canonicalHash } from "../src/core/canonical";
 import { mlDsaFromSeed, signClaims } from "../src/protocol/signatures";
 import { signRecord, publishedRecordClaims } from "../src/protocol/registry";
 import { signPropertyFacts, normalPropertyFacts, propertyFactsBody, propertyFactsClaims } from "../src/protocol/propertyFacts";
+import { signQuote, normalQuote, quoteBody, quoteClaims } from "../src/protocol/quoteSignature";
 
 if (!process.argv.includes("--write")) { console.error("usage: bun run scripts/build-signing-vectors.ts --write  (rewrites conformance/signing.json with fresh signatures)"); process.exit(2); }
 
@@ -43,6 +44,16 @@ const factsIn = {
 };
 const facts = signPropertyFacts(factsIn, ecKey, "test-es256", also), normal = normalPropertyFacts(factsIn);
 
+// a quote (0.104.0), given without currency, lang, fees, discounts or disclosures: the schema's defaults are hashed
+const quoteIn = {
+  id: "example-lender:q-vector-1", schemaVersion: "0.104.0", kind: "indicative" as const, productId: "example-lender:conforming-30", productVersion: 1,
+  scenarioId: "example-shopper:sc-1", provider: { institutionId: "example-lender:institution", kindAtQuote: "independent_mortgage_bank" as const, role: "lender" as const, channel: "direct" as const, affiliated: false, nmlsId: "0000002" },
+  createdAt: "2026-12-18T20:00:00Z", expiresAt: "2027-01-17T20:00:00Z", status: "active" as const, headline: { value: 6.5, unit: "pct" as const, basis: "note_rate" as const },
+  disclosures: [{ code: "indicative_not_binding" as const, text: "This is an indicative quote, not a commitment to lend." }],
+  detail: { family: "financing" as const, noteRate: 6.5 },
+};
+const quote = signQuote(quoteIn, ecKey, "test-es256", also), normalQ = normalQuote(quoteIn);
+
 const canonicalCases = [
   { name: "keysSortedByUtf16CodeUnits", value: { b: 1, a: 2, "10": 3, "2": 4, "é": 5, "z": 6 } },
   { name: "numbersAsEcmaScriptPrintsThem", value: { one: 1.0, big: 1e21, small: 1e-7, sum: 0.1 + 0.2 } },
@@ -51,7 +62,7 @@ const canonicalCases = [
 ];
 
 const file = {
-  description: "Signing test vectors for the Personal Finance Protocol: canonical JSON, the hashes and claims each signed thing covers, and hybrid-signed examples a verifier must accept or refuse. The payload of a JWS is the claims as JSON; a verifier compares claim values, so a signer in another language needn't reproduce the payload's bytes, only its claims. Signatures are randomized, so a signer checks itself by verifying its own output, not by matching these signatures.",
+  description: "Signing test vectors for the Personal Finance Protocol: canonical JSON, the hashes and claims each signed thing covers, and hybrid-signed examples a verifier must accept or refuse. A quote's signer is the provider it names (provider.institutionId), whose manifest lists keys.recordKeys here. The payload of a JWS is the claims as JSON; a verifier compares claim values, so a signer in another language needn't reproduce the payload's bytes, only its claims. Signatures are randomized, so a signer checks itself by verifying its own output, not by matching these signatures.",
   warning: "TEST KEYS. They are published on purpose. Never sign anything real with them.",
   verifyAt: "2026-12-18T22:00:00Z",
   keys: { es256: { kid: "test-es256", privateJwk: es256 }, mlDsa65: { kid: "test-mldsa65", alg: "ML-DSA-65", seed: b64u(seed) }, recordKeys },
@@ -59,6 +70,7 @@ const file = {
   valid: [
     { name: "publishedRecord", typ: "pf-record+jwt", input: toPublish, canonicalRecord: canonicalJson(toPublish.record), claims: publishedRecordClaims(toPublish), signed: record },
     { name: "propertyFactsDefaultsFilledIn", typ: "pf-property-facts+jwt", input: factsIn, hashedBody: canonicalJson(propertyFactsBody(normal)), claims: propertyFactsClaims(normal), signed: facts },
+    { name: "quoteDefaultsFilledIn", typ: "pf-quote+jwt", providerKeys: "example-lender:institution lists keys.recordKeys", input: quoteIn, hashedBody: canonicalJson(quoteBody(normalQ)), claims: quoteClaims(normalQ), signed: quote },
   ],
   invalid: [
     { name: "es256Alone", kind: "record", why: "ES256 alone is refused: every signature is hybrid", expectIssue: "ES256 alone is refused", signed: { ...record, cosignatures: undefined } },
@@ -70,6 +82,10 @@ const file = {
       const claims = { ...propertyFactsClaims(normal), factsHash: wrongHash };
       return { ...normal, ...signClaims("pf-property-facts+jwt", claims, { key: ecKey, kid: "test-es256" }, also) };
     })() },
+    { name: "quoteChangedAfterSigning", kind: "quote", why: "the note rate changed, so quoteHash doesn't match", expectIssue: "changed after", signed: { ...quote, detail: { ...quote.detail, noteRate: 5.5 }, headline: { ...quote.headline, value: 5.5 } } },
+    { name: "quoteWithUnsignedField", kind: "quote", why: "a field the signature doesn't cover", expectIssue: "doesn't cover", signed: { ...quote, referralCode: "x-123" } },
+    { name: "quoteEs256Alone", kind: "quote", why: "ES256 alone is refused: every signature is hybrid", expectIssue: "ES256 alone is refused", signed: { ...quote, cosignatures: undefined } },
+    { name: "recordTokenAsQuote", kind: "quote", why: "a pf-record+jwt token isn't a pf-quote+jwt token", expectIssue: "not pf-quote+jwt", signed: { ...quote, signature: record.signature, cosignatures: record.cosignatures } },
   ],
 };
 writeFileSync("conformance/signing.json", JSON.stringify(file, null, 2) + "\n");

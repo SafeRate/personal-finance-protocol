@@ -3,7 +3,7 @@
  * (lenders, carriers, banks, issuers) produce quotes and commitments.
  * Instruments have no quotes: prices are Observations.
  */
-import { writtenFor, SINCE_0_50, SINCE_0_59, SINCE_0_98, referenceShapeIssues, ordered } from "./primitives";
+import { writtenFor, SINCE_0_50, SINCE_0_59, SINCE_0_98, SINCE_0_104, referenceShapeIssues, ordered } from "./primitives";
 import { z } from "zod";
 import { Cents, Currency, Disclosure, Fee, Headline, IsoDateTime, LanguageTag, PaymentPeriod, SchemaVersion, RecordId, TermKey, PriceAdjustment, duplicateKeys, PlainText } from "./primitives";
 import { RateLimits } from "./referenceIndex";
@@ -449,6 +449,9 @@ export const Provider = z.object({
   npn: z.string().optional(),              // insurance agents
 });
 
+/** A compact JWS, as protocol/jws.ts's Jws (core imports nothing from protocol). */
+const QuoteJws = z.object({ format: z.literal("jws"), token: z.string().min(1) });
+
 export const Quote = z.object({
   id: RecordId,
   schemaVersion: SchemaVersion,
@@ -519,7 +522,17 @@ export const Quote = z.object({
   detail: z.discriminatedUnion("family", [
     FinancingQuoteDetail, InsuranceQuoteDetail, DepositQuoteDetail, AnnuityQuoteDetail, EquityShareQuoteDetail,
   ]),
+  /**
+   * 0.104.0: the provider's signature (a pf-quote+jwt JWS over the quote's canonical hash, by a key its manifest lists),
+   * so an agent or a shopper can show the quote came from the provider unchanged. Optional, and not a published record:
+   * a quote is between the provider and the person, never in a registry.
+   */
+  signature: QuoteJws.optional(),
+  /** The provider's other signatures over the same claims (ES256 and ML-DSA): every one must verify. */
+  cosignatures: z.array(QuoteJws).min(1).max(3).optional(),
 }).superRefine((q, ctx) => {
+  // 0.104.0: cosignatures sign the same claims as the signature, so they don't come without one
+  if (writtenFor(q.schemaVersion, SINCE_0_104) && q.cosignatures && !q.signature) ctx.addIssue({ code: "custom", path: ["cosignatures"], message: "cosignatures go with a signature" });
   if (writtenFor(q.schemaVersion, SINCE_0_50)) {   // 0.50.0: NMLS ids are digits; a fee's percentage is 0 to 100
     for (const [path, v] of [[["provider", "nmlsId"], q.provider.nmlsId], [["detail", "loanOfficerNmls"], (q.detail as { loanOfficerNmls?: string }).loanOfficerNmls]] as [string[], string | undefined][])
       if (v !== undefined && !/^\d{1,12}$/.test(v)) ctx.addIssue({ code: "custom", path, message: "an NMLS id is digits" });

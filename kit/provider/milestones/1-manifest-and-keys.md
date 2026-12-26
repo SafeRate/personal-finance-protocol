@@ -42,6 +42,9 @@ the record signing keys it lists, and the signed `institution` record.
   (`validate.md`).
 - Once deployed to staging: `bun run check <staging-domain>`. Expect "PFP manifest", "Names its institution" and
   "Signing keys" to pass; profile and records are skipped until milestone 2.
+- Confirm in the code that the manifest's `recordKeys` is loaded from a committed or stored file, one that can hold
+  retired and compromised keys. It must not be built from the active signing secrets at startup or per request. Search
+  the manifest route for the secret names: they should not appear there (`keys.md`, "What partners get wrong").
 
 ## Checklist sections
 

@@ -20,6 +20,7 @@ export {
   PQ_REQUIRED_FROM, PQ_ACCEPTED, type SigningKey, type JwsCheck, type VerifyKey,
 } from "./protocol/signatures";
 export { verifyLetter } from "./protocol/prequal";
+export { quoteSignatureIssues, quoteClaims, quoteBody, normalQuote, QUOTE_TYP, type QuoteToSign } from "./protocol/quoteSignature";
 export { evidenceSignatureIssues, evidenceIssues } from "./protocol/signing";
 export { unsafeTextIssues } from "./core/primitives";
 export { canonicalJson, canonicalHash } from "./core/canonical";

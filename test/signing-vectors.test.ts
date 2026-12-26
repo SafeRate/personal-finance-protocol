@@ -8,6 +8,7 @@ import { canonicalJson, canonicalHash } from "../src/core/canonical";
 import { keysFromManifest, RecordKey, verifyRecord, publishedRecordClaims } from "../src/protocol/registry";
 import { propertyFactsIssues, normalPropertyFacts, propertyFactsBody, propertyFactsClaims } from "../src/protocol/propertyFacts";
 import { mlDsaFromSeed } from "../src/protocol/signatures";
+import { quoteSignatureIssues, normalQuote, quoteBody, quoteClaims } from "../src/protocol/quoteSignature";
 import { createEdgeSigner } from "../src/signer";
 
 let passes = 0, failures = 0;
@@ -22,7 +23,8 @@ for (const c of v.canonicalJson) {
   report(canonicalJson(c.input) === c.canonical && canonicalHash(c.input) === c.sha256, `signing vectors: canonical JSON ${c.name}`, canonicalJson(c.input));
 }
 
-const [rec, pf] = v.valid;
+const [rec, pf, sq] = v.valid;
+const prov = (id: string) => (id === "example-lender:institution" ? ring : undefined);
 report(canonicalJson(rec.input.record) === rec.canonicalRecord, "signing vectors: the published record's canonical form recomputes");
 report(JSON.stringify(publishedRecordClaims(rec.input)) === JSON.stringify(rec.claims), "signing vectors: the published record's claims recompute");
 report(verifyRecord(rec.signed, ring, at).length === 0, "signing vectors: the signed published record verifies", verifyRecord(rec.signed, ring, at).join("; "));
@@ -31,8 +33,13 @@ report(canonicalJson(propertyFactsBody(normal)) === pf.hashedBody && pf.hashedBo
 report(JSON.stringify(propertyFactsClaims(normal)) === JSON.stringify(pf.claims), "signing vectors: the property facts claims recompute");
 report(propertyFactsIssues(pf.signed, svc, at).length === 0, "signing vectors: the signed property facts verify", propertyFactsIssues(pf.signed, svc, at).join("; "));
 
+const nq = normalQuote(sq.input);
+report(canonicalJson(quoteBody(nq)) === sq.hashedBody && sq.hashedBody.includes('"currency":"USD"') && sq.hashedBody.includes('"fees":[]'), "signing vectors: a quote hashes its body with the schema's defaults filled in");
+report(JSON.stringify(quoteClaims(nq)) === JSON.stringify(sq.claims), "signing vectors: the quote's claims recompute");
+report(quoteSignatureIssues(sq.signed, prov, at).length === 0, "signing vectors: the signed quote verifies", quoteSignatureIssues(sq.signed, prov, at).join("; "));
+
 for (const c of v.invalid) {
-  const issues = c.kind === "record" ? verifyRecord(c.signed, ring, at) : propertyFactsIssues(c.signed, svc, at);
+  const issues = c.kind === "record" ? verifyRecord(c.signed, ring, at) : c.kind === "quote" ? quoteSignatureIssues(c.signed, prov, at) : propertyFactsIssues(c.signed, svc, at);
   report(issues.some((i) => i.includes(c.expectIssue)), `signing vectors: refused, ${c.name} (${c.why})`, issues.join("; "));
 }
 
@@ -43,6 +50,8 @@ const again = await signer.signRecord(rec.input);
 report(verifyRecord(again, ring, at).length === 0 && again.signature.token.split(".")[1] === rec.signed.signature.token.split(".")[1], "signing vectors: the edge signer, with the test keys, signs the same claims, and they verify");
 const facts = await signer.signPropertyFacts(pf.input);
 report(propertyFactsIssues(facts, svc, at).length === 0, "signing vectors: the edge signer's property facts verify");
+const q = await signer.signQuote(sq.input);
+report(quoteSignatureIssues(q, prov, at).length === 0 && q.signature!.token.split(".")[1] === sq.signed.signature.token.split(".")[1], "signing vectors: the edge signer signs the quote's same claims, and they verify");
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

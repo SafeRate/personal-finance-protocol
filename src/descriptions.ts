@@ -220,7 +220,9 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       option: "One of several options for the same scenario: the provider's own label, plus an optional standard strategy (lowest_rate, par, no_points, lender_credit, buydown...).",
       basedOnQuoteId: "The earlier quote this one follows, e.g. the indicative quote behind a Loan Estimate.",
       varianceReasons: "Why this quote differs from the one it's based on: scenario changed, market moved, appraisal value, and so on.",
-      loanEstimate: "The Loan Estimate behind a provider quote: document, issue and delivery dates, and when the person indicated intent to proceed." },
+      loanEstimate: "The Loan Estimate behind a provider quote: document, issue and delivery dates, and when the person indicated intent to proceed.",
+      signature: "Optional, from 0.104.0: the provider's JWS (typ pf-quote+jwt) over the quote's canonical hash, by a key its manifest lists, so anyone holding the quote can show it came from the provider unchanged. A quote isn't a published record.",
+      cosignatures: "The provider's other signatures over the same claims: ES256 and ML-DSA together, every one verifying." },
   },
   transaction: {
     title: "Transaction", description: "A bank, card, or investment transaction, aligned to FDX and the aggregators' formats. Always sensitive; lives in the household.",

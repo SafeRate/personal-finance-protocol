@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.103`.** A patch release (0.103.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.104`.** A patch release (0.104.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -817,6 +817,18 @@ If a forwarded Loan Estimate is from a verified lender holding the household's s
 
 After receiving it, the person can sign an `intent_to_proceed` mandate bound to the Loan Estimate's hash, with the person present. Under TRID, a lender generally can't charge fees beyond a credit report until then. Counsel should confirm the rules an implementation enforces.
 
+### Signed quotes (0.104.0)
+
+A provider may sign a quote, of any kind, so the person, their agent, or a provider asked to beat it can check that it came from that provider unchanged.
+
+- The quote carries `signature`, a JWS with `typ` `pf-quote+jwt`, and `cosignatures`, by keys listed in `recordKeys` in the manifest of the provider it names, `provider.institutionId`. Like everything else signed with those keys, it is hybrid (section 11a).
+- The claims are the quote's id, the provider's institution id, `expiresAt`, and `quoteHash`. That is the canonical hash of the quote as the schema reads it, with defaults filled in and without its signatures.
+- A verifier checks keys valid at its own time, and that the key was still valid at the quote's `createdAt`. It refuses a field the signature doesn't cover, and a quote dated in the future or already expired, unless it is checking one kept for the record.
+- Signing is optional. An unsigned quote is as valid as before.
+- A signature shows where a quote came from. It doesn't make an estimate or an indicative quote binding: the quote's kind, disclosures and commitment say what it commits to.
+- A quote is never a published record. It isn't in `PUBLISHABLE`, and it goes only to the person and those they share it with.
+- In the package: `signQuote` in the main entry and on the edge signer (`personal-finance-protocol/signer`), and `quoteSignatureIssues` in `personal-finance-protocol/verify` and `/verify/edge`. `conformance/signing.json` has vectors.
+
 ### Offers to beat
 
 After one lender's Loan Estimate, the shopper can ask another lender to beat it. The schemas are `competing-offer-request` and `competing-offer-response`. The operations are `request_competing_offer`, `respond_competing_offer` and `get_competing_offer`.
@@ -1319,6 +1331,7 @@ The protocol defines the role, and any party can run one. A provider can publish
   - A registry stores the record exactly as signed. So it can't change one without the change showing.
 - **Rotating and revoking keys.** A record key can carry `validFrom` and `validUntil`. To rotate, the publisher adds the new key and gives the old one a `validUntil`, and signs the change with its current keys (see key pinning below). Retiring or revoking a key is signed too, by any one current key.
   - The publisher keeps the old key listed so what it signed still verifies.
+  - So `recordKeys` is a key history, kept in a committed or stored list with each key's `validFrom`, `validUntil` and `compromised`. It is never derived from the active signing secrets at run time: a list rebuilt from today's secrets drops retired keys on the first rotation, without the signed key change a registry needs.
   - A key that may have leaked is marked `compromised`. Its `validUntil` is set to when the leak may have started.
   - From 0.97.0 a key field that looks like a known one misspelt (`valid_until` or `ValidUntil` for `validUntil`, `compromized`) makes the key invalid. Every reader would drop it, so a retired or compromised key would stay valid while the file says otherwise. A field a key doesn't define and that resembles none of them (a later version's) is still accepted and ignored.
   - A record is judged by a trusted time, not its own `publishedAt`, which a thief could backdate. A registry judges it when it receives it and refuses one dated in the future. A mirror judges each revision by when the registry received it.
@@ -1328,14 +1341,14 @@ The protocol defines the role, and any party can run one. A provider can publish
 - **Algorithms, and hybrid signatures.** A record key is ES256, an EC P-256 JWK, or ML-DSA. ML-DSA is the post-quantum signature standard, FIPS 204.
   - An ML-DSA key is an `AKP` JWK naming `ML-DSA-44`, `ML-DSA-65` or `ML-DSA-87`, with its raw public key in `pub`. This follows the IETF draft for ML-DSA in JOSE.
   - Each signature's header names its algorithm. It must name the algorithm of the key it cites.
-  - Each signature's header also names what kind of token it is, its `typ`, such as `pf-record+jwt`, `pf-letter+jwt` or `pf-wire+jwt`. A verifier checks it, so a signature made for one kind of record can't pass as another, even under the same key.
+  - Each signature's header also names what kind of token it is, its `typ`, such as `pf-record+jwt`, `pf-letter+jwt`, `pf-wire+jwt` or `pf-quote+jwt`. A verifier checks it, so a signature made for one kind of record can't pass as another, even under the same key.
   - Keys are judged at the verifier's own time, never at a date the signed document states.
   - Signature formats don't name an algorithm: `jws`, `webauthn` and `host-attested`. The algorithm is in the signature, so a new one needs no new format name.
   - The names from before 0.54, ending in `-es256`, stay valid in signed mandates and attributions, which are stable. They mean ES256 only, as they always did.
   - Every digest names its algorithm: `<alg>:<lowercase hex>`, with `sha256`, `sha384`, `sha512`, `sha3-256` or `sha3-512`. A stronger algorithm can be added later, and a verifier reads which was used from the value.
   - Records written for 0.61.0 or later must prefix every digest. Earlier records may write bare hex, which means sha256, and comparisons treat the two forms of one sha256 as the same. Field names such as `sha256` and `preSigningSha256` are historical; the value says the algorithm.
   - Hashes are over canonical JSON: keys sorted by UTF-16 code units as in RFC 8785, no whitespace, and numbers as ECMAScript prints them. Integer-like keys such as county FIPS codes sort as strings, like any other key.
-  - Published records, prequalification letters, wire instructions, exam packages, signing evidence, person-key bindings, vouches, attributions and the project's registry index may carry `cosignatures`. These are the same claims signed by the signer's other keys.
+  - Published records, prequalification letters, wire instructions, exam packages, signing evidence, person-key bindings, vouches, attributions, signed quotes (0.104.0) and the project's registry index may carry `cosignatures`. These are the same claims signed by the signer's other keys.
   - ES256 plus ML-DSA is a hybrid signature. It holds as long as either algorithm does. So a future quantum computer able to forge ES256 couldn't forge the record.
   - Every signature present must verify. Each must be by a different key, and all must be over one payload.
   - A key marked `required` makes its algorithm mandatory for everything judged while that key is valid. So once a signer has gone hybrid, a record can't be stripped back to ES256 alone. Records from before the required key's `validFrom` are unaffected.

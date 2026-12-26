@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.104.0 — Signed quotes, and a manifest's keys kept as a history
+
+Published 2026-12-26. Minor: new optional quote fields and new entry points. Rules that are new apply to quotes written for 0.104.0. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.104.0`.
+
+- **A manifest's `recordKeys` is a key history, never derived from live secrets.** Publishers have built `recordKeys` from the signing secrets loaded at startup. That drops retired keys on the first rotation, with no `validUntil` and no signed keyChange, so registries hold the update and old signatures stop verifying. It also makes a leak impossible to mark `compromised`, and turns the edge signer's stale-key check into a comparison of the keys with themselves.
+  - The provider kit now says so in what a provider must never do, in keys.md's common mistakes, and as a milestone 1 check.
+  - PROTOCOL section 11a, the README, `createEdgeSigner` and `kidsFromManifest` say it too.
+- **`initialRecordKeysFromSecrets`**, on the new entry `personal-finance-protocol/keygen/setup`, gives the public halves of keys already held, with the `validFrom` the set took effect. It is for a setup script that writes the committed key file once, and for tests. The entry has only `node` and `bun` conditions, so a Worker bundle can't import it. It checks that the ES256 private key belongs to its public point.
+- **`kidForPublicKey(jwk, prefix?)`** on `/keygen` and `/manifest`: a key's RFC 7638 thumbprint.
+  - It hashes `crv`, `kty`, `x` and `y` for EC, or `alg`, `kty` and `pub` for ML-DSA, with SHA-256, in base64url.
+  - It refuses private members and malformed keys.
+  - For an EC key it equals the thumbprint request signing already uses.
+- **`capabilitySpecUrl(capability, version?)`** and `SPEC_BASE` on `/manifest`: the `spec` URL a manifest lists.
+- `/manifest` exports the types `ManifestInput`, `RecordKeyInput` and `ManagedHostInput`.
+- **`/schemas` carries the operations.** `protocol.OPERATIONS` (every operation's request and response schemas), `protocol.Screening` and the quote claims. The operations moved to `src/protocol/operationsSchema.ts`, which imports nothing from `node:`. The main entry exports the same objects as before, and `Screening` is now exported there too.
+- **Signed quotes** (`typ` `pf-quote+jwt`). A quote may carry `signature` and `cosignatures` by keys its provider's manifest lists. They follow the prequalification letter and property facts pattern:
+  - the claims are the quote id, the provider's institution, `expiresAt` and the canonical hash of the quote with defaults filled in;
+  - `signQuote` is in the main entry and on the edge signer, which refuses an invalid quote with `bad-quote`;
+  - `quoteSignatureIssues` is in `/verify` and `/verify/edge`. It judges keys at the verifier's time and refuses fields the signature doesn't cover. It also refuses a key retired before the quote was made, a quote dated in the future, and an expired quote unless `allowExpired` is set;
+  - a quote is not in `PUBLISHABLE` and never goes to a registry. A signature shows origin; it doesn't make an estimate or indicative quote binding;
+  - from 0.104.0 `cosignatures` need a `signature`;
+  - `conformance/signing.json` adds a signed quote and four refusals. Its other signatures were regenerated with it: they're randomized, and the claims are unchanged.
+
 ## 0.103.1 — An expired watch stays expired
 
 Published 2026-12-25. Patch, released before 0.103.0 reached npm. From the audit of 0.103.0.

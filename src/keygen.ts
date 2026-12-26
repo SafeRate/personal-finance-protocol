@@ -64,3 +64,7 @@ export async function generateRecordKeys(opts: { kidPrefix: string; mlDsa?: "ML-
     recordKeys: [{ kid: kids.es256, jwk: { kty: "EC", crv: "P-256", x: j.x, y: j.y }, ...when }, { kid: kids.mlDsa, jwk: pq.jwk, ...when, required: true }],
   };
 }
+
+// 0.104.0: a key id from the key (RFC 7638 thumbprint). The public halves of keys already held are on
+// personal-finance-protocol/keygen/setup, for setup scripts and tests only: never derive a manifest's recordKeys at run time.
+export { kidForPublicKey } from "./protocol/thumbprint";

@@ -17,6 +17,7 @@ export * from "./es256";
 export * from "./keyBindings";
 export * from "./did";
 export * from "./prequal";
+export * from "./quoteSignature";
 export * from "./publicRecord";
 export * from "./serviceReach";
 export * from "./openapi";
