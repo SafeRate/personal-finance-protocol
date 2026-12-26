@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.99/financing-product.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.100/financing-product.schema.json",
   "title": "Financing product",
   "description": "A loan, line, card, reverse mortgage, or home equity investment a provider offers: who qualifies, what secures it, its terms, and the rules that cap or exclude scenarios. The mortgage vertical (including home equity and reverse) is stable; other verticals are experimental.",
   "x-stability": "stable",
@@ -5195,11 +5195,15 @@
                           "creditPull",
                           "dti",
                           "annualIncomeCents",
+                          "incomePctOfAmiFannieMae",
+                          "incomePctOfAmiFreddieMac",
                           "zip",
                           "censusTract",
                           "countySubdivision",
                           "vaEntitlementUsedCents",
                           "vaAvailableGuarantyCents",
+                          "vaFirstUse",
+                          "vaFundingFeeExempt",
                           "vaResidualReduction",
                           "grossResidualIncomeCents",
                           "residualIncomeCents",
@@ -5212,6 +5216,7 @@
                           "rentalType",
                           "firstTimeInvestor",
                           "borrowerCount",
+                          "selfEmployed",
                           "businessOwnershipPct",
                           "housingLates30In12",
                           "housingLates30In24",
@@ -5719,11 +5724,15 @@
                               "creditPull",
                               "dti",
                               "annualIncomeCents",
+                              "incomePctOfAmiFannieMae",
+                              "incomePctOfAmiFreddieMac",
                               "zip",
                               "censusTract",
                               "countySubdivision",
                               "vaEntitlementUsedCents",
                               "vaAvailableGuarantyCents",
+                              "vaFirstUse",
+                              "vaFundingFeeExempt",
                               "vaResidualReduction",
                               "grossResidualIncomeCents",
                               "residualIncomeCents",
@@ -5736,6 +5745,7 @@
                               "rentalType",
                               "firstTimeInvestor",
                               "borrowerCount",
+                              "selfEmployed",
                               "businessOwnershipPct",
                               "housingLates30In12",
                               "housingLates30In24",
@@ -6028,6 +6038,347 @@
         "source"
       ],
       "description": "Where pricing comes from and a pointer to private values; no rate-sheet values."
+    },
+    "priceAdjustments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "agency",
+              "investor",
+              "lender"
+            ]
+          },
+          "when": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "field": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "creditScore",
+                          "coborrowerCreditScore",
+                          "cosignerCreditScore",
+                          "creditPull",
+                          "dti",
+                          "annualIncomeCents",
+                          "incomePctOfAmiFannieMae",
+                          "incomePctOfAmiFreddieMac",
+                          "zip",
+                          "censusTract",
+                          "countySubdivision",
+                          "vaEntitlementUsedCents",
+                          "vaAvailableGuarantyCents",
+                          "vaFirstUse",
+                          "vaFundingFeeExempt",
+                          "vaResidualReduction",
+                          "grossResidualIncomeCents",
+                          "residualIncomeCents",
+                          "householdSize",
+                          "residency",
+                          "incomeDocType",
+                          "incomeDocMonths",
+                          "incomeAccountType",
+                          "dscr",
+                          "rentalType",
+                          "firstTimeInvestor",
+                          "borrowerCount",
+                          "selfEmployed",
+                          "businessOwnershipPct",
+                          "housingLates30In12",
+                          "housingLates30In24",
+                          "housingLates60In12",
+                          "housingLates60In24",
+                          "housingLates90In24",
+                          "housingLates120In12",
+                          "housingLates120In36",
+                          "mortgageLates30In12",
+                          "mortgageLates30In24",
+                          "mortgageLates60In12",
+                          "mortgageLates60In24",
+                          "mortgageLates90In24",
+                          "mortgageLates120In12",
+                          "mortgageLates120In36",
+                          "monthsSinceCreditEvent",
+                          "monthsSinceBankruptcy",
+                          "bankruptciesIn84",
+                          "creditEventCount",
+                          "monthsSinceBankruptcyCh7",
+                          "monthsSinceBankruptcyCh11",
+                          "monthsSinceBankruptcyCh13",
+                          "monthsSinceForeclosure",
+                          "monthsSinceShortSale",
+                          "monthsSinceDeedInLieu",
+                          "monthsSinceNoticeOfDefault",
+                          "monthsSinceForbearance",
+                          "monthsSinceLoanModification",
+                          "monthsSinceMortgageChargeOff",
+                          "reservesMonths",
+                          "financedProperties",
+                          "youngestBorrowerAge",
+                          "nonOccupantBorrower",
+                          "nonOccupantFamily",
+                          "firstTimeBuyer",
+                          "veteran",
+                          "profession",
+                          "careerStage",
+                          "studentBorrowerType",
+                          "mlaCoveredBorrower",
+                          "newAccounts24mo",
+                          "heldProductBefore",
+                          "degreeLevel",
+                          "enrollment",
+                          "schoolId",
+                          "eligibleDepletionAssetsCents",
+                          "loanAmountCents",
+                          "termMonths",
+                          "purpose",
+                          "underwritingMethod",
+                          "usdaEligibleArea",
+                          "usdaIncomeEligible",
+                          "identityOfInterest",
+                          "occupiedMonths",
+                          "interestOnly",
+                          "cashOutCents",
+                          "ownFundsPct",
+                          "sellerConcessionPct",
+                          "seasoningMonths",
+                          "monthsOnTitle",
+                          "monthsSinceListedForSale",
+                          "rateType",
+                          "lockDays",
+                          "purchasePriceCents",
+                          "appraisedValueCents",
+                          "estimatedValueCents",
+                          "ltvValueBasisCents",
+                          "ltv",
+                          "cltv",
+                          "subordinateFinancingCents",
+                          "hcltv",
+                          "firstLienType",
+                          "firstLienBalanceCents",
+                          "homeEquityLoansLast12mo",
+                          "state",
+                          "loanLimitClass",
+                          "countyFips",
+                          "geoDesignation",
+                          "occupancy",
+                          "propertyType",
+                          "propertyStatus",
+                          "squareFeet",
+                          "acres",
+                          "decliningMarket",
+                          "units",
+                          "condoReasons",
+                          "condoReserveBudgetPct",
+                          "condoLitigationType",
+                          "condotelUnitSqft",
+                          "condoSpecialAssessmentPct",
+                          "vehicleAgeYears",
+                          "vehicleMileage",
+                          "vehicleEquityCents",
+                          "vehicleOwnership",
+                          "vehicleType",
+                          "vehicleCondition",
+                          "vehicleSellerType",
+                          "vehicleTitleStatus",
+                          "vehicleValueCents",
+                          "vehicleLtv",
+                          "vesselLengthFt",
+                          "vesselAgeYears",
+                          "vesselType",
+                          "vesselCondition",
+                          "vesselSellerType",
+                          "vesselRegistration",
+                          "vesselValueCents",
+                          "vesselLtv",
+                          "homeAgeYears",
+                          "landArrangement",
+                          "titling",
+                          "homeSections",
+                          "homeSaleType",
+                          "homeValueCents",
+                          "homeLtv",
+                          "businessAssetTypes",
+                          "pledgedAccountType",
+                          "pledgedBalanceCents",
+                          "depositLtv",
+                          "installerId",
+                          "equipmentType",
+                          "businessAgeMonths",
+                          "naics",
+                          "annualRevenueCents",
+                          "businessEmployees",
+                          "businessMeetsSizeStandard",
+                          "businessTangibleNetWorthCents",
+                          "businessNetIncomeCents",
+                          "businessOccupancyPct",
+                          "businessNewConstruction",
+                          "businessPropertyType",
+                          "businessSpecialPurposeProperty",
+                          "quoteNoteRate",
+                          "quoteApr",
+                          "quoteDiscountPoints",
+                          "quoteTotalLoanCostsCents",
+                          "balanceCents",
+                          "depositAccountType",
+                          "directDepositCents",
+                          "avgMonthlyDepositsCents",
+                          "spendByCategoryCents",
+                          "nsfCount12mo",
+                          "recurringDebtPaymentsCents",
+                          "balanceLowCents"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^attr:[a-z0-9_]+(:[a-z0-9_]+)?$"
+                      }
+                    ]
+                  },
+                  "checks": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "op": {
+                          "type": "string",
+                          "enum": [
+                            "eq",
+                            "ne",
+                            "lt",
+                            "lte",
+                            "gt",
+                            "gte",
+                            "in",
+                            "not_in",
+                            "between"
+                          ]
+                        },
+                        "value": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": [
+                                  "number",
+                                  "string"
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "op",
+                        "value"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "field",
+                  "checks"
+                ]
+              },
+              {
+                "$ref": "#/$defs/__schema0"
+              }
+            ]
+          },
+          "pointsDelta": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 100
+          },
+          "rateDelta": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 100
+          },
+          "waives": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "agency"
+              },
+              {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                }
+              }
+            ]
+          },
+          "cites": {
+            "type": "object",
+            "properties": {
+              "document": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "section": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "checkedAt": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              }
+            },
+            "required": [
+              "document"
+            ],
+            "additionalProperties": false
+          },
+          "note": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "key",
+          "source",
+          "when"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Price adjustments the provider chooses to show (experimental): published agency adjustments and their waivers, or its own, each with its condition and the points or rate it moves in the borrower's direction. Never the base rate sheet, and never a rate commitment."
     }
   },
   "required": [
@@ -6073,11 +6424,15 @@
                           "creditPull",
                           "dti",
                           "annualIncomeCents",
+                          "incomePctOfAmiFannieMae",
+                          "incomePctOfAmiFreddieMac",
                           "zip",
                           "censusTract",
                           "countySubdivision",
                           "vaEntitlementUsedCents",
                           "vaAvailableGuarantyCents",
+                          "vaFirstUse",
+                          "vaFundingFeeExempt",
                           "vaResidualReduction",
                           "grossResidualIncomeCents",
                           "residualIncomeCents",
@@ -6090,6 +6445,7 @@
                           "rentalType",
                           "firstTimeInvestor",
                           "borrowerCount",
+                          "selfEmployed",
                           "businessOwnershipPct",
                           "housingLates30In12",
                           "housingLates30In24",

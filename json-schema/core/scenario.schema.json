@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.99/scenario.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.100/scenario.schema.json",
   "title": "Scenario",
   "description": "The anonymous facts needed to price something. Strict: identity fields are rejected.",
   "x-stability": "stable",
@@ -1102,10 +1102,19 @@
           "minimum": -9007199254740991,
           "maximum": 9007199254740991
         },
+        "vaFirstUse": {
+          "type": "boolean"
+        },
+        "vaFundingFeeExempt": {
+          "type": "boolean"
+        },
         "vaResidualReduction": {
           "type": "boolean"
         },
         "firstTimeInvestor": {
+          "type": "boolean"
+        },
+        "selfEmployed": {
           "type": "boolean"
         },
         "businessOwnershipPct": {
@@ -1115,7 +1124,7 @@
         }
       },
       "additionalProperties": false,
-      "description": "What qualifies the shopper for some programs, without identifying them: first-time buyer, veteran, profession and career stage, the youngest borrower's age, financed properties, whether a borrower won't occupy the property (and is family), VA entitlement in use, and whether VA's 5% residual reduction applies."
+      "description": "What qualifies the shopper for some programs, without identifying them: first-time buyer, veteran, profession and career stage, the youngest borrower's age, financed properties, whether a borrower won't occupy the property (and is family), VA entitlement in use, whether VA's 5% residual reduction applies, whether this is the Veteran's first use of the benefit and whether they're exempt from the funding fee, and whether a borrower is self-employed."
     },
     "student": {
       "type": "object",

@@ -5,7 +5,7 @@
 import { currencyMismatch } from "./caps";
 import type { z } from "zod";
 import { FIELDS, type FieldDef, type FieldId } from "../core/fields";
-import { capExclusive, capValue, type EligibilityRule, dollars } from "../core/primitives";
+import { capExclusive, capValue, type ConditionGroupT, type ConditionT, type EligibilityRule, type PriceAdjustmentRuleT, type PriceAdjustmentT, dollars } from "../core/primitives";
 import type { FinancingProduct } from "../core/financingProduct";
 import { msg, type MessageT } from "../core/messages";
 import { resolvePath, type Context } from "./resolve";
@@ -98,6 +98,42 @@ function evalWhen(when: unknown, ctx: Context, cache: Cache, used: FieldUse[]): 
     return rs.includes(false) ? false : rs.includes("unknown") ? "unknown" : true;
   }
   return w.checks!.every((c) => test(def, c.op, u.value, c.value));
+}
+
+/**
+ * Evaluates one condition or condition group against a context (0.100.0), the way rules are: true, false, or "unknown"
+ * when a value it tests is missing (or a self-reported band spans a check). fieldsUsed says what it read and from where.
+ * Pass one cache to evaluate a whole table of conditions against the same context, so each field resolves once.
+ */
+export function evaluateCondition(when: ConditionT | ConditionGroupT, ctx: Context, cache: Cache = new Map()): { result: true | false | "unknown"; fieldsUsed: FieldUse[] } {
+  const fieldsUsed: FieldUse[] = [];
+  return { result: evalWhen(when, ctx, cache, fieldsUsed), fieldsUsed };
+}
+
+/**
+ * The price adjustments that apply to a scenario (0.100.0, experimental), as a quote would list them. A matching waiver
+ * takes off the adjustments it names, or every agency adjustment for "agency" (not other waivers); the totals leave
+ * waived ones out. An adjustment whose condition can't be decided is in `unknown`, with the fields to ask for.
+ */
+export function priceAdjustmentsFor(rules: PriceAdjustmentRuleT[] = [], ctx: Context, cache: Cache = new Map()):
+  { applied: PriceAdjustmentT[]; unknown: { key: string; needs: string[] }[]; pointsDelta: number; rateDelta: number } {
+  const matched: PriceAdjustmentRuleT[] = [], unknown: { key: string; needs: string[] }[] = [];
+  for (const r of rules) {
+    const { result, fieldsUsed } = evaluateCondition(r.when, ctx, cache);
+    if (result === true) matched.push(r);
+    else if (result === "unknown") unknown.push({ key: r.key, needs: [...new Set(fieldsUsed.filter((u) => u.value === undefined || isBand(u.value)).flatMap((u) => toAsk(ctx, u.field, cache)))] });
+  }
+  const waiverOf = (r: PriceAdjustmentRuleT) => matched.find((w) => w !== r && w.waives && !r.waives
+    && (w.waives === "agency" ? r.source === "agency" : w.waives.includes(r.key)));
+  let pointsDelta = 0, rateDelta = 0;
+  const applied = matched.map((r): PriceAdjustmentT => {
+    const by = waiverOf(r);
+    if (!by) { pointsDelta += r.pointsDelta ?? 0; rateDelta += r.rateDelta ?? 0; }
+    return { key: r.key, label: r.label ?? r.key, source: r.source, ...(r.pointsDelta != null && { pointsDelta: r.pointsDelta }), ...(r.rateDelta != null && { rateDelta: r.rateDelta }),
+      ...(r.waives && { waives: r.waives }), ...(by && { waived: true, waivedBy: by.key }) };
+  });
+  // three decimals, so 0.25 + 0.125 doesn't print as 0.37500000000000006
+  return { applied, unknown, pointsDelta: Math.round(pointsDelta * 1000) / 1000, rateDelta: Math.round(rateDelta * 1000) / 1000 };
 }
 
 const fmt = (field: string, v: unknown) => {

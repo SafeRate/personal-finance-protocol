@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.99/quote.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.100/quote.schema.json",
   "title": "Quote",
   "description": "A publisher's estimate or a provider's quote, with fees, payment schedule, disclosures, documents, per-subject lines, and any commitment.",
   "x-stability": "stable",
@@ -830,6 +830,75 @@
             "lenderCredit": {
               "default": 0,
               "type": "number"
+            },
+            "priceAdjustments": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "agency",
+                      "investor",
+                      "lender"
+                    ]
+                  },
+                  "pointsDelta": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "rateDelta": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100
+                  },
+                  "waives": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "const": "agency"
+                      },
+                      {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                        }
+                      }
+                    ]
+                  },
+                  "waived": {
+                    "type": "boolean"
+                  },
+                  "waivedBy": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "key",
+                  "label",
+                  "source"
+                ],
+                "additionalProperties": false
+              }
             },
             "apr": {
               "type": "number"

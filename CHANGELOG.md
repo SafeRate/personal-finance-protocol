@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.100.0 — Price adjustments, and fields pricing tests
+
+Published 2026-12-25. Minor: new fields, scenario values and an experimental price adjustment schema. Records written for earlier versions are unaffected.
+
+- **Price adjustments (experimental).** Base rate sheets stay private, but many adjustments are published, and a lender may choose to show its own so an agent can explain a price.
+  - `PriceAdjustmentRule`, on a financing product's new `priceAdjustments`: a key, an optional plain-text label, a source (`agency`, `investor`, `lender`), a condition (`when`), and `pointsDelta`, `rateDelta` or `waives` (`"agency"`, or adjustment keys). Published ones can cite their document, section and check date.
+  - `PriceAdjustment`, on a financing quote's new `detail.priceAdjustments`: what applied, with `waived` and `waivedBy` for those a waiver took off.
+  - Signs are the borrower's, like `discountPoints`: positive points cost more, and positive rate raises the note rate.
+  - Keys are unique; a waiver names adjustments in the list, never itself; and conditions get the same checks as a credit product's eligibility rules, so an adjustment can't test age or household size. Labels and notes are plain text.
+  - `priceAdjustmentsFor(rules, ctx)` lists what applies to a scenario, what's waived, what can't be decided yet (with the fields to ask for), and the totals.
+- **`evaluateCondition(when, ctx, cache?)`** decides one condition or condition group the way rules are decided: true, false, or `"unknown"`, with the fields it read. Share one cache across a table so each field resolves once.
+- **Types for conditions:** `ConditionT`, `CheckT` and `CheckOp` are exported, for code that imports types only.
+- **New fields:**
+  - `selfEmployed`: stated in `scenario.borrower.selfEmployed`, or derived from any borrower's self-employment income in the household.
+  - `vaFirstUse` and `vaFundingFeeExempt`, in `scenario.borrower`: the VA funding fee depends on both (38 U.S.C. 3729). A subsequent use pays the higher fee even when the entitlement was restored.
+  - `incomePctOfAmiFannieMae` and `incomePctOfAmiFreddieMac`: qualifying income as a percentage of that agency's tract AMI. Each agency publishes its own AMI, so each field names whose it divides by, and with no table from that agency it's unknown, never another agency's. The agencies' tables can't be republished, so the caller supplies them in the context's limits, or supplies the percentage in inputs.
+- **Documentation:**
+  - A product's `borrower.residencies` listing all six residencies accepts any, and screening never asks for residency; a shorter list asks when the scenario doesn't say.
+  - `SCHEMA_VERSION` is the installed package's version, not the version to stamp on documents: a document keeps the version it was written for.
+
 ## 0.99.0 — USDA's income limits, and HUD's 2027 limits
 
 Published 2026-12-22. Minor: one new limit kind (`usda_guaranteed_income`). The registry gains three tables.

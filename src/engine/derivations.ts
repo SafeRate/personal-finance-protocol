@@ -116,6 +116,24 @@ export const DERIVATIONS: Record<string, (get: Get, ctx: Context, inputs: string
     const rows = (h?.income ?? []).filter((i) => borrowers.has(i.personId));
     return rows.length ? { value: rows.reduce((a, i) => a + i.monthlyCents.value, 0) * 12 } : undefined;
   },
+  /** Whether any borrower has self-employment income in the household: unknown when the household lists no borrower income. */
+  selfEmployed(_get, ctx) {
+    const h = ctx.household as { people?: { id: string; roles: string[] }[]; income?: { personId: string; kind: string }[] } | undefined;
+    const borrowers = new Set((h?.people ?? []).filter((p) => p.roles.some((r) => r === "borrower" || r === "coborrower")).map((p) => p.id));
+    const rows = (h?.income ?? []).filter((i) => borrowers.has(i.personId));
+    return rows.length ? { value: rows.some((i) => i.kind === "self_employment") } : undefined;
+  },
+  /**
+   * Income as a percentage of one publisher's tract area median income (inputs: the income field, the tract field, the
+   * publisher). Each agency publishes its own AMI, so the field names whose; no table from that publisher: unknown.
+   */
+  incomePctOfAmi(get, ctx, [incomeField, tractField, publisher]) {
+    const income = get(incomeField).value as number | undefined, tract = get(tractField).value as string | undefined;
+    const asOf = ctx.asOf ?? (resolvePath(ctx, "scenario.asOf") as string | undefined);
+    if (income == null || !tract || !asOf) return undefined;
+    const ami = lookupLimit(ctx.limits ?? [], "area_median_income", asOf, undefined, undefined, { keyedBy: "census_tract", tract, publisher });
+    return ami?.valueCents ? { value: pctUp(income, ami.valueCents) } : undefined;
+  },
   /** Loan amount over a collateral value (vehicle, vessel, manufactured home): inputs are the loan and the value field. */
   collateralLtv(get, _ctx, inputs) {
     const loan = get(inputs[0]).value as number | undefined, value = get(inputs[1]).value as number | undefined;

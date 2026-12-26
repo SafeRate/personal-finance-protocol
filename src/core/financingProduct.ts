@@ -7,7 +7,7 @@ import { writtenFor, SINCE_0_50, SINCE_0_63, SINCE_0_64, referenceShapeIssues, n
 import { z } from "zod";
 import {
   Range, Cents, CentsRange, Pct, Months, CreditModel, creditScoreScale, Bureau, IsoDate, GeoEligibility, Residency, BorrowerRole, RecordMeta,
-  Fee, Disclosure, ProductRule, PricingRef, Questionnaire, LocaleFields, LocalizedText, RecordId, SchemaVersion, TermKey, duplicateKeys , CREDIT_EVENTS } from "./primitives";
+  Fee, Disclosure, ProductRule, PricingRef, PriceAdjustmentRule, Questionnaire, LocaleFields, LocalizedText, RecordId, SchemaVersion, TermKey, duplicateKeys , CREDIT_EVENTS } from "./primitives";
 import { RateSpec } from "./referenceIndex";
 import { INCOME_LIMITS } from "./limits";
 import { ruleIssues } from "../engine/ruleCheck";
@@ -171,6 +171,10 @@ export const BorrowerQualifiers = z.object({
 export const BorrowerEligibility = z.object({
   credit: CreditPolicy,
   dti: Range.optional(),
+  /**
+   * The residencies the product accepts. Listing all six means it accepts any, and screening never asks for residency;
+   * a shorter list asks when the scenario doesn't say.
+   */
   residencies: z.array(Residency).min(1),
   visaClasses: z.array(z.string()).optional(),
   incomeDocs: z.array(IncomeDocOption).min(1),
@@ -797,6 +801,8 @@ export const FinancingProduct = z
     /** The guideline these terms follow. The product still states every term; compareToGuideline shows where it differs. */
     basedOn: z.object({ guidelineId: RecordId, version: z.string().min(1) }).optional(),
     pricing: PricingRef.optional(),
+    /** Price adjustments the provider chooses to show (0.100.0, experimental): published agency ones, or its own. Never its base rate sheet. */
+    priceAdjustments: z.array(PriceAdjustmentRule).optional(),
   })
   .superRefine((p, ctx) => {
   digestsNameAlgorithm(p, ["meta.sources[].hash"], ctx);   // 0.61.0: a digest names its algorithm
@@ -915,7 +921,7 @@ export const FinancingProduct = z
     }
 
     // product terms are keyed, and keys are unique in their list
-    for (const [list, items] of [["rules", p.rules], ["fees", p.fees]] as [string, { key?: string }[] | undefined][])
+    for (const [list, items] of [["rules", p.rules], ["fees", p.fees], ["priceAdjustments", p.priceAdjustments]] as [string, { key?: string }[] | undefined][])
       for (const k of duplicateKeys(items)) issue([list], `duplicate key ${k}`);
     p.fees.forEach((f, i) => { if (!f.key) issue(["fees", String(i), "key"], "a product's fees are keyed"); });
     if (p.extension.vertical === "card" && p.extension.rewards)
@@ -924,6 +930,15 @@ export const FinancingProduct = z
     // rules must use real fields with values of the right type (integer cents, valid enum values...)
     // an omitted version ("") is judged by the earliest rules
     for (const m of ruleIssues(p.rules, "rules", writtenFor(p.schemaVersion, SINCE_0_50), p.schemaVersion ?? "", true)) issue(["rules"], m);
+    // 0.100.0: price adjustments test fields the way rules do (the same fair-lending check), and a waiver names adjustments in the list
+    for (const m of ruleIssues(p.priceAdjustments, "priceAdjustments", true, p.schemaVersion ?? "", true)) issue(["priceAdjustments"], m);
+    const adjKeys = new Set((p.priceAdjustments ?? []).map((a) => a.key));
+    (p.priceAdjustments ?? []).forEach((a, i) => {
+      for (const w of Array.isArray(a.waives) ? a.waives : []) {
+        if (w === a.key) issue(["priceAdjustments", i, "waives"], "an adjustment doesn't waive itself");
+        else if (!adjKeys.has(w)) issue(["priceAdjustments", i, "waives"], `waives ${w}, which isn't in the list`);
+      }
+    });
 
     // SBA: a 504 product states its structure (0.63.0; records written for an earlier version keep its rules), and a fee
     // schedule isn't for a fiscal year that ended before the product took effect (SBA's year ends September 30)

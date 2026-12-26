@@ -6,7 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import { checkGeography } from "../src/engine/geo";
-import { getField } from "../src/engine/evaluate";
+import { evaluateCondition, getField, priceAdjustmentsFor } from "../src/engine/evaluate";
 import { screenDepositProduct } from "../src/engine/deposits";
 import { screenInsuranceProduct } from "../src/engine/insurance";
 import { compareRules } from "../src/engine/guidelines";
@@ -16,7 +16,8 @@ import { InsuranceProduct } from "../src/extensions/insurance";
 import { FinancingProduct } from "../src/core/financingProduct";
 import { Guideline } from "../src/core/guideline";
 import { Household, Scenario } from "../src/core/shopper";
-import { GeoEligibility } from "../src/core/primitives";
+import { ConditionGroup, GeoEligibility, PriceAdjustment, type CheckOp, type ConditionT } from "../src/core/primitives";
+import { LimitTable } from "../src/core/limits";
 import type { Context } from "../src/engine/resolve";
 
 let failures = 0, passes = 0;
@@ -198,6 +199,57 @@ const show = (r: { decision: string; messages: { code: string; field?: string; c
   const p = FinancingProduct.parse({ ...fin.find((x) => x.name === "conventionalWithOverlay")!.record, rules: [rule] });
   const cmp = compareRules(p, withTerm);
   report(!cmp.differences.some((d) => d.differences.some((x) => x.cap === "maxCashOutCents" && x.guideline === 30000000)), "guidelines: maxCashOutCents isn't read from a product path that doesn't exist", JSON.stringify(cmp.regions.map((r) => r.summary)).slice(0, 300));
+}
+
+// ---------------------------------------------------------------- 0.100.0: evaluateCondition, and the fields pricing rules test
+{
+  const ami = (publisher: string, cents: number) => LimitTable.parse({ id: `pfp:example-${publisher.toLowerCase().replace(/ /g, "-")}-ami`, schemaVersion: "0.100.0", limit: "area_median_income", keyedBy: "census_tract", publisher,
+    effectiveFrom: "2026-01-01", source: { document: "Example table", section: "1" }, checkedAt: "2026-12-25", amountsCents: { "17031010100": cents } });
+  const limits = [ami("Fannie Mae", 10000000), ami("Freddie Mac", 12500000)];
+  const scenario = Scenario.parse({ ...EV.baseScenario, asOf: "2026-12-25", annualIncomeCents: 8000001, geo: { state: "IL", county: "17031", tract: "17031010100" },
+    borrower: { firstTimeBuyer: true, vaFirstUse: false, vaFundingFeeExempt: true } });
+  const ctx: Context = { scenario, limits };
+  const fannie = getField(ctx, "incomePctOfAmiFannieMae"), freddie = getField(ctx, "incomePctOfAmiFreddieMac");
+  report(fannie.value === 80.001 && freddie.value === 64.001, "incomePctOfAmi: each field divides by its own publisher's tract AMI, rounded up", `${fannie.value} ${freddie.value}`);
+  report(getField({ scenario, limits: [limits[1]] }, "incomePctOfAmiFannieMae").value === undefined, "incomePctOfAmi: no Fannie Mae table means unknown, never another publisher's AMI");
+  report(getField({ scenario, limits: [], inputs: { incomePctOfAmiFannieMae: 75 } }, "incomePctOfAmiFannieMae").value === 75, "incomePctOfAmi: a caller's computed value is used when there's no table");
+  report(getField(ctx, "vaFirstUse").value === false && getField(ctx, "vaFundingFeeExempt").value === true, "vaFirstUse and vaFundingFeeExempt read from scenario.borrower");
+
+  // selfEmployed: stated, or derived from the borrowers' income
+  const household = Household.parse(JSON.parse(readFileSync("conformance/household.json", "utf8")).valid[0].record);
+  const borrowerId = household.people.find((p) => p.roles.some((r) => r === "borrower"))!.id;
+  const withKind = (kind: "wage" | "self_employment") => ({ ...household, income: [{ personId: borrowerId, kind, monthlyCents: household.income[0].monthlyCents }] });
+  report(getField({ household: withKind("self_employment") } as Context, "selfEmployed").value === true, "selfEmployed: derived from a borrower's self-employment income");
+  report(getField({ household: withKind("wage") } as Context, "selfEmployed").value === false, "selfEmployed: false when the borrowers' income is all wages");
+  report(getField({ scenario: Scenario.parse({ ...EV.baseScenario, borrower: { selfEmployed: true } }) }, "selfEmployed").value === true, "selfEmployed: stated in the scenario");
+
+  // evaluateCondition: one condition, a group, an unknown, and one cache across a table
+  const waiver: ConditionT = { field: "incomePctOfAmiFannieMae", checks: [{ op: "lte", value: 100 }] };
+  const group = ConditionGroup.parse({ join: "and", conditions: [waiver, { field: "firstTimeBuyer", checks: [{ op: "eq", value: true }] }] });
+  const cache = new Map();
+  const a = evaluateCondition(waiver, ctx, cache), b = evaluateCondition(group, ctx, cache);
+  report(a.result === true && b.result === true && b.fieldsUsed.map((u) => u.field).join() === "incomePctOfAmiFannieMae,firstTimeBuyer", "evaluateCondition: a condition and a group, with the fields used", JSON.stringify(b));
+  report(cache.has("incomePctOfAmiFannieMae") && cache.get("incomePctOfAmiFannieMae") === a.fieldsUsed[0], "evaluateCondition: a shared cache resolves each field once");
+  const op: CheckOp = "gt";
+  report(evaluateCondition({ field: "selfEmployed", checks: [{ op: "eq", value: true }] }, ctx).result === "unknown"
+    && evaluateCondition({ join: "or", conditions: [{ field: "selfEmployed", checks: [{ op: "eq", value: true }] }, { field: "annualIncomeCents", checks: [{ op, value: 1 }] }] }, ctx).result === true,
+    "evaluateCondition: a missing value is unknown, and an or-group with a true branch is true");
+
+  // priceAdjustmentsFor: what applies, what a waiver takes off, and what's unknown
+  const product = FinancingProduct.parse((load("financing-product.json").valid as { name: string; record: unknown }[]).find((x) => x.name === "conventionalPriceAdjustments")!.record);
+  const condo = (firstTimeBuyer: boolean) => ({ scenario: Scenario.parse({ ...EV.baseScenario, asOf: "2026-12-25", purpose: "purchase", amountCents: 32000000, creditScore: { score: 690, pull: "soft" },
+    annualIncomeCents: 9000000, geo: { state: "IL", county: "17031", tract: "17031010100" }, borrower: { firstTimeBuyer, selfEmployed: false },
+    collateral: [{ kind: "property", propertyType: "condo", purchasePriceCents: 40000000, appraisedValueCents: 40000000 }] }), limits } as Context);
+  const plain = priceAdjustmentsFor(product.priceAdjustments, condo(false));
+  report(plain.pointsDelta === 2 && plain.rateDelta === 0 && plain.applied.map((a) => a.key).join() === "condo-ltv-75,score-680-699-ltv-80" && plain.unknown.length === 0,
+    "priceAdjustmentsFor: matching agency adjustments add up, in the borrower's direction", JSON.stringify(plain));
+  const waived = priceAdjustmentsFor(product.priceAdjustments, condo(true));
+  report(waived.pointsDelta === 0 && waived.applied.filter((a) => a.waived).every((a) => a.waivedBy === "first-time-buyer-waiver") && waived.applied.filter((a) => a.waived).length === 2,
+    "priceAdjustmentsFor: an agency waiver takes off the agency adjustments, and says so", JSON.stringify(waived.applied));
+  report(waived.applied.every((a) => PriceAdjustment.safeParse(a).success), "priceAdjustmentsFor: what it lists is a valid quote price adjustment");
+  const noIncome = priceAdjustmentsFor(product.priceAdjustments, { ...condo(true), scenario: { ...(condo(true).scenario as object), annualIncomeCents: undefined } } as Context);
+  report(noIncome.unknown.some((u) => u.key === "first-time-buyer-waiver" && u.needs.includes("annualIncomeCents")) && noIncome.pointsDelta === 2,
+    "priceAdjustmentsFor: an undecided waiver is unknown, with the field to ask for, and takes nothing off", JSON.stringify(noIncome.unknown));
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);

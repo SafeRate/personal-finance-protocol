@@ -1,4 +1,4 @@
-# Field dictionary (v0.99)
+# Field dictionary (v0.100)
 
 Every field a product rule, screener, watch, or intent mandate can test. Generated from `src/core/fields.ts`.
 
@@ -14,11 +14,15 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `creditPull` | enum: self_reported, soft, hard, tri_merge | `scenario.creditScore.pull` | How the score was obtained. |
 | `dti` | pct | `scenario.dti` | Debt-to-income ratio. |
 | `annualIncomeCents` | cents | `scenario.annualIncomeCents` | Qualifying annual income: stated in the scenario, or the borrowers' monthly income in the household × 12. |
+| `incomePctOfAmiFannieMae` | pct | derived from `annualIncomeCents`, `censusTract`, `Fannie Mae` | Qualifying annual income as a percentage of Fannie Mae's area median income for the property's census tract, rounded up to three decimals, for rules such as a price adjustment waived at or below 100% of AMI. It needs Fannie Mae's AMI table in the context's limits (the registry can't republish it); a caller that computed it supplies it in inputs (from 0.100.0). |
+| `incomePctOfAmiFreddieMac` | pct | derived from `annualIncomeCents`, `censusTract`, `Freddie Mac` | Qualifying annual income as a percentage of Freddie Mac's area median income for the property's census tract, rounded up to three decimals. It needs Freddie Mac's AMI table in the context's limits (the registry can't republish it); a caller that computed it supplies it in inputs (from 0.100.0). |
 | `zip` | string | `scenario.geo.zip` | Five-digit ZIP code of the property or shopper, for products offered by ZIP code. |
 | `censusTract` | string | `scenario.geo.tract` | Eleven-digit census tract of the property, for tract-level area median income. |
 | `countySubdivision` | string | `scenario.geo.countySubdivision` | Five-digit county subdivision FIPS of the property (a town in New England), for HUD income limits there. Elsewhere HUD's areas are whole counties. |
 | `vaEntitlementUsedCents` | cents | `scenario.borrower.vaEntitlementUsedCents` | VA guaranty entitlement the Veteran has in use and not restored (0 for full entitlement), e.g. on a VA loan they're keeping. |
 | `vaAvailableGuarantyCents` | cents | derived from `loanAmountCents`, `vaEntitlementUsedCents`, `countyFips` | VA guaranty available on this loan, from the Veteran's entitlement in use, the loan amount, and (for partial entitlement above $144,000) the county's one-unit conforming limit. |
+| `vaFirstUse` | boolean | `scenario.borrower.vaFirstUse` | Whether this loan is the Veteran's first use of the VA home loan benefit, for the funding fee (38 U.S.C. 3729): a later use pays the subsequent-use fee on a purchase with under 5% down, even when the entitlement was restored (from 0.100.0). |
+| `vaFundingFeeExempt` | boolean | `scenario.borrower.vaFundingFeeExempt` | Whether the Veteran is exempt from the VA funding fee (38 U.S.C. 3729(c)), e.g. receiving compensation for a service-connected disability (from 0.100.0). |
 | `vaResidualReduction` | boolean | `scenario.borrower.vaResidualReduction` | Whether VA's 5% reduction of the residual income guideline applies: an active duty or retired service member, or a borrower who will use nearby military facilities. |
 | `grossResidualIncomeCents` | cents | `scenario.grossResidualIncomeCents` | Monthly gross qualifying income less total monthly debt, the residual income some lenders test (VA's residualIncomeCents is net of taxes and shelter expense). |
 | `residualIncomeCents` | cents | `scenario.residualIncomeCents` | Monthly residual income: net income left after the housing payment, debts and obligations, and taxes, to cover family living expenses (VA Form 26-6393, item 43). |
@@ -31,6 +35,7 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `rentalType` | enum: long_term_lease, unleased, short_term | `scenario.rentalType` | How an investment property's rent is used: an executed long-term lease, unleased (market rent), or short-term (vacation) rental. |
 | `firstTimeInvestor` | boolean | `scenario.borrower.firstTimeInvestor` | Whether no borrower has owned an investment property in the last two years. |
 | `borrowerCount` | integer | `scenario.borrowerCount` | Borrowers on the loan. |
+| `selfEmployed` | boolean | `scenario.borrower.selfEmployed` | Whether a borrower is self-employed: stated in the scenario, or any borrower's self-employment income in the household (from 0.100.0). |
 | `businessOwnershipPct` | pct | `scenario.borrower.businessOwnershipPct` | The self-employed borrower's ownership share of their business, percent. |
 | `housingLates30In12` | integer | derived from `housing`, `30`, `12` | Late mortgage or rent payments of 30 days or more in the last 12 months (a 60-day late counts too), from the scenario's credit history. |
 | `housingLates30In24` | integer | derived from `housing`, `30`, `24` | Late mortgage or rent payments of 30 days or more in the last 24 months (a 60-day late counts too), from the scenario's credit history. |

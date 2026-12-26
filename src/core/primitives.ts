@@ -450,9 +450,13 @@ export const Check = z.object({
 export const AttrRef = z.string().regex(/^attr:[a-z0-9_]+(:[a-z0-9_]+)?$/, "attribute refs look like attr:<id> or attr:x_<carrier>:<id>");
 export const Condition = z.object({ field: z.union([FieldIdSchema, AttrRef]), checks: z.array(Check).min(1) });
 
+/** The types of a check, its operator, and a condition (0.100.0), for code that imports types only. */
+export type CheckT = z.infer<typeof Check>;
+export type CheckOp = CheckT["op"];
+export type ConditionT = z.infer<typeof Condition>;
 export interface ConditionGroupT {
   join: "and" | "or";
-  conditions: Array<z.infer<typeof Condition> | ConditionGroupT>;
+  conditions: Array<ConditionT | ConditionGroupT>;
 }
 /** How deep condition groups may nest: far more than any rule needs, and checked before parsing, so a hostile record can't overflow the stack. */
 export const MAX_CONDITION_DEPTH = 16;
@@ -517,6 +521,55 @@ export const ProductRule = EligibilityRule.refine((r) => r.effect !== "cap" || O
   { path: ["caps"], message: "a cap rule names at least one cap" })
   .refine((r) => r.effect !== "adjust" || Object.keys(r.adjust ?? {}).length > 0, { path: ["adjust"], message: "an adjust rule names at least one adjustment" })
   .refine((r) => r.effect === "adjust" || !r.adjust, { path: ["adjust"], message: "only an adjust rule carries adjust" });
+
+/**
+ * Price adjustments (0.100.0, experimental). A base rate sheet stays private, but many adjustments are published (an
+ * agency's loan-level price adjustments and their waivers), and a lender may choose to show its own, so an agent can
+ * explain a price. Showing them is optional, and they're never a rate commitment: a quote is.
+ *
+ * Signs are the borrower's, like a quote's discountPoints: pointsDelta is points of the loan amount, positive costs the
+ * borrower more and negative is a credit; rateDelta is percentage points on the note rate, positive raises it. (A
+ * secondary desk's price runs the other way, where -0.75 is worse; convert before writing.)
+ */
+export const PriceAdjustmentSource = z.enum(["agency", "investor", "lender"]);
+const Delta = z.number().min(-100).max(100);
+/** What waives adjustments: every matching agency adjustment, or the ones named by key. */
+const Waives = z.union([z.literal("agency"), z.array(TermKey).min(1)]);
+const movesPrice = (a: { pointsDelta?: number; rateDelta?: number; waives?: unknown }) => a.pointsDelta != null || a.rateDelta != null || a.waives != null;
+const MOVES_PRICE = "an adjustment moves points or rate, or waives others";
+
+/** A price adjustment a product or a published matrix states: when it applies, and what it moves or waives. */
+export const PriceAdjustmentRule = z.strictObject({
+  key: TermKey,
+  /** A plain-language name an agent can quote, e.g. "Condo, LTV above 75%". */
+  label: PlainText(200, 1).optional(),
+  source: PriceAdjustmentSource,
+  when: z.union([Condition, ConditionGroup]),
+  pointsDelta: Delta.optional(),
+  rateDelta: Delta.optional(),
+  waives: Waives.optional(),
+  /** Where a published adjustment comes from: the document and section (an agency's matrix), and when it was checked. */
+  cites: z.strictObject({ document: PlainText(300, 1), section: PlainText(200, 1).optional(), url: z.url().optional(), checkedAt: IsoDate.optional() }).optional(),
+  note: PlainText(1000).optional(),
+}).refine(movesPrice, { message: MOVES_PRICE });
+
+/** A price adjustment that applied to a quote: what it moved, or that a waiver took it off (waived, waivedBy). */
+export const PriceAdjustment = z.strictObject({
+  key: TermKey,
+  label: PlainText(200, 1),
+  source: PriceAdjustmentSource,
+  pointsDelta: Delta.optional(),
+  rateDelta: Delta.optional(),
+  /** A waiver that applied: the adjustments it took off. */
+  waives: Waives.optional(),
+  waived: z.boolean().optional(),
+  /** The waiver's key; the waiver is in the list too. */
+  waivedBy: TermKey.optional(),
+  note: PlainText(500).optional(),
+}).refine(movesPrice, { message: MOVES_PRICE })
+  .refine((a) => !a.waivedBy || a.waived === true, { path: ["waivedBy"], message: "only a waived adjustment names what waived it" });
+export type PriceAdjustmentRuleT = z.infer<typeof PriceAdjustmentRule>;
+export type PriceAdjustmentT = z.infer<typeof PriceAdjustment>;
 
 /** Pricing stays private; the open schema only says where it lives. */
 export const PricingRef = z.object({

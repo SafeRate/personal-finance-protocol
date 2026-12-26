@@ -5,7 +5,7 @@
  */
 import { writtenFor, SINCE_0_50, SINCE_0_59, SINCE_0_98, referenceShapeIssues, ordered } from "./primitives";
 import { z } from "zod";
-import { Cents, Currency, Disclosure, Fee, Headline, IsoDateTime, LanguageTag, PaymentPeriod, SchemaVersion, RecordId, TermKey } from "./primitives";
+import { Cents, Currency, Disclosure, Fee, Headline, IsoDateTime, LanguageTag, PaymentPeriod, SchemaVersion, RecordId, TermKey, PriceAdjustment, duplicateKeys } from "./primitives";
 import { RateLimits } from "./referenceIndex";
 import { EndorsementEntry, PolicyTerm, QuotedDeductible, QuotedValuation, Mortgagees, FinancialStrengthRatings, deductibleCents, repeatedPerils } from "./propertyInsurance";
 
@@ -129,6 +129,18 @@ export const FinancingQuoteDetail = z.object({
   discountPoints: z.number().default(0),
   /** Lender credit in points, like discountPoints: percent of the loan amount (0.5 = 0.5%), not cents (engine/options.ts nets the two). */
   lenderCredit: z.number().default(0),
+  /**
+   * The price adjustments behind this price, as far as the provider chooses to show them (0.100.0, experimental): each
+   * one's points or rate, in the borrower's direction like discountPoints, and which a waiver took off. They explain a
+   * price; noteRate and discountPoints are still the quote.
+   */
+  priceAdjustments: z.array(PriceAdjustment).optional().superRefine((list, ctx) => {
+    for (const k of duplicateKeys(list)) ctx.addIssue({ code: "custom", message: `duplicate key ${k}` });
+    const keys = new Set((list ?? []).map((a) => a.key));
+    (list ?? []).forEach((a, i) => {
+      if (a.waivedBy && !keys.has(a.waivedBy)) ctx.addIssue({ code: "custom", path: [i, "waivedBy"], message: `waived by ${a.waivedBy}, which isn't in the list` });
+    });
+  }),
   apr: z.number().optional(),                // required on provider quotes (validator)
   aprMethod: z.literal("reg_z_actuarial").optional(),
   /**

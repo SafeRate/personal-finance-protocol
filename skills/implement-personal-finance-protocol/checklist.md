@@ -1,7 +1,7 @@
-# Requirements checklist (v0.99)
+# Requirements checklist (v0.100)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 340 statements:
-2 SHOULD NOT, 113 MUST NOT, 62 MUST, 12 SHOULD, 40 REFUSED, 66 ONLY, 45 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 341 statements:
+2 SHOULD NOT, 114 MUST NOT, 62 MUST, 12 SHOULD, 40 REFUSED, 66 ONLY, 45 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-af2216`: A patch release (0.99.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-376424`: A patch release (0.100.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -143,6 +143,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 - [ ] **MUST NOT** `pfp-8-99693a`: A publisher's estimate has `kind: estimate`, carries the `estimate_not_quote` disclosure, and can never hold a lock.
 - [ ] **ONLY** `pfp-8-79730a`: Only a provider's quote, issued after an application, can be locked.
+- [ ] **MUST NOT** `pfp-8-98e17e`: An adjustment's condition is checked like an eligibility rule's, so it can't test the fields a credit product's rules can't (age, household size).
 - [ ] **REFUSED** `pfp-8-a5b7d8`: Locking another quote on it is refused, naming the live lock.
 - [ ] **MUST** `pfp-8-d0566f`: Disclosures marked `mustPresent`, such as the Loan Estimate, APR, deposit disclosures, and not-FDIC-insured notices, must be shown as published.
 - [ ] **MUST NOT** `pfp-8-067163`: The acknowledgment mandate binds to their content hash, and agents must not summarize them away.

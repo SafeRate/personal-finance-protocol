@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.99/competing-offer-response.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.100/competing-offer-response.schema.json",
   "title": "Competing offer response",
   "description": "Experimental. The lender's answer to a request to beat a Loan Estimate: its own Loan Estimate, a revised quote, or a decline with a reason, with the quote's comparable figures for a section-by-section comparison.",
   "x-stability": "experimental",
@@ -822,6 +822,75 @@
                 "lenderCredit": {
                   "default": 0,
                   "type": "number"
+                },
+                "priceAdjustments": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                      },
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "agency",
+                          "investor",
+                          "lender"
+                        ]
+                      },
+                      "pointsDelta": {
+                        "type": "number",
+                        "minimum": -100,
+                        "maximum": 100
+                      },
+                      "rateDelta": {
+                        "type": "number",
+                        "minimum": -100,
+                        "maximum": 100
+                      },
+                      "waives": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "const": "agency"
+                          },
+                          {
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                            }
+                          }
+                        ]
+                      },
+                      "waived": {
+                        "type": "boolean"
+                      },
+                      "waivedBy": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                      },
+                      "note": {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "label",
+                      "source"
+                    ],
+                    "additionalProperties": false
+                  }
                 },
                 "apr": {
                   "type": "number"

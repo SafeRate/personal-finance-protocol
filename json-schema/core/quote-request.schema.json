@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.99/quote-request.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.100/quote-request.schema.json",
   "title": "Quote request",
   "description": "A request for quotes, without the shopper's name. It carries the scenario, how to route it and when answers are due. A provider learns who the shopper is only after the shopper chooses it and consents.",
   "x-stability": "stable",
@@ -1070,10 +1070,19 @@
               "minimum": -9007199254740991,
               "maximum": 9007199254740991
             },
+            "vaFirstUse": {
+              "type": "boolean"
+            },
+            "vaFundingFeeExempt": {
+              "type": "boolean"
+            },
             "vaResidualReduction": {
               "type": "boolean"
             },
             "firstTimeInvestor": {
+              "type": "boolean"
+            },
+            "selfEmployed": {
               "type": "boolean"
             },
             "businessOwnershipPct": {
@@ -2647,10 +2656,19 @@
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
               },
+              "vaFirstUse": {
+                "type": "boolean"
+              },
+              "vaFundingFeeExempt": {
+                "type": "boolean"
+              },
               "vaResidualReduction": {
                 "type": "boolean"
               },
               "firstTimeInvestor": {
+                "type": "boolean"
+              },
+              "selfEmployed": {
                 "type": "boolean"
               },
               "businessOwnershipPct": {

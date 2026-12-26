@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.99`.** A patch release (0.99.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.100`.** A patch release (0.100.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -664,6 +664,10 @@ On the provider's site, the page at `continueUrl` can mark the step for Poppy ag
 
 - **Estimates are not quotes.** A publisher's estimate has `kind: estimate`, carries the `estimate_not_quote` disclosure, and can never hold a lock. Only a provider's quote, issued after an application, can be locked.
   - From 0.98.0 a data publisher can be named as the provider of a market estimate: `kindAtQuote: data_publisher`, `role: publisher`, `channel: direct`. It offers no product, so it makes no other kind of quote. It doesn't need to borrow a broker's or a lender's role to publish one.
+- **Price adjustments explain a price; they don't make one** (0.100.0, experimental). A product may list the adjustments it chooses to show, in `priceAdjustments`: each has a key, a condition over the field dictionary, and the points or rate it moves, or the adjustments it waives (every matching agency one, or some by key). A quote may list the ones behind its price, with those a waiver took off marked `waived`.
+  - Signs are the borrower's, like `discountPoints`: positive points cost more, negative ones are a credit, and positive rate raises the note rate.
+  - The base rate sheet stays private. Showing adjustments is optional, and the quote's own rate and points are what the provider offers.
+  - An adjustment's condition is checked like an eligibility rule's, so it can't test the fields a credit product's rules can't (age, household size).
 - **One live lock per application.** A loan closes on one rate, so an application holds one live lock at a time.
   - A live lock is locked, extended, or floated down, and not past its expiry.
   - Locking another quote on it is refused, naming the live lock. Cancel it or let it expire first.

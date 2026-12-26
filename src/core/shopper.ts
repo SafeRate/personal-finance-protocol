@@ -433,8 +433,11 @@ export const Scenario = z.object({
     nonOccupant: z.boolean().optional(),                // one or more borrowers won't live in the property
     nonOccupantFamily: z.boolean().optional(),          // and they're family of the occupying borrowers
     vaEntitlementUsedCents: Cents.optional(),           // VA entitlement in use and not restored (0: full entitlement)
+    vaFirstUse: z.boolean().optional(),                 // first use of the VA benefit, for the funding fee (0.100.0)
+    vaFundingFeeExempt: z.boolean().optional(),         // exempt from the VA funding fee (0.100.0)
     vaResidualReduction: z.boolean().optional(),        // VA's 5% residual reduction applies (active duty or retired)
     firstTimeInvestor: z.boolean().optional(),          // no investment property owned in the last two years
+    selfEmployed: z.boolean().optional(),               // a borrower is self-employed (0.100.0)
     businessOwnershipPct: z.number().min(0).max(100).optional(),
   }).optional(),
   /** For student loans. */

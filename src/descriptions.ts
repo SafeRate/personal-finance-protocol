@@ -49,6 +49,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       application: "How a shopper applies: channel, turn time, languages.",
       questionnaire: "Registered attributes the provider asks about beyond typed fields.",
       basedOn: "The guideline (id and version) these terms follow, e.g. a conventional program's standard terms. The product still states every term; comparing it with the guideline shows its overlays and anything it loosens.",
+      priceAdjustments: "Price adjustments the provider chooses to show (experimental): published agency adjustments and their waivers, or its own, each with its condition and the points or rate it moves in the borrower's direction. Never the base rate sheet, and never a rate commitment.",
     },
   },
   "deposit-product": {
@@ -154,7 +155,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       residualIncomeCents: "Monthly residual income in cents: net income left after the housing payment, debts, and taxes. VA compares it with its residual income table.",
       coverages: "Insurance coverages wanted, by kind, each with a limit and deductible in cents. Screening checks each against the policy's coverages. Split auto liability limits (100/300/100) are three coverages: bodily_injury_per_person, bodily_injury_per_accident and property_damage_liability; a combined single limit is liability_csl.",
       maxDeductibles: "Insurance: the most the shopper will pay as a deductible for a peril (all other perils, wind and hail, named storm, hurricane, earthquake), in cents, one per peril. A policy's percentage deductible is converted against the dwelling limit wanted before comparing.",
-      borrower: "What qualifies the shopper for some programs, without identifying them: first-time buyer, veteran, profession and career stage, the youngest borrower's age, financed properties, whether a borrower won't occupy the property (and is family), VA entitlement in use, and whether VA's 5% residual reduction applies.",
+      borrower: "What qualifies the shopper for some programs, without identifying them: first-time buyer, veteran, profession and career stage, the youngest borrower's age, financed properties, whether a borrower won't occupy the property (and is family), VA entitlement in use, whether VA's 5% residual reduction applies, whether this is the Veteran's first use of the benefit and whether they're exempt from the funding fee, and whether a borrower is self-employed.",
       student: "For student loans: degree level, enrollment, and whether the student or a parent borrows.",
       householdRef: "Household id, only when the shopper chose to price from it.",
       subjectAssetId: "With householdRef: the household asset being financed or insured. Without it, a household with several properties leaves property fields unknown." },
