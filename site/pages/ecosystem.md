@@ -28,9 +28,9 @@ Assistants and agents carry the shopper's side: search products, screen against 
 - Connect to the live MCP connector at `api.personalfinanceprotocol.org/mcp`, or the [OpenAPI spec](https://api.personalfinanceprotocol.org/openapi.json).
 - WebMCP in the browser, A2A Agent Cards and UCP profiles are supported too.
 - **Prove who's calling.** An agent can sign its requests with RFC 9421 and IETF Web Bot Auth (still a draft), with keys its operator publishes, so a lender or the CDN in front of it can tell a real agent from a bot claiming to be one. Agents that run on a person's own computer sign with their own keys or the person's sign-in. See [Web Bot Auth](/spec/#web-bot-auth).
+- Start with the [quickstart](/quickstart/).
 
 An agent's signature says which agent made a call, never what the person approved. A credit pull, sharing an SSN, a lock or a signature still needs the person's own signed mandate, and quotes, letters and facts are signed by the provider or service that stated them.
-- Start with the [quickstart](/quickstart/).
 
 ## Registries, directories and managed hosts
 

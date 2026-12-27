@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.108.2 — Anonymous where it fits, and large pages pulled
+
+Published 2026-12-27. Patch: the registry Worker and the website. No schema, rule or registry record changes. `bun add personal-finance-protocol@^0.108.2`.
+
+- **Large record pages pull without running out of time.** The pull call that fetches and checks a page of more than one batch (100 records) now stops there and answers `next` for the same page, before verifying any record. The next call verifies the first batch from the checked copy. A page of hundreds of records checked and then ingested in one call ran past a Worker's CPU limit. Each call still verifies every record it ingests against the publisher's current keys.
+- **Anonymity is the provider's choice, and the site says so.** The home, lenders, insurers and SBA pages say a provider states up front what it takes: anonymous quote requests where they fit, or full applications where it needs more, as most insurers (who need the address) and many SBA lenders do.
+- The quickstart points a provider to `/join/`, to host PFP itself or go live through a managed host.
+
 ## 0.108.1 — A page for each kind of provider
 
 Published 2026-12-27. Patch: the website and docs only. No schema, rule or registry record changes. `bun add personal-finance-protocol@^0.108.1`.

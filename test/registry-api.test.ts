@@ -966,6 +966,10 @@ report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: sear
       hosted.set(PD, dText);
       hosted.set(IDX, { schemaVersion: "0.82.0", pages: [{ url: PD, kind: "financing-product", count: 101, bytes: dBytes.length, sha256: digestOf(dBytes), updatedAt: now() }] });
       store.delete(`published/pulls/${encodeURIComponent(LENDER)}.json`);
+      // 0.108.2: the call that fetches a page of more than a batch only checks it, and says to come back for the same page
+      const first = await pullAt("?page=0&from=1000");
+      report(first.status === 200 && first.body.total === 101 && first.body.from === 0 && (first.body.added as string[]).length === 0 && JSON.stringify(first.body.next) === JSON.stringify({ page: 0, from: 0 }),
+        "pull index: the call that fetches a large page stops after checking it, before any record", JSON.stringify(first.body).slice(0, 300));
       const skip = await pullAt("?page=0&from=1000");
       report(skip.status === 200 && skip.body.from === 0 && (skip.body.added as string[]).length === 100 && JSON.stringify(skip.body.next) === JSON.stringify({ page: 0, from: 100 }),
         "pull index: an offset in the query is ignored; reading starts where the registry got to (0)", JSON.stringify(skip.body).slice(0, 300));

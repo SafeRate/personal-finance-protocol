@@ -7,6 +7,8 @@ description: Read the manifest, ask the public connector, and validate a record 
 
 Three ways in, from the least work to the most. Each one runs as written.
 
+**Joining as a provider?** A lender, bank, credit union, insurer or service can host PFP itself or go live through a managed host such as Safe Rate. See [join as a provider](/join/).
+
 ## 1. Read the manifest
 
 One request, with nothing to install.

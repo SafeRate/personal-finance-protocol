@@ -11,7 +11,7 @@ Mortgage lenders, brokers, and lenders for home equity, auto, personal and stude
 
 ## It starts with a quote request
 
-A shopper's agent sends an anonymous scenario: the loan, the property's state and county, credit range, and only the fields your product asks for. No name, email or phone until the shopper chooses you.
+You say up front, in your profile, what you take: anonymous quote requests, full applications, or both. Where you quote anonymously, the shopper's agent sends a scenario (the loan, the property's state and county, credit range, and the fields your product asks for) with no name, email or phone until the shopper chooses you. Where you need more first, take applications instead, and the shopper shares them under a signed consent naming you.
 
 | What arrives | What you do |
 | --- | --- |

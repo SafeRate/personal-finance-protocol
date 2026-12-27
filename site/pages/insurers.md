@@ -11,9 +11,11 @@ Carriers, managing general agents, wholesale brokers, retail agencies and insura
 
 ## Quotes
 
+Most insurers need the property's address to quote. A shopper's anonymous scenario carries only the state and county, so an insurer that needs the address takes applications: the shopper shares the address and the details you ask for under a signed consent naming you.
+
 | What arrives | What you do |
 | --- | --- |
-| `quote_request.created` | Answer with a signed quote: deductibles by peril, how the dwelling and roof are valued, endorsements and exclusions, the mortgagee clause and the carrier's financial-strength ratings. Or ask for what's missing, or decline |
+| `quote_request.created`, or `application.delivered` when you take applications | Answer with a signed quote: deductibles by peril, how the dwelling and roof are valued, endorsements and exclusions, the mortgagee clause and the carrier's financial-strength ratings. Or ask for what's missing, or decline |
 | `response.overdue` | You missed the answer time your own profile promised |
 | `contact.released` | The shopper chose you. Their contact details arrive in this webhook only |
 

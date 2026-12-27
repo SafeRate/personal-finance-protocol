@@ -37,7 +37,7 @@ Solving the handoff between people, their AI agents, and financial institutions.
 [Watch an agent get three quotes](/demos/three-quotes/)
 
 ### Lenders, banks, brokers and insurers
-- Publish signed product rules and say up front what you accept: anonymous quote requests, prequalifications or applications. When a shopper chooses you, their contact details arrive with when each was verified and what they agreed to.
+- Publish signed product rules and say up front what you accept: anonymous quote requests where they fit, or full applications where you need more, as an insurer or SBA lender usually does. When a shopper chooses you, their contact details arrive with when each was verified and what they agreed to.
 - Receive requests by webhook, email, text, portal or a queue you pull, yourself or through a managed host. Your domain and keys stay yours, so you can leave the host at any time.
 - Verify signed property facts, e-signatures and consents directly, and send verifiable quotes and prequalification letters back to any agent or shopper.
 

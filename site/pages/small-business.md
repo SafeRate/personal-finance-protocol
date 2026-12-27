@@ -17,7 +17,7 @@ Your product's rules are signed, so a business owner's agent screens against the
 
 ## What arrives
 
-SBA loans use the lending flow: a quote request with an anonymous scenario, your signed quote or a request for what's missing, contact details when the business owner chooses you, then the application, documents, conditions and outcomes. See [what reaches a lender](/lenders/#it-starts-with-a-quote-request).
+SBA loans use the lending flow. Many SBA lenders need a full application before they'll quote, so your profile can take applications only, with no anonymous quote requests. The business owner shares the application under a signed consent naming you, then documents, conditions and outcomes follow. See [what reaches a lender](/lenders/#after-the-shopper-chooses-you).
 
 ## In the directory
 

@@ -844,7 +844,9 @@ async function pullPage(c: Context<{ Bindings: RegistryEnv }>, publisherId: stri
   type Cached = unknown[] | { failed: string[]; at: string };
   let cached = (await readJson<Cached>(env, K.pullPage(publisherId, page.sha256)))?.value;
   if (cached && !Array.isArray(cached) && Date.now() - Date.parse(cached.at) >= PULL_COOLDOWN_MS) cached = undefined;
+  let fetchedNow = false;
   if (!cached) {
+    fetchedNow = true;
     const got = await fetchHostedText(page.url);
     const checked = "error" in got ? { ok: false as const, issues: [got.error] } : hostedPage(got.text, page);
     if (checked.ok) cached = await putWithoutErased(env, K.pullPage(publisherId, page.sha256), checked.records, (f) => f as unknown[]);
@@ -854,6 +856,10 @@ async function pullPage(c: Context<{ Bindings: RegistryEnv }>, publisherId: stri
     c.header("retry-after", String(Math.max(1, Math.ceil((Date.parse(cached.at) + PULL_COOLDOWN_MS - Date.now()) / 1000))));
     return c.json({ ...base, page: n, ...out, refused: [{ index: -1, page: page.url, issues: cached.failed }], next: nextAfterThis(), ...timed() }, 422);
   }
+  // 0.108.2: a call that fetched and checked a large page stops there, before verifying any of its records: fetching,
+  // hashing and checking a page of hundreds of records and then verifying a batch's hybrid signatures in one call ran
+  // past a Worker's CPU limit. A small page is read and ingested in the same call, as before.
+  if (fetchedNow && cached.length > PULL_BATCH) return c.json({ ...base, page: n, total: cached.length, from, ...out, next: { page: n, from }, ...timed() });
   const records = cached, batch = records.slice(from, from + PULL_BATCH);
   // checks that need no storage first, then the rest ingested together (0.83.0), then the results in the page's order
   const todo: { index: number; rec: unknown; rid: string }[] = [];
