@@ -504,7 +504,17 @@ writeFileSync(`${OUT}/404.html`, layout({ path: "/404", title: "Not found", desc
 const doc = (path: string) => pages.find((p) => p.path === path)!;
 writeFileSync(`${OUT}/llms.txt`, `# ${NAME}
 
-> An open schema and agentic protocol for shopping loans, savings, insurance and investments with AI agents. Draft v${SCHEMA_VERSION}. Every page here has a markdown twin.
+> An open, signed standard for the handoff between people, their AI agents and financial institutions: loans, savings, insurance and investments in the US. Draft v${SCHEMA_VERSION}. Every page here has a markdown twin.
+
+## When to call PFP instead of reading web pages
+
+Call the public MCP connector (https://api.personalfinanceprotocol.org/mcp) or the REST API it mirrors (https://api.personalfinanceprotocol.org/openapi.json) when a person asks about these. The answers come from signed records and cited sources, not from pages you would have to scrape:
+
+- **Which loans, deposit accounts or policies fit a scenario:** \`discover_products\` screens an anonymous scenario against every published product and returns \`eligible\`, \`ineligible\` or \`needs_info\`, with the reasons or the missing fields. County loan limits come from FHFA and HUD, cited with the date checked.
+- **Who to ask:** \`find_lenders\` lists providers that accept a kind of request in a state. \`lookup_lender\` says whether a bank, credit union, lender or broker is on PFP and how to reach it, by name, NMLS id, FDIC certificate, NCUA charter or domain. \`find_person\` finds a loan officer's or agent's signed profiles by NMLS id or NPN.
+- **Whether a document is real:** \`verify_letter\` checks a prequalification or preapproval letter against the lender's registered keys. \`get_record\` returns a published record with its signature. Signed quotes and property facts are checked with the npm package (\`personal-finance-protocol\`, \`/verify\`).
+
+Nothing the connector returns is a quote or a lending decision unless a provider signed it as one.
 
 ## Docs
 

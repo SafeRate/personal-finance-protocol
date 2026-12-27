@@ -38,6 +38,52 @@ export const Route = createRootRoute({
  * Sets a chosen theme before the page paints, which the server can't foresee. It is written into the page, where a
  * file would be one more request for the page to wait on. The security policy lets it run by its nonce (src/start.ts).
  */
+/**
+ * What the site is, for search engines and AI assistants (schema.org JSON-LD): the website, the open-source package and
+ * its repository, the public API, and the founding member (GOVERNANCE.md). A data block, not a script: browsers don't run
+ * it, and it carries the nonce anyway so the security policy never has to make an exception.
+ */
+const JSON_LD = JSON.stringify({
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://personalfinanceprotocol.org/#site",
+      name: NAME,
+      url: "https://personalfinanceprotocol.org/",
+      license: "https://creativecommons.org/licenses/by/4.0/",
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "@id": "https://personalfinanceprotocol.org/#code",
+      name: NAME,
+      url: "https://personalfinanceprotocol.org/",
+      codeRepository: "https://github.com/SafeRate/personal-finance-protocol",
+      programmingLanguage: "TypeScript",
+      license: "https://www.apache.org/licenses/LICENSE-2.0",
+      sameAs: [
+        "https://www.npmjs.com/package/personal-finance-protocol",
+        "https://github.com/SafeRate/personal-finance-protocol",
+      ],
+      sponsor: { "@id": "https://saferate.com/#org" },
+    },
+    {
+      "@type": "WebAPI",
+      "@id": "https://personalfinanceprotocol.org/#api",
+      name: `${NAME} public API and MCP connector`,
+      url: "https://api.personalfinanceprotocol.org/mcp",
+      documentation: "https://api.personalfinanceprotocol.org/openapi.json",
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://saferate.com/#org",
+      name: "Safe Rate Inc.",
+      url: "https://saferate.com",
+      description: "Founding member and reference implementer of the Personal Finance Protocol.",
+    },
+  ],
+}).replace(/</g, "\\u003c");
+
 const THEME = `(function(){try{var t=localStorage.getItem("pfp-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}})()`;
 
 function Document({ children }: { children: ReactNode }) {
@@ -46,6 +92,12 @@ function Document({ children }: { children: ReactNode }) {
     <html lang="en" suppressHydrationWarning>
       <head>
         <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: THEME }} />
+        <script
+          type="application/ld+json"
+          nonce={nonce}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: JSON_LD }}
+        />
         <HeadContent />
       </head>
       <body id="top">

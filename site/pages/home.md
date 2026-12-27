@@ -25,7 +25,7 @@ Solving the handoff between people, their AI agents, and financial institutions.
 - **Agent and API transports:** MCP (a live public connector at `api.personalfinanceprotocol.org/mcp`), WebMCP in the browser, A2A Agent Cards, UCP profiles and capabilities, OpenAPI 3.1 (`/openapi.json`) and plain REST.
 - **Identity, sign-in and signing:** OAuth 2.1, Poppy (Personal Agent Protocol), WebAuthn passkeys, W3C DIDs (`did:plc`, `did:web`), RFC 9421 request signatures, JWS, and NIST FIPS 204 post-quantum signatures (ML-DSA).
 - **US finance and data standards:** built for US personal finance, with FHFA and HUD loan limits cited from their sources, NMLS, FDIC and NCUA identifiers, Loan Estimates and E-SIGN consent, while compliance determinations stay with the provider. Published as JSON Schema 2020-12 with a language-neutral conformance suite, transactions aligned to FDX, schema.org JSON-LD for product pages, and existing mortgage formats named for export.
-- **Open and royalty-free:** code and JSON Schemas are Apache-2.0, and the specification and reference data are CC BY 4.0. Any lender, broker, service, registry or AI platform can implement it with no licensing fees and no gatekeeper.
+- **Open and royalty-free:** code and JSON Schemas are Apache-2.0, and the specification and reference data are CC BY 4.0. Started by [Safe Rate](https://saferate.com) as founding member and reference implementer, it is open to any lender, broker, service, registry or AI platform with no licensing fees and no gatekeeper.
 
 ## Who it's for
 

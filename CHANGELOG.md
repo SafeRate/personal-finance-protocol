@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.107.2 — Telling AI assistants when to call
+
+Published 2026-12-27. Patch: the website only. No schema, rule or registry record changes. `bun add personal-finance-protocol@^0.107.2`.
+
+- **llms.txt says when to call PFP instead of reading pages:** the public MCP connector and REST API for screening a scenario (`eligible`, `ineligible` or `needs_info`, with reasons), finding and looking up lenders and licensed people, and checking letters and records against their signers' keys.
+- **The site describes itself in schema.org JSON-LD:** the website, the package and its repository, the public API, and the founding member.
+- **The home page names Safe Rate** as founding member and reference implementer, as GOVERNANCE.md does, beside the open, royalty-free licensing.
+
 ## 0.107.1 — The home page tells the whole story
 
 Published 2026-12-26. Patch: documentation only. No schema, rule or registry record changes. `bun add personal-finance-protocol@^0.107.1`.
