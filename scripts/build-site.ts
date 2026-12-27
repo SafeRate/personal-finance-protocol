@@ -75,6 +75,12 @@ const HAND: { src: string; path: string }[] = [
   { src: "site/pages/quickstart.md", path: "/quickstart/" },
   { src: "site/pages/check.md", path: "/check/" },
   { src: "site/pages/kit.md", path: "/kit/" },
+  { src: "site/pages/join.md", path: "/join/" },
+  { src: "site/pages/lenders.md", path: "/lenders/" },
+  { src: "site/pages/banks.md", path: "/banks-and-credit-unions/" },
+  { src: "site/pages/insurers.md", path: "/insurers/" },
+  { src: "site/pages/small-business.md", path: "/small-business/" },
+  { src: "site/pages/ecosystem.md", path: "/ecosystem/" },
 ];
 // [label, href, shown at phone width]
 const NAV: [string, string, boolean][] = [["Spec", "/spec/", true], ["Schemas", "/schemas/", true], ["Demos", "/demos/", false], ["Fields", "/fields/", false], ["Registry", "/registry/", false], ["Changelog", "/changelog/", false], ["Check", "/check/", false]];
@@ -518,7 +524,7 @@ Nothing the connector returns is a quote or a lending decision unless a provider
 
 ## Docs
 
-${["/", "/quickstart/", "/kit/", "/overview/", "/spec/", "/schemas/", "/fields/", "/registry/", "/versioning/", "/conformance/", "/changelog/", "/contributing/", "/license/"].map((p) => `- [${doc(p).title}](${ORIGIN}${twinPath(p)}): ${doc(p).description}`).join("\n")}
+${["/", "/quickstart/", "/kit/", "/join/", "/lenders/", "/banks-and-credit-unions/", "/insurers/", "/small-business/", "/ecosystem/", "/overview/", "/spec/", "/schemas/", "/fields/", "/registry/", "/versioning/", "/conformance/", "/changelog/", "/contributing/", "/license/"].map((p) => `- [${doc(p).title}](${ORIGIN}${twinPath(p)}): ${doc(p).description}`).join("\n")}
 
 ## Demos
 

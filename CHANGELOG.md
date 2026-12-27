@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.108.1 — A page for each kind of provider
+
+Published 2026-12-27. Patch: the website and docs only. No schema, rule or registry record changes. `bun add personal-finance-protocol@^0.108.1`.
+
+- **Join as a provider** (`/join/`): the two ways onto PFP, hosting it yourself (keys and manifest, registering a domain, the operator's identity check, profile and products, the integration check) or through a managed host on the provider's own subdomain and grant, with the managed hosts we know of.
+- **A page for each kind of provider**, each saying what arrives and what the provider does with it, starting with the quote request: mortgage and consumer lenders (`/lenders/`), banks and credit unions (`/banks-and-credit-unions/`), insurers and agencies (`/insurers/`), and SBA and small business lenders (`/small-business/`).
+- **Contact details, and whether they're verified** (on `/lenders/`): what `contact.released` carries, each email and phone with its `verifiedAt` and the channels the person agreed to. The home page no longer lists verified contact details among what a provider can require up front, since a profile's `accepts` can't ask for them.
+- **Web Bot Auth, named:** the home page, `/lenders/` and `/ecosystem/` say an agent can sign with RFC 9421 and IETF Web Bot Auth so a lender's edge can check which agent is calling, and that an agent's signature never stands for the person's approval.
+- **The ecosystem** (`/ecosystem/`): data and verification services (credit, identity and KYC/AML, income, property and market data, e-signature, appraisal and settlement), AI platforms, registries, directories and managed hosts.
+- The docs list gains a "For providers" group, llms.txt lists the new pages, and the home page links to them. Questions about joining go to join@personalfinanceprotocol.org.
+- VERSIONING.md: in a workspace, change the range in every package.json that declares the package.
+
 ## 0.108.0 — A directory of every US institution
 
 Published 2026-12-27. Minor: the registry's lender directory reads more from listings, and it gains a coverage endpoint. No record rule changes, and every record valid before is still valid. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.108.0`.

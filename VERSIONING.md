@@ -35,7 +35,7 @@ Protocol capabilities (`org.personalfinanceprotocol.*`) are versioned by date (`
 
 ## The package
 
-The npm package's version is the protocol's. Before 1.0 a minor release may break code, so a caret range stops at the next minor: `^0.92.0` takes 0.92.x and never 0.93.0. `bun update` alone never crosses a minor. Take a new minor by changing the range (`bun add personal-finance-protocol@^0.93.0`), after reading its CHANGELOG entry.
+The npm package's version is the protocol's. Before 1.0 a minor release may break code, so a caret range stops at the next minor: `^0.92.0` takes 0.92.x and never 0.93.0. `bun update` alone never crosses a minor. Take a new minor by changing the range (`bun add personal-finance-protocol@^0.93.0`), after reading its CHANGELOG entry. In a workspace, change it in every package.json that declares the package: `bun add` changes only the one in the directory it runs in, and a package left on an older range can keep resolving the older minor.
 
 Machine-readable results are part of the contract; their wording isn't (0.92.1):
 

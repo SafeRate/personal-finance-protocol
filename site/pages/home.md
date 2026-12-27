@@ -23,7 +23,7 @@ Solving the handoff between people, their AI agents, and financial institutions.
 ## Built to interoperate
 
 - **Agent and API transports:** MCP (a live public connector at `api.personalfinanceprotocol.org/mcp`), WebMCP in the browser, A2A Agent Cards, UCP profiles and capabilities, OpenAPI 3.1 (`/openapi.json`) and plain REST.
-- **Identity, sign-in and signing:** OAuth 2.1, Poppy (Personal Agent Protocol), WebAuthn passkeys, W3C DIDs (`did:plc`, `did:web`), RFC 9421 request signatures, JWS, and NIST FIPS 204 post-quantum signatures (ML-DSA).
+- **Identity, sign-in and signing:** OAuth 2.1, Poppy (Personal Agent Protocol), WebAuthn passkeys, W3C DIDs (`did:plc`, `did:web`), RFC 9421 request signatures with IETF Web Bot Auth (so lenders and their CDNs can check which agent is calling), JWS, and NIST FIPS 204 post-quantum signatures (ML-DSA).
 - **US finance and data standards:** built for US personal finance, with FHFA and HUD loan limits cited from their sources, NMLS, FDIC and NCUA identifiers, Loan Estimates and E-SIGN consent, while compliance determinations stay with the provider. Published as JSON Schema 2020-12 with a language-neutral conformance suite, transactions aligned to FDX, schema.org JSON-LD for product pages, and existing mortgage formats named for export.
 - **Open and royalty-free:** code and JSON Schemas are Apache-2.0, and the specification and reference data are CC BY 4.0. Started by [Safe Rate](https://saferate.com) as founding member and reference implementer, it is open to any lender, broker, service, registry or AI platform with no licensing fees and no gatekeeper.
 
@@ -37,17 +37,17 @@ Solving the handoff between people, their AI agents, and financial institutions.
 [Watch an agent get three quotes](/demos/three-quotes/)
 
 ### Lenders, banks, brokers and insurers
-- Publish signed product rules and say up front what you accept: anonymous quote requests, verified contact details, prequalifications or applications.
+- Publish signed product rules and say up front what you accept: anonymous quote requests, prequalifications or applications. When a shopper chooses you, their contact details arrive with when each was verified and what they agreed to.
 - Receive requests by webhook, email, text, portal or a queue you pull, yourself or through a managed host. Your domain and keys stay yours, so you can leave the host at any time.
 - Verify signed property facts, e-signatures and consents directly, and send verifiable quotes and prequalification letters back to any agent or shopper.
 
-[See a request at a lender's desk](/demos/lenders-desk/)
+[What reaches you, and how to join](/join/)
 
 ### Data and verification services
 - Sign property data, market data, e-signature evidence, identity or credit checks under your own domain's keys.
 - Any lender, platform or agent checks where each fact came from, and whether it's an estimate or an official determination.
 
-[Read about services](/spec/#16-roles-and-access)
+[See the ecosystem](/ecosystem/)
 
 ### Registries and platforms
 - Anyone can host signed product records, provider profiles and directories, or run a managed host that brings providers on quickly.
@@ -61,7 +61,7 @@ Solving the handoff between people, their AI agents, and financial institutions.
 2. **Request and quote.** The agent sends only the fields a provider requires, without a name where the provider accepts that. Providers reply in one signed format with rate, APR, points, credits, fees and any price adjustments.
 3. **Choose and consent.** When the shopper chooses a provider, sharing data, authorizing credit, locking and signing go through the person, with signed mandates that give the shopper control and the provider an audit trail.
 4. **Verify and close.** Signed property facts, prequalification letters, Loan Estimates, underwriting conditions and certified e-signatures move back and forth in the same standard.
-5. **Direct or hosted.** Providers host themselves or join through a managed host, and registries and directories let agents work across the US market from day one.
+5. **Direct or hosted.** Providers [host themselves or join through a managed host](/join/), and registries and directories let agents work across the US market from day one.
 
 [See it happen, step by step](/demos/three-quotes/)
 

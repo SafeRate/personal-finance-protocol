@@ -1,0 +1,33 @@
+---
+title: For SBA and small business lenders
+description: SBA 7(a), 504, Express, microloan and CAPLines products on the Personal Finance Protocol, for lenders and certified development companies.
+---
+
+# For SBA and small business lenders
+
+SBA lenders, certified development companies and small business lending companies publish signed SBA products, and receive quote requests and applications on the same flow as every other lender.
+
+[Join as a provider](/join/) · [The full lending flow](/lenders/)
+
+## What you publish
+
+An SBA product names its program: 7(a), 7(a) small, Express, 504, microloan or CAPLines. A 504 product carries its financing structure, the shares of the project cost from the third-party lender, the certified development company and the borrower, and the community development or public policy goals a project can meet instead of its job count.
+
+Your product's rules are signed, so a business owner's agent screens against them, and only requests that fit reach you.
+
+## What arrives
+
+SBA loans use the lending flow: a quote request with an anonymous scenario, your signed quote or a request for what's missing, contact details when the business owner chooses you, then the application, documents, conditions and outcomes. See [what reaches a lender](/lenders/#it-starts-with-a-quote-request).
+
+## In the directory
+
+Certified development companies and small business lending companies have their own categories in the directory, and can be looked up by their SBA lender id.
+
+## How requests reach you
+
+Signed webhooks, email or text, a queue you pull, or a portal. See [how requests reach a lender](/lenders/#how-requests-reach-you).
+
+## Get started
+
+- **Engineers:** the [provider kit](/kit/).
+- **Everyone else:** [join as a provider](/join/), on your own or through a managed host, or email [join@personalfinanceprotocol.org](mailto:join@personalfinanceprotocol.org).
