@@ -943,6 +943,21 @@ report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: sear
     store.delete(`published/pulls/${encodeURIComponent(LENDER)}.json`);
     const r6 = await pullAt("?page=2&from=0");
     report(r6.status === 200 && JSON.stringify(r6.body.refused).includes("on one page only"), "pull index: a record already on another page is refused", JSON.stringify(r6.body).slice(0, 300));
+    // 0.109.0: a record that moved to another page when its first page changed is moved, not doubled: the check reads
+    // the other page as it is now (a feed re-split at 100 records a page, or a quarterly refresh shifting a state's records)
+    const paMoved = pageOf(PA, [sign({ ...product, id: "example:paged-41", meta: { ...product.meta, version: 1 } }, kk, kid)]);
+    hosted.set(IDX, { schemaVersion: "0.81.0", pages: [paMoved, pb2, pc] });
+    store.delete(`published/pulls/${encodeURIComponent(LENDER)}.json`);
+    const r6b = await pullAt("?page=2&from=0");
+    report(r6b.status === 200 && (r6b.body.refused as unknown[]).length === 0 && (r6b.body.added as string[]).includes("example:paged-40"),
+      "pull index: a record whose first page changed and no longer lists it is taken from the page it moved to", JSON.stringify(r6b.body).slice(0, 300));
+    // and a record truly on two pages is still refused, while the pull still ends: the page waits for the next copy of the index
+    const pdup = pageOf("https://wholesale.example/pfp/page-dup.json", [sign({ ...product, id: "example:paged-40", meta: { ...product.meta, version: 9 } }, kk, kid)]);
+    hosted.set(IDX, { schemaVersion: "0.81.0", pages: [paMoved, pb2, pc, pdup] });
+    store.delete(`published/pulls/${encodeURIComponent(LENDER)}.json`);
+    let calls = 0, doubled = false, last: { next?: unknown } = {};
+    for (; calls < 8; calls++) { const r = await pullAt(); last = r.body; if (JSON.stringify(r.body.refused).includes("on one page only")) doubled = true; if (r.body.next === null && r.body.page === null) break; }
+    report(doubled && calls < 8 && last.next === null, "pull index: a record on two pages at once is refused, and the pull still ends", `${calls} calls`);
     hosted.set(IDX, { schemaVersion: "0.81.0", pages: [{ ...pa, url: "https://elsewhere.example/a.json" }] });
     store.delete(`published/pulls/${encodeURIComponent(LENDER)}.json`);
     report((await pullAt()).status === 422, "pull index: a page off the publisher's domain is refused, unfetched");

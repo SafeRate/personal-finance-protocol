@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.108/provider-profile.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.109/provider-profile.schema.json",
   "title": "Provider profile",
   "description": "A provider's public settings: what it accepts, where requests go (signed webhook, fallback email or SMS), how it can respond, and its response commitments. Internal team settings are not part of it.",
   "x-stability": "stable",
@@ -127,6 +127,98 @@
               "vantage_4",
               "fico_sbss"
             ]
+          },
+          "requires": {
+            "type": "object",
+            "properties": {
+              "contact": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "name",
+                    "email",
+                    "verified_email",
+                    "phone",
+                    "verified_phone"
+                  ]
+                }
+              },
+              "address": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "property",
+                    "residential"
+                  ]
+                }
+              },
+              "identity": {
+                "type": "object",
+                "properties": {
+                  "verifiedAtLeast": {
+                    "type": "string",
+                    "enum": [
+                      "email_verified",
+                      "phone_verified",
+                      "bank_account_verified",
+                      "document_and_selfie",
+                      "in_person"
+                    ]
+                  }
+                },
+                "required": [
+                  "verifiedAtLeast"
+                ],
+                "additionalProperties": false
+              },
+              "checks": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "identity_verification",
+                    "ofac_sdn",
+                    "sanctions_other",
+                    "pep",
+                    "fraud_signals",
+                    "ssn_validation",
+                    "mla_status",
+                    "business_verification",
+                    "beneficial_ownership"
+                  ]
+                }
+              },
+              "creditPull": {
+                "type": "string",
+                "enum": [
+                  "soft",
+                  "hard",
+                  "tri_merge"
+                ]
+              },
+              "checksFrom": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+([a-z]{2,63}|xn--[a-z0-9]([a-z0-9-]{0,57}[a-z0-9])?)$"
+                }
+              },
+              "creditFrom": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+([a-z]{2,63}|xn--[a-z0-9]([a-z0-9-]{0,57}[a-z0-9])?)$"
+                }
+              }
+            },
+            "additionalProperties": false
           }
         },
         "required": [

@@ -11,7 +11,7 @@ Carriers, managing general agents, wholesale brokers, retail agencies and insura
 
 ## Quotes
 
-Most insurers need the property's address to quote. A shopper's anonymous scenario carries only the state and county, so an insurer that needs the address takes applications: the shopper shares the address and the details you ask for under a signed consent naming you.
+Most insurers need the property's address to quote. A shopper's anonymous scenario carries only the state and county, so an insurer lists the property address (and, for a second home or rental, the home address) as something it needs first. The quote request reaches you once the shopper has shared it with you under a signed consent naming you. Or take full applications only.
 
 | What arrives | What you do |
 | --- | --- |

@@ -1,7 +1,7 @@
-# Requirements checklist (v0.108)
+# Requirements checklist (v0.109)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 368 statements:
-2 SHOULD NOT, 132 MUST NOT, 63 MUST, 12 SHOULD, 42 REFUSED, 71 ONLY, 46 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 373 statements:
+2 SHOULD NOT, 133 MUST NOT, 63 MUST, 12 SHOULD, 43 REFUSED, 72 ONLY, 48 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-2b7a0b`: A patch release (0.108.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-842e8a`: A patch release (0.109.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -267,6 +267,10 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [9. Quote requests and responses › Finding providers and products](https://personalfinanceprotocol.org/spec/#finding-providers-and-products)
 
+- [ ] **REQUIRED** `pfp-9-dcd4a0`: Anonymity fits some products and providers, not all: most insurers need the property's address to quote, and many SBA lenders want a full application.
+- [ ] **REQUIRED** `pfp-9-ed2ce0`: `creditPull`: `soft`, `hard` or `tri_merge`, under the person's own credit authorization naming the provider (purpose `quote`); a hard or tri-merge pull needs the person present.
+- [ ] **ONLY** `pfp-9-fe018a`: The shopper supplies it with `release_contact` (and `authorize_credit`): the details go only under a consent naming that provider and the request, with the person present, and an address only under a consent naming its kind (`addresses`).
+- [ ] **MUST NOT** `pfp-9-8a5e73`: `checks` never hold a request back: a shopper can't produce a bank's own sanctions check, so the agent tells the shopper and the provider runs it.
 - [ ] **REFUSED** `pfp-9-b12f7a`: A scenario carrying identity is refused, and nothing is stored.
 - [ ] **ONLY** `pfp-9-d44caa`: Programs are searched only when asked for.
 - [ ] **MUST NOT** `pfp-9-9378d9`: Each identifier carries its scheme, so numbers from different registers never match.
@@ -401,6 +405,7 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **MUST NOT** `pfp-11a-fcd2c7`: The registry keeps where it got to on each page and reads on from there, so a caller can't skip records; a page counts as read only once every record on it has been.
 - [ ] **MUST NOT** `pfp-11a-553f44`: One that changed without the index changing is refused, never mixed.
 - [ ] **REFUSED** `pfp-11a-100632`: One already on another page of the index is refused, and so is a record of another kind than its page names.
+- [ ] **REFUSED** `pfp-11a-dd965a`: A page with a record refused as doubled isn't counted as read: it's read again from the next copy of the index, so the pull still ends.
 - [ ] **MUST NOT** `pfp-11a-44b89e`: A published record carries its own `signature` or a `batch`, never both.
 - [ ] **MUST NOT** `pfp-11a-a31860`: `institution`, `license`, `person-profile` and `provider-profile` records stand alone and are never batched.
 - [ ] **REQUIRED** `pfp-11a-2c23eb`: It needs the registry's admin credential and names the reason: `person_request`, `publisher_request` or `legal`.

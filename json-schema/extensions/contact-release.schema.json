@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.108/contact-release.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.109/contact-release.schema.json",
   "title": "Contact release",
   "description": "Experimental. The contact details released to a provider the shopper chose: for each person who agreed, under their own signed consent, their name, emails and phones, and how they prefer to be reached.",
   "x-stability": "experimental",
@@ -174,6 +174,54 @@
               "call",
               "text"
             ]
+          },
+          "addresses": {
+            "minItems": 1,
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "property",
+                    "residential"
+                  ]
+                },
+                "line1": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "line2": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "city": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "state": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{2}$"
+                },
+                "postalCode": {
+                  "type": "string",
+                  "pattern": "^\\d{5}(-\\d{4})?$"
+                }
+              },
+              "required": [
+                "kind",
+                "line1",
+                "city",
+                "state",
+                "postalCode"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [

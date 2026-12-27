@@ -38,9 +38,11 @@ An agent's signature says which agent made a call, never what the person approve
 - **Directories** list US institutions from signed public records, with whether each is on PFP or reachable through a service. A data publisher can list institutions that haven't joined, and a joined institution's own profile takes over its listing.
 - **Managed hosts** run a provider's endpoints under the provider's own domain and grant. See [join as a provider](/join/#use-a-managed-host).
 
-## Investment firms
+## Investment firms and Treasuries
 
-Broker-dealers, investment advisers and fund sponsors are listed in the directory today. Investment products aren't in the protocol yet.
+- **Treasuries.** Bills, notes, bonds, TIPS and floating-rate notes are `instrument` records, with their auction results, as reference data.
+- **Investment products.** Funds and advisory accounts have a record of their own (an extension), with custody and fees. Registries don't search or screen them yet.
+- **Firms.** Broker-dealers, investment advisers and fund sponsors are listed in the directory.
 
 ## Talk to us
 

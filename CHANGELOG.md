@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.109.0 — What a provider needs first
+
+Published 2026-12-27. Minor: new optional fields and one new enum value. Every record valid before is still valid. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.109.0`.
+
+Anonymity fits some products and providers, not all: most insurers need the property's address to quote, and many SBA lenders want a full application. A provider can now say what it needs before it answers, and a shopper's agent can tell the shopper before they choose.
+
+- **`accepts[].requires`** on a provider profile (`ProviderRequirements`): `contact` (`name`, `email`, `verified_email`, `phone`, `verified_phone`), `address` (`property`, `residential`), `identity.verifiedAtLeast` (the `minimumAssurance` levels), `creditPull` (`soft`, `hard`, `tri_merge`), `checks` (the product identity-check codes), and `checksFrom` and `creditFrom`, the services whose signed checks and reports it accepts. Empty or absent means anonymous.
+- **The reference router holds a request** for a provider that needs contact details, an address, a verified identity or a credit pull, and says so in `submit`'s `awaiting`. `release_contact` supplies them before a quote; once everything is there, `quote_request.created` reaches the provider, then `contact.released`. A provider's own `checks` never hold a request back.
+- **Addresses, under their own consent.** `ContactRelease` people may carry `addresses` (a property and a home address, one of each). `DataSharingConsent.addresses` names which kinds it shares, and sharing one needs the person present. The router never releases an address under a consent for email and phone alone.
+- **A credit authorization for a quote.** `CreditAuthorization.purpose` gains `quote`, for a pull a provider makes before it answers.
+- **`Institution.serviceRoles`**: what an institution does for others (market, property or flood data, e-signatures, managed hosting, credit, identity, income and assets, appraisal, settlement), so a directory can group services.
+- **Registry: a record that moved between pages is taken.** "Already on another page" is judged against that page as it is now, so a feed that re-splits its pages, or a refresh that shifts records along, no longer has records refused as doubled. A page with a refused record is read again from the next copy of the index, and the pull still ends. A pull state from before this release is read again from the start once.
+- Site: the lenders, insurers and SBA pages say a provider can list what it needs first; the ecosystem page says investment products and Treasury bills, notes, bonds, TIPS and FRNs (`instrument`) are in the protocol, with no product screening for investments yet.
+- Fixtures: `insurerNeedsAddressAndVerifiedEmail`, `lenderNeedsSoftPullAndChecks`, `requiresAnAddressTwice`, `checksFromWithoutChecks`, `unknownCreditPull` (provider profile); `propertyAndHomeAddresses`, `twoPropertyAddresses` (contact release); `propertyDataService`, `unknownServiceRole` (institution); `propertyAddressWithPersonPresent`, `addressWithoutPersonPresent` (mandate).
+
 ## 0.108.2 — Anonymous where it fits, and large pages pulled
 
 Published 2026-12-27. Patch: the registry Worker and the website. No schema, rule or registry record changes. `bun add personal-finance-protocol@^0.108.2`.

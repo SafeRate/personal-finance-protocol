@@ -106,6 +106,11 @@ export const Institution = z.object({
   headquarters: z.strictObject({ state: UsState.optional(), city: CityName.optional(), country: Country.optional() }).optional(),
   /** Whether it still operates: merged (into successorId), closed, or failed (a bank or credit union a regulator closed). */
   status: z.enum(["active", "merged", "closed", "failed"]).optional(),
+  /**
+   * 0.109.0: what it does for others as a service or platform, so a directory can group it: market, property or flood
+   * data, e-signatures, managed hosting, credit, identity, income and assets, appraisal, settlement.
+   */
+  serviceRoles: z.array(z.enum(["market_data", "property_data", "flood_data", "esign", "managed_host", "credit", "identity", "income_assets", "appraisal", "settlement"])).min(1).max(10).optional(),
   statusDate: IsoDate.optional(),
   successorId: RecordId.optional(),
   logoUrl: HttpsUrl.optional(),

@@ -40,6 +40,8 @@ export const DataSharingConsent = z.object({ ...Base, type: z.literal("data_shar
    * here, and each only with the person present, as the SSN. Without them a provider gets neither.
    */
   dateOfBirth: z.boolean().optional(), governmentMonitoring: z.boolean().optional(),
+  /** 0.109.0: the addresses this consent shares, each only when named here and only with the person present: the property's, the person's home, or both. */
+  addresses: z.array(z.enum(["property", "residential"])).min(1).optional(),
   /**
    * For an application with more than one applicant: this person intends to apply jointly with these others, stated
    * when applying (Regulation B comment 7(d)(1)-3). Each applicant signs their own.
@@ -57,7 +59,7 @@ export const DataSharingConsent = z.object({ ...Base, type: z.literal("data_shar
   transactions: z.object({ months: z.number().int().min(1).max(24), accountIds: z.array(z.string()).optional() }).optional(),
 }).superRefine((c, ctx) => {
   if (c.humanPresent) return;
-  const what = [c.ssn && "an SSN", c.dateOfBirth && "a date of birth", c.governmentMonitoring && "government monitoring answers", c.transactions && "raw transactions", c.documents && "documents", c.fields.includes("contact") && "contact details"].filter(Boolean);
+  const what = [c.ssn && "an SSN", c.dateOfBirth && "a date of birth", c.governmentMonitoring && "government monitoring answers", c.transactions && "raw transactions", c.documents && "documents", c.fields.includes("contact") && "contact details", c.addresses && "an address"].filter(Boolean);
   if (what.length) ctx.addIssue({ code: "custom", path: ["humanPresent"], message: `sharing ${what.join(", ")} needs the person present` });
 });
 
@@ -105,7 +107,7 @@ export const DocumentSignature = z.object({ ...Base, type: z.literal("document_s
 export const CreditAuthorization = z.object({ ...Base, type: z.literal("credit_authorization"),
   providerId: RecordId,
   pull: CreditPull,
-  purpose: z.enum(["prequalification", "preapproval", "application"]),
+  purpose: z.enum(["prequalification", "preapproval", "application", "quote"]),   // quote: 0.109.0, a pull a provider makes before it answers a quote request (requires.creditPull)
   prequalificationId: RecordId.optional(),
   applicationId: RecordId.optional(),
 });

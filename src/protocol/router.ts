@@ -22,7 +22,7 @@ import { z } from "zod";
 import { QuoteRequest, QuoteResponse, MIN_RESPONSE_WINDOW_MINUTES } from "./requests";
 import { FIELDS, type FieldDef } from "../core/fields";
 import { fieldValueIssue } from "../engine/ruleCheck";
-import { ProviderProfile, meetsMinimumScore } from "./providers";
+import { ProviderProfile, VERIFICATION_LEVELS, meetsMinimumScore } from "./providers";
 import { Event, signWebhook } from "./events";
 import { replyAddress, verifyReplyAddress, replyCode, signedLink, parseEmailReply } from "./email";
 import { PublishedRecord } from "./registryRecords";
@@ -169,7 +169,9 @@ export class ReferenceRouter {
   private senders = new Map<string, { role: string; subjectId: string }>();
   /** Who sent a quote request: its sender's role and id, when the request was submitted with one. */
   requestSender(requestId: string): { role: string; subjectId: string } | undefined { return this.senders.get(requestId); }
-  private submitted = new Map<string, { hash: string; result: { matched: string[]; excluded: { providerId: string; reasons: string[] }[] } }>();
+  private submitted = new Map<string, { hash: string; result: { matched: string[]; excluded: { providerId: string; reasons: string[] }[]; awaiting?: { providerId: string; needs: string[] }[] } }>();
+  /** 0.109.0: requests held for a provider until the shopper supplies what its profile requires first, by "requestId|providerId". */
+  private held = new Map<string, string[]>();
   /** The router's date: licenses and relationships must be active today, whatever date a scenario prices for. */
   private today() { return this.o.now().slice(0, 10); }
   /** @internal */ consentBy = new Map<string, string>();     // consent mandate id → the person who signed it
@@ -288,6 +290,36 @@ export class ReferenceRouter {
   /** The variants a provider can serve. */
   eligibleScenarioIds(profile: Profile, r: Req): string[] {
     return [r.scenario, ...r.variants].filter((s) => this.exclusionsFor(profile, r, s).length === 0).map((s) => s.id);
+  }
+
+  /** 0.109.0: what a provider's accepts entry for this request needs from the shopper before the request reaches it. */
+  /** @internal */ shopperNeeds(p: Profile, r: Req): string[] {
+    const req = [r.scenario, ...r.variants].map((s) => this.acceptsFor(p, r, s)).find(Boolean)?.requires;
+    if (!req) return [];
+    return [...(req.contact ?? []), ...(req.address ?? []).map((a) => `${a}_address`), ...(req.identity ? [`identity:${req.identity.verifiedAtLeast}`] : []), ...(req.creditPull ? [`credit_${req.creditPull}`] : [])];
+  }
+
+  /** Delivers a quote request to one provider and starts its clocks. */
+  /** @internal */ deliverRequest(r: Req, p: Profile): void {
+    const day = `${p.institutionId}|${this.o.now().slice(0, 10)}`;
+    this.perDay.set(day, (this.perDay.get(day) ?? 0) + 1);
+    const ev = this.event("quote_request.created", { requestId: r.id, providerId: p.institutionId },
+      { scenario: anonymous(r.scenario), variants: r.variants.map(anonymous), ...(r.application ? { application: r.application } : {}), eligibleScenarioIds: this.eligibleScenarioIds(p, r),
+        ...(() => {   // the individual the shopper asked for at this provider, and whether they can take it
+          const pref = r.routing.preferredOriginators?.find((x) => x.providerId === p.institutionId);
+          if (!pref) return {};
+          const why = this.originatorIssues(r, p.institutionId, pref.personId);
+          return { preferredOriginator: { personId: pref.personId, ...(pref.nmlsId ? { nmlsId: pref.nmlsId } : {}), eligible: why.length === 0, ...(why.length ? { reasons: why } : {}) } };
+        })(),
+        respondBy: r.respondBy, requestType: r.requestType, onBehalfOf: this.via.get(`${r.id}|${p.institutionId}`),
+        ...(r.attribution ? { referralId: r.attribution.referralId, originator: r.attribution.originator.publisherId,
+          placement: r.attribution.placements.find((x) => x.providerId === p.institutionId) ?? { providerId: p.institutionId, basis: this.basis(r, p.institutionId) } } : {}) });
+    this.deliveredAt.set(`${r.id}|${p.institutionId}`, this.o.now());
+    this.dispatch(p, ev);
+    const hours = p.commitments.hours;
+    this.timers.push({ at: addBusinessMinutes(this.o.now(), p.commitments.acknowledgeWithinMinutes, hours), kind: "ack_deadline", requestId: r.id, providerId: p.institutionId });
+    const committed = addBusinessMinutes(this.o.now(), p.commitments.respondWithinHours * 60, hours);
+    this.timers.push({ at: r.respondBy && r.respondBy < committed ? r.respondBy : committed, kind: "respond_deadline", requestId: r.id, providerId: p.institutionId });
   }
 
   /** The entry in a provider's profile that accepts this request for a scenario, if any. */
@@ -441,29 +473,16 @@ export class ReferenceRouter {
       candidates = candidates.slice(0, r.routing.maxProviders);
     }
     this.matched.set(r.id, candidates.map((c) => c.institutionId));
+    const awaiting: { providerId: string; needs: string[] }[] = [];
     for (const p of candidates) {
-      const day = `${p.institutionId}|${this.o.now().slice(0, 10)}`;
-      this.perDay.set(day, (this.perDay.get(day) ?? 0) + 1);
-      const ev = this.event("quote_request.created", { requestId: r.id, providerId: p.institutionId },
-        { scenario: anonymous(r.scenario), variants: r.variants.map(anonymous), ...(r.application ? { application: r.application } : {}), eligibleScenarioIds: this.eligibleScenarioIds(p, r),
-          ...(() => {   // the individual the shopper asked for at this provider, and whether they can take it
-            const pref = r.routing.preferredOriginators?.find((x) => x.providerId === p.institutionId);
-            if (!pref) return {};
-            const why = this.originatorIssues(r, p.institutionId, pref.personId);
-            return { preferredOriginator: { personId: pref.personId, ...(pref.nmlsId ? { nmlsId: pref.nmlsId } : {}), eligible: why.length === 0, ...(why.length ? { reasons: why } : {}) } };
-          })(),
-          respondBy: r.respondBy, requestType: r.requestType, onBehalfOf: this.via.get(`${r.id}|${p.institutionId}`),
-          ...(r.attribution ? { referralId: r.attribution.referralId, originator: r.attribution.originator.publisherId,
-            placement: r.attribution.placements.find((x) => x.providerId === p.institutionId) ?? { providerId: p.institutionId, basis: this.basis(r, p.institutionId) } } : {}) });
-      this.deliveredAt.set(`${r.id}|${p.institutionId}`, this.o.now());
-      this.dispatch(p, ev);
-      const hours = p.commitments.hours;
-      this.timers.push({ at: addBusinessMinutes(this.o.now(), p.commitments.acknowledgeWithinMinutes, hours), kind: "ack_deadline", requestId: r.id, providerId: p.institutionId });
-      const committed = addBusinessMinutes(this.o.now(), p.commitments.respondWithinHours * 60, hours);
-      this.timers.push({ at: r.respondBy && r.respondBy < committed ? r.respondBy : committed, kind: "respond_deadline", requestId: r.id, providerId: p.institutionId });
+      // 0.109.0: a provider that needs contact details, an address, a verified identity or a credit pull first gets the
+      // request once the shopper has supplied them (release_contact); its checks are its own and hold nothing back
+      const needs = this.shopperNeeds(p, r);
+      if (needs.length) { this.held.set(`${r.id}|${p.institutionId}`, needs); awaiting.push({ providerId: p.institutionId, needs }); continue; }
+      this.deliverRequest(r, p);
     }
     if (r.respondBy) this.timers.push({ at: r.respondBy, kind: "request_deadline", requestId: r.id, providerId: "" });
-    const result = { matched: this.matched.get(r.id)!, excluded };
+    const result = { matched: this.matched.get(r.id)!, excluded, ...(awaiting.length ? { awaiting } : {}) };
     this.submitted.set(r.id, { hash, result });
     if (by) this.senders.set(r.id, { role: by.role, subjectId: by.subjectId });   // recorded once the request is accepted
     return result;
@@ -823,7 +842,7 @@ export class ReferenceRouter {
    * Verifies data-sharing consents for one household: each signed by its own person (with a bound key, the key's
    * person), not expired or withdrawn, at most one per person. Returns the claims or the first problem.
    */
-  /** @internal */ verifyConsents(consents: z.infer<typeof SignedMandate>[], householdRef: string): Extract<MandateClaimsT, { type: "data_sharing_consent" }>[] | string {
+  /** @internal */ verifyConsents(consents: z.infer<typeof SignedMandate>[], householdRef: string, levels?: Map<string, string | undefined>): Extract<MandateClaimsT, { type: "data_sharing_consent" }>[] | string {
     if (!this.liveKeyring()) return "no person keys to verify consent";
     if (!consents.length) return "no consent";
     const out: Extract<MandateClaimsT, { type: "data_sharing_consent" }>[] = [];
@@ -836,6 +855,7 @@ export class ReferenceRouter {
       if (this.revokedMandates.has(c.id)) return "that consent was withdrawn";
       if (out.some((x) => x.personId === c.personId)) return `two consents from ${c.personId}`;
       const taken = this.claimConsent(c); if (taken) return taken;
+      levels?.set(c.personId, v.assurance === "host_attested" ? v.attestation?.verifiedBy : undefined);   // 0.109.0: for requires.identity
       out.push(c);
     }
     return out;
@@ -1612,6 +1632,34 @@ export class ReferenceRouter {
     return [];
   }
 
+  /** 0.109.0: what a held request still needs, judged from the release, its consents' verification levels and the credit authorizations on file. */
+  private unmetNeeds(needs: string[], rel: z.infer<typeof ContactRelease>, providerId: string, levels: Map<string, string | undefined>): string[] {
+    const out: string[] = [], borrower = rel.people.find((p) => p.role === "borrower")!, now = this.o.now();
+    const order: readonly string[] = VERIFICATION_LEVELS;
+    for (const n of needs) {
+      if (n === "name" && !borrower.name) out.push(`${providerId} needs the borrower's name`);
+      else if (n === "email" || n === "phone" || n === "verified_email" || n === "verified_phone") {
+        const kind = n.endsWith("email") ? "email" : "phone", verified = n.startsWith("verified_");
+        if (!borrower.contacts.some((c) => c.kind === kind && (!verified || c.verifiedAt))) out.push(`${providerId} needs the borrower's ${verified ? "verified " : ""}${kind}`);
+      } else if (n.endsWith("_address")) {
+        const kind = n.slice(0, -"_address".length);
+        if (!rel.people.some((p) => p.addresses?.some((a) => a.kind === kind))) out.push(`${providerId} needs the ${kind} address`);
+      } else if (n.startsWith("identity:")) {
+        const min = n.slice("identity:".length);
+        for (const p of rel.people) { const lv = levels.get(p.personId);
+          if (!lv || order.indexOf(lv) < order.indexOf(min)) out.push(`${providerId} needs ${p.personId} verified at least by ${min.replace(/_/g, " ")}, as the host attesting their consent says${lv ? `; it says ${lv.replace(/_/g, " ")}` : "; a consent signed with the person's own key carries no verification level"}`); }
+      } else if (n.startsWith("credit_")) {
+        const hard = n !== "credit_soft";
+        for (const p of rel.people) {
+          const ok = [...this.creditAuths.values()].some((a) => a.personId === p.personId && a.providerId === providerId && !this.revokedMandates.has(a.id)
+            && (!hard || a.pull === "hard") && Date.parse(a.issuedAt) <= Date.parse(now) && Date.parse(now) < Date.parse(a.expiresAt));
+          if (!ok) out.push(`${providerId} needs ${p.personId}'s ${hard ? "hard" : "soft"} credit authorization naming it (authorize_credit) before it quotes`);
+        }
+      }
+    }
+    return out;
+  }
+
   /**
    * The shopper chose a response: release contact details to that provider only, under a signed data-sharing consent
    * that names the provider and this request and includes "contact". The provider receives contact.released.
@@ -1624,7 +1672,8 @@ export class ReferenceRouter {
     const owner = this.requests.get(requestId)?.scenario.householdRef, sender = this.senders.get(requestId);
     if (owner && owner !== subject) return ["the request is another household's"];
     if (!owner && sender && !(sender.role === "shopper" && sender.subjectId === subject)) return ["the request names no household, and wasn't sent by this one"];
-    const signed = this.verifyConsents(consents, subject);
+    const levels = new Map<string, string | undefined>();
+    const signed = this.verifyConsents(consents, subject, levels);
     if (typeof signed === "string") return [signed];
     const problems: string[] = [];
     for (const person of rel.data.people) {
@@ -1633,14 +1682,20 @@ export class ReferenceRouter {
       if (c.providerId !== providerId || c.requestId !== requestId) problems.push(`${person.personId}'s consent names a different provider or request`);
       if (!c.fields.includes("contact")) problems.push(`${person.personId}'s consent doesn't include contact details`);
       if (!c.humanPresent) problems.push(`releasing ${person.personId}'s contact details needs them present`);
+      // 0.109.0: an address goes only under a consent naming its kind, never under one for email and phone alone
+      for (const a of person.addresses ?? []) if (!c.addresses?.includes(a.kind)) problems.push(`${person.personId}'s consent doesn't include their ${a.kind} address`);
     }
-    if (!this.visibleResponses(requestId).some((x) => x.providerId === providerId)) problems.push("that provider hasn't responded");
+    const heldKey = `${requestId}|${providerId}`, needs = this.held.get(heldKey);
+    if (needs) problems.push(...this.unmetNeeds(needs, rel.data, providerId, levels));
+    else if (!this.visibleResponses(requestId).some((x) => x.providerId === providerId)) problems.push("that provider hasn't responded");
     if (problems.length) return problems;
     const contact = rel.data;
     const p = this.profiles.get(providerId)!;
     const req = this.requests.get(requestId)!;
     // the router's log and pull queues keep a reference; the details go only to this provider (webhooks add them, a pull fetches them)
     this.contacts.set(`${requestId}|${providerId}`, contact);
+    // 0.109.0: a request held for what this provider needs first reaches it now, ahead of the details
+    if (needs) { this.held.delete(heldKey); this.deliverRequest(req, p); }
     const ev = this.event("contact.released", { requestId, providerId }, { contactReleased: true, fetchContact: `${this.o.portalUrl}/quote-requests/${encodeURIComponent(requestId)}/contact`, scenario: anonymous(req.scenario),
       ...(req.attribution ? { referralId: req.attribution.referralId, engagement: { basis: "shopper_selected", placement: req.attribution.placements.find((x) => x.providerId === providerId) } } : {}) });
     this.dispatch(p, ev);

@@ -862,5 +862,34 @@ const brokerQuote = (id: string, requestId: string, quoteId: string, providerId 
   report(baseOption([credit2, pts, cr] as never) === cr, "options: the base is the option closest to par, a tie going to the lender credit, not the biggest credit");
 }
 
+// ---- 0.109.0: a provider that needs something first gets the request once the shopper has supplied it
+{
+  const needy = profile(C, { accepts: [{ ...accepts(["IL"])[0], requires: { contact: ["verified_email", "name"], address: ["property"], checks: ["ofac_sdn"], creditPull: "soft" } }] });
+  report(ProviderProfile.safeParse(needy).success, "requires: a profile can say what it needs before it answers");
+  const r9 = new ReferenceRouter({ personKeys: { "person-key-1": personPub }, profiles: [needy] as never, institutions, licenses, relationships: relationships as never, products: [], webhookSecrets: secrets,
+    now: () => clock, transport: () => 200, notify: () => {}, portalUrl: "https://publisher.example/lenders" } as never);
+  const q9 = { id: "example:qr-needs", scenario: { ...scenario, id: "example:sc-needs", householdRef: "example:hh_flow" }, routing: { mode: "chosen", providerIds: [C] }, createdAt: clock, respondBy: later(180) };
+  const res9 = r9.submit(q9 as never) as { matched: string[]; awaiting?: { providerId: string; needs: string[] }[] };
+  const created = () => r9.events.filter((e) => e.type === "quote_request.created" && e.subject.providerId === C).length;
+  report(created() === 0 && JSON.stringify(res9.awaiting) === JSON.stringify([{ providerId: C, needs: ["verified_email", "name", "property_address", "credit_soft"] }]),
+    "requires: the request waits, and the sender is told what the provider needs; its own checks hold nothing back", JSON.stringify(res9));
+  const c9 = (over: object = {}) => signMandate({ id: "example:m-needs", subject: "example:hh_flow", personId: "example:pat", issuedAt: clock, expiresAt: "2026-12-31T00:00:00Z",
+    humanPresent: true, type: "data_sharing_consent", providerId: C, requestId: q9.id, fields: ["contact"], ssn: false, ...over } as never, personKey, "person-key-1");
+  const home = { kind: "property" as const, line1: "100 Example Lane", city: "Springfield", state: "IL" as const, postalCode: "62701" };
+  const withAddress = { people: [{ ...contact.people[0], addresses: [home] }] };
+  report(r9.releaseContact(q9.id, C, [c9()], "example:hh_flow", withAddress).some((x) => x.includes("doesn't include their property address")),
+    "requires: an address goes only under a consent naming it, never under one for email and phone");
+  report(r9.releaseContact(q9.id, C, [c9({ id: "example:m-needs-2", addresses: ["property"] })], "example:hh_flow", contact).some((x) => x.includes("needs the property address")),
+    "requires: without the property address the request still waits");
+  report(r9.releaseContact(q9.id, C, [c9({ id: "example:m-needs-3", addresses: ["property"] })], "example:hh_flow", withAddress).some((x) => x.includes("soft credit authorization")),
+    "requires: a soft pull first needs the person's credit authorization naming the provider");
+  const auth = signMandate({ id: "example:m-credit", subject: "example:hh_flow", personId: "example:pat", issuedAt: clock, expiresAt: "2026-12-31T00:00:00Z", humanPresent: true,
+    type: "credit_authorization", providerId: C, pull: "soft", purpose: "quote" } as never, personKey, "person-key-1");
+  const authIssues = r9.authorizeCredit(auth, "example:hh_flow");
+  const done9 = r9.releaseContact(q9.id, C, [c9({ id: "example:m-needs-4", addresses: ["property"] })], "example:hh_flow", withAddress);
+  report(authIssues.length === 0 && done9.length === 0 && created() === 1 && r9.events.some((e) => e.type === "contact.released" && e.subject.providerId === C),
+    "requires: once everything is supplied, the request reaches the provider, then the details", JSON.stringify([authIssues, done9]));
+}
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

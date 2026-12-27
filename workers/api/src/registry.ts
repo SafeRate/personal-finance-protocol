@@ -817,18 +817,27 @@ async function adminDenied(env: RegistryEnv, authorization: string | undefined):
  * been. A fetch that fails is remembered for PULL_COOLDOWN_MS like the index's, so calls can't multiply fetches.
  */
 async function pullPage(c: Context<{ Bindings: RegistryEnv }>, publisherId: string, source: string, fetchedAt: string, pages: HostedPageT[], started = Date.now()) {
-  type Progress = { sha256: string; from: number };
-  type State = { done: Record<string, string>; ids: Record<string, string>; at: Record<string, Progress> };
+  type Progress = { sha256: string; from: number; deferred?: boolean };
+  // v 2 (0.109.0): ids carry the page hash they were read from. A state from before is read again from the start once,
+  // keeping its ids, so pages finished with records refused as doubled (that had only moved) are read again
+  // retry: a page with a record refused as on another page, by the page hash and the index copy (fetchedAt) it was read
+  // under: skipped for the rest of that copy, so a pull still ends, and read again from the next copy of the index
+  type State = { v?: number; done: Record<string, string>; ids: Record<string, string>; at: Record<string, Progress>; retry?: Record<string, { sha256: string; fetchedAt: string }> };
   const bare = <T,>(o: Record<string, T> | undefined): Record<string, T> => Object.assign(Object.create(null) as Record<string, T>, o ?? {});
   const own = <T,>(o: Record<string, T>, k: string): T | undefined => (Object.hasOwn(o, k) ? o[k] : undefined);
   // REG-H2: the erasures known before the state is read, so the write at the end can tell if one landed meanwhile
   const env = c.env, knownAtStart = await erasureMap(env), storedRead = await readJson<Partial<State>>(env, K.pullPages(publisherId)), stored = storedRead?.value;
-  const state: State = { done: bare(stored?.done), ids: bare(stored?.ids), at: bare(stored?.at) };
+  const current = stored?.v === 2;
+  const state: State = { v: 2, done: bare(current ? stored?.done : undefined), ids: bare(stored?.ids), at: bare(current ? stored?.at : undefined), retry: bare(current ? stored?.retry : undefined) };
   const live = new Set(pages.map((p) => p.url));
-  for (const [id, url] of Object.entries(state.ids)) if (!live.has(url)) delete state.ids[id];
+  // 0.109.0: each id is kept with the page and the page's hash it was read from ("url\nsha256"); one written before has the url alone
+  const where = (v: string) => { const [url, sha256] = v.split("\n"); return { url, sha256 }; };
+  const shaNow = new Map(pages.map((p) => [p.url, p.sha256]));
+  for (const [id, v] of Object.entries(state.ids)) if (!live.has(where(v).url)) delete state.ids[id];
   for (const url of Object.keys(state.at)) if (!live.has(url)) delete state.at[url];
   for (const url of Object.keys(state.done)) if (!live.has(url)) delete state.done[url];
-  const isDone = (p: HostedPageT) => own(state.done, p.url) === p.sha256;
+  for (const url of Object.keys(state.retry!)) if (!live.has(url)) delete state.retry![url];
+  const isDone = (p: HostedPageT) => { const r = own(state.retry!, p.url); return own(state.done, p.url) === p.sha256 || (!!r && r.sha256 === p.sha256 && r.fetchedAt === fetchedAt); };
   const pending = (after = -1) => pages.findIndex((p, i) => i > after && !isDone(p));
   const asked = c.req.query("page"), n = asked === undefined ? pending() : Math.max(0, Number(asked) | 0);
   const skipped = pages.filter(isDone).length;
@@ -839,7 +848,8 @@ async function pullPage(c: Context<{ Bindings: RegistryEnv }>, publisherId: stri
   if (n < 0 || n >= pages.length) return c.json({ ...base, page: null, added: [], unchanged: [], refused: [], next: null, ...timed() });
   const page = pages[n], out: PullResult = { added: [], unchanged: [], refused: [] };
   const nextAfterThis = () => { const m = pending(n); return m >= 0 ? { page: m, from: 0 } : null; };
-  if (isDone(page)) return c.json({ ...base, page: n, ...out, next: nextAfterThis(), ...timed() });
+  // a page asked for by number is read even when it's waiting to be retried; only a finished page is skipped
+  if (asked === undefined ? isDone(page) : own(state.done, page.url) === page.sha256) return c.json({ ...base, page: n, ...out, next: nextAfterThis(), ...timed() });
   const progress = own(state.at, page.url), from = progress?.sha256 === page.sha256 ? progress.from : 0;
   type Cached = unknown[] | { failed: string[]; at: string };
   let cached = (await readJson<Cached>(env, K.pullPage(publisherId, page.sha256)))?.value;
@@ -863,6 +873,7 @@ async function pullPage(c: Context<{ Bindings: RegistryEnv }>, publisherId: stri
   const records = cached, batch = records.slice(from, from + PULL_BATCH);
   // checks that need no storage first, then the rest ingested together (0.83.0), then the results in the page's order
   const todo: { index: number; rec: unknown; rid: string }[] = [];
+  let deferred = false;   // 0.109.0: a record refused as on another page: the page is read again on a later pull, when that page may have moved on
   for (const [i, rec] of batch.entries()) {
     const index = from + i, refuse = (issues: string[], id?: string) => out.refused.push({ index, page: page.url, ...(id ? { id } : {}), issues });
     const pub = (rec as { publisherId?: unknown })?.publisherId;
@@ -872,8 +883,10 @@ async function pullPage(c: Context<{ Bindings: RegistryEnv }>, publisherId: stri
     if (new TextEncoder().encode(JSON.stringify(rec)).length > MAX_RECORD) { refuse([`the record is over ${MAX_RECORD} bytes`]); continue; }
     const pr = rec as { kind?: unknown; record?: unknown };
     const rid = typeof pr.kind === "string" && pr.record && typeof pr.record === "object" ? recordIdOf(pr.kind, pr.record as Record<string, unknown>) : "";
-    const elsewhere = rid ? own(state.ids, rid) : undefined;
-    if (elsewhere && elsewhere !== page.url && live.has(elsewhere)) { refuse([`${rid} is also on ${elsewhere}: a record is on one page only`], rid); continue; }
+    // a record is on one page only, judged against the other page's current content: when that page changed since the
+    // record was read from it (a feed that re-split its pages, or a record that moved), the record has moved, not doubled
+    const seen = rid ? own(state.ids, rid) : undefined, elsewhere = seen ? where(seen) : undefined;
+    if (elsewhere && elsewhere.url !== page.url && live.has(elsewhere.url) && elsewhere.sha256 === shaNow.get(elsewhere.url)) { refuse([`${rid} is also on ${elsewhere.url}: a record is on one page only`], rid); deferred = true; continue; }
     todo.push({ index, rec, rid });
   }
   const done = await ingestAll(env, todo);
@@ -883,15 +896,16 @@ async function pullPage(c: Context<{ Bindings: RegistryEnv }>, publisherId: stri
     if (r.status === 201) out.added.push(id!);
     else if (r.status === 200) out.unchanged.push(id!);
     else { out.refused.push({ index, page: page.url, issues: (r.json.issues as string[] | undefined) ?? [String(r.json.error)] }); return; }
-    if (rid) state.ids[rid] = page.url;
+    if (rid) state.ids[rid] = `${page.url}\n${page.sha256}`;
   });
   out.refused.sort((x, y) => x.index - y.index);
   let next: { page: number; from: number } | null;
-  const reached = from + batch.length;
-  if (reached < records.length) { state.at[page.url] = { sha256: page.sha256, from: reached }; next = { page: n, from: reached }; }
-  else { state.done[page.url] = page.sha256; delete state.at[page.url]; await env.DATA.delete(K.pullPage(publisherId, page.sha256)); next = nextAfterThis(); }
+  const reached = from + batch.length, held = deferred || !!progress?.deferred;
+  if (reached < records.length) { state.at[page.url] = { sha256: page.sha256, from: reached, ...(held ? { deferred: true } : {}) }; next = { page: n, from: reached }; }
+  else if (held) { delete state.at[page.url]; state.retry![page.url] = { sha256: page.sha256, fetchedAt }; next = nextAfterThis(); }
+  else { state.done[page.url] = page.sha256; delete state.at[page.url]; delete state.retry![page.url]; await env.DATA.delete(K.pullPage(publisherId, page.sha256)); next = nextAfterThis(); }
   // 0.90.0: written only over the copy this call read; a pull that finished meanwhile is merged in, not overwritten
-  let mine: State = { done: { ...state.done }, ids: { ...state.ids }, at: { ...state.at } }, etag = storedRead?.etag;
+  let mine: State = { v: 2, done: { ...state.done }, ids: { ...state.ids }, at: { ...state.at }, retry: { ...state.retry } }, etag = storedRead?.etag;
   for (let tries = 0; tries < 3; tries++) {
     if (await put(env, K.pullPages(publisherId), mine, etag ? { etagMatches: etag } : absent())) {
       // REG-H2: an erase that wrote its note after this call began may have deleted the state before this write; the
@@ -903,12 +917,13 @@ async function pullPage(c: Context<{ Bindings: RegistryEnv }>, publisherId: stri
     // REG-H2: the state this call read is gone: an erase deleted it (finishErase), so it isn't written back
     if (storedRead && !theirs) break;
     etag = theirs?.etag;
-    const t: State = { done: bare(theirs?.value?.done), ids: bare(theirs?.value?.ids), at: bare(theirs?.value?.at) };
+    const fresh = theirs?.value?.v === 2;
+    const t: State = { v: 2, done: bare(fresh ? theirs?.value?.done : undefined), ids: bare(theirs?.value?.ids), at: bare(fresh ? theirs?.value?.at : undefined), retry: bare(fresh ? theirs?.value?.retry : undefined) };
     const at = { ...t.at };
     for (const [u, pr] of Object.entries(mine.at)) { const o = own(at, u); if (!o || o.sha256 !== pr.sha256 || o.from < pr.from) at[u] = pr; }
     const done = { ...t.done, ...mine.done };
     for (const [u, sha] of Object.entries(done)) if (own(at, u)?.sha256 === sha) delete at[u];   // 0.90.1: only progress on the very version finished
-    mine = { done, ids: { ...t.ids, ...mine.ids }, at };
+    mine = { v: 2, done, ids: { ...t.ids, ...mine.ids }, at, retry: { ...t.retry, ...mine.retry } };
   }
   return c.json({ ...base, page: n, total: records.length, from, ...out, next, ...timed() });
 }

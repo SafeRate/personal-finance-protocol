@@ -164,6 +164,66 @@
           }
         ]
       }
+    },
+    {
+      "name": "propertyAndHomeAddresses",
+      "record": {
+        "people": [
+          {
+            "personId": "example:pat",
+            "role": "borrower",
+            "name": {
+              "given": "Pat",
+              "family": "Shopper"
+            },
+            "contacts": [
+              {
+                "kind": "email",
+                "value": "pat@home.example",
+                "preferred": true
+              },
+              {
+                "kind": "phone",
+                "value": "+13125550111",
+                "preferred": false,
+                "textOk": true
+              }
+            ],
+            "prefers": "text",
+            "addresses": [
+              {
+                "kind": "property",
+                "line1": "100 Example Lane",
+                "city": "Springfield",
+                "state": "IL",
+                "postalCode": "62701"
+              },
+              {
+                "kind": "residential",
+                "line1": "7 Sample Court",
+                "city": "Springfield",
+                "state": "IL",
+                "postalCode": "62704"
+              }
+            ]
+          },
+          {
+            "personId": "example:sam",
+            "role": "coborrower",
+            "name": {
+              "given": "Sam",
+              "family": "Shopper"
+            },
+            "contacts": [
+              {
+                "kind": "email",
+                "value": "sam@home.example",
+                "preferred": false
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "invalid": [
@@ -382,6 +442,67 @@
           }
         ]
       }
+    },
+    {
+      "name": "twoPropertyAddresses",
+      "record": {
+        "people": [
+          {
+            "personId": "example:pat",
+            "role": "borrower",
+            "name": {
+              "given": "Pat",
+              "family": "Shopper"
+            },
+            "contacts": [
+              {
+                "kind": "email",
+                "value": "pat@home.example",
+                "preferred": true
+              },
+              {
+                "kind": "phone",
+                "value": "+13125550111",
+                "preferred": false,
+                "textOk": true
+              }
+            ],
+            "prefers": "text",
+            "addresses": [
+              {
+                "kind": "property",
+                "line1": "100 Example Lane",
+                "city": "Springfield",
+                "state": "IL",
+                "postalCode": "62701"
+              },
+              {
+                "kind": "property",
+                "line1": "100 Example Lane",
+                "city": "Springfield",
+                "state": "IL",
+                "postalCode": "62701"
+              }
+            ]
+          },
+          {
+            "personId": "example:sam",
+            "role": "coborrower",
+            "name": {
+              "given": "Sam",
+              "family": "Shopper"
+            },
+            "contacts": [
+              {
+                "kind": "email",
+                "value": "sam@home.example",
+                "preferred": false
+              }
+            ]
+          }
+        ]
+      },
+      "expectIssue": "one address of each kind"
     }
   ]
 }

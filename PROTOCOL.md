@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.108`.** A patch release (0.108.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.109`.** A patch release (0.109.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -1127,6 +1127,16 @@ An eligibility watch is checked again whenever the products change. It alerts wh
 
 A provider's profile says what it accepts, in `accepts`: anonymous quote requests, applications, prequalification, or preapproval. An anonymous quote request is `quote_request`. The profile also says for which verticals, purposes, states, amounts, and minimum score.
 
+**What a provider needs first (0.109.0).** Anonymity fits some products and providers, not all: most insurers need the property's address to quote, and many SBA lenders want a full application. An `accepts` entry may say what the provider needs before it answers, in `requires`, so a shopper's agent can tell the shopper before they choose:
+
+- `contact`: `name`, `email`, `verified_email`, `phone`, `verified_phone`, released to it first. A verified one has a `verifiedAt`.
+- `address`: `property`, `residential`, or both.
+- `identity.verifiedAtLeast`: the person verified at least this well (the levels of `minimumAssurance`), as the host attesting their consent says. A consent signed with the person's own key carries no level, so it doesn't meet one.
+- `creditPull`: `soft`, `hard` or `tri_merge`, under the person's own credit authorization naming the provider (purpose `quote`); a hard or tri-merge pull needs the person present.
+- `checks`: identity, sanctions and fraud checks (the codes of a product's `requires.identity`) the provider runs itself, or takes from a verification service it names in `checksFrom`. `creditFrom` names the credit services whose reports it takes. A bank relying on another's customer identification is its own decision, so both are opt-in.
+
+Empty, or absent, means anonymous. The reference router holds a request for a provider whose entry lists `contact`, `address`, `identity` or `creditPull`, and tells the sender in `awaiting` what each needs. The shopper supplies it with `release_contact` (and `authorize_credit`): the details go only under a consent naming that provider and the request, with the person present, and an address only under a consent naming its kind (`addresses`). Once everything is there, the request reaches the provider, then `contact.released`. `checks` never hold a request back: a shopper can't produce a bank's own sanctions check, so the agent tells the shopper and the provider runs it. Call and text permissions stay separate and opt-in.
+
 Its `features` say what else it supports:
 
 - signed letters;
@@ -1333,7 +1343,9 @@ Profiles are versioned. A provider's own manifest at `/.well-known/personal-fina
 
 An institution record can say what a directory shows: the name people know it by (`displayName`), former names, where it's based (state, city, country, never a street address), whether it still operates (`active`, `merged` into a `successorId`, `closed`, `failed`), its logo and apply link, a business contact, and its channels (retail, wholesale, correspondent). A registry takes the logo and apply link only on the publisher's proven domain, as it does a person's page and, from 0.103.0, a person's apply link. A broker, agency, development company or other non-depository needn't name a charter; a bank, credit union or insurer still does, and licenses are checked as before. A person profile can be a real estate or insurance agent or broker; a state license is a license record of its own.
 
-A contact release may leave a person's name out when one of their email addresses or phone numbers is verified (`verifiedAt`), as when they signed in by a link and never gave a name: a provider gets no made-up placeholder.
+A contact release may leave a person's name out when one of their email addresses or phone numbers is verified (`verifiedAt`), as when they signed in by a link and never gave a name: a provider gets no made-up placeholder. From 0.109.0 it may carry a property and a home address (`addresses`), each under a consent naming its kind.
+
+An institution can say what it does for others as a service or platform (`serviceRoles`, 0.109.0): market, property or flood data, e-signatures, managed hosting, credit, identity, income and assets, appraisal, settlement. A directory groups services by it.
 
 ## 11a. Registries
 
@@ -1486,6 +1498,8 @@ Its endpoints work like this:
   - A page is checked against its entry: its size, its hash and its count. One that changed without the index changing is refused, never mixed.
   - Since unchanged pages are skipped, a publisher keeps old pages unchanged: reference data in stable shards (by identifier), and prices by date.
   - A record id belongs to one page. One already on another page of the index is refused, and so is a record of another kind than its page names.
+    - From 0.109.0 "already on another page" means on that page as it is now: when the page it was read from has changed since, the record has moved (a feed re-split into pages of 100, or a refresh that shifts a state's records along), so it's taken. A page with a record refused as doubled isn't counted as read: it's read again from the next copy of the index, so the pull still ends.
+    - From 0.108.2 the call that fetches and checks a page of more than 100 records stops there, and `next` names the same page; the records are verified on the calls after.
   - **Batch signing (0.82.0).** A page may be a `signed-page`: its records, unsigned, under one hybrid signature. A `records` URL may serve one too.
     - The signature (`pf-page+jwt`) covers an envelope: `publisherId`, `publishedAt`, `kind` (`mixed` for several), `page` (the URL it's served at, which a registry checks), `leafCount`, and `merkleRoot`.
     - The root is RFC 6962's over the records' leaves, in page order. A leaf is SHA-256(0x00 ‖ the canonical JSON of `{kind, record, publisherId, publishedAt, host?}`), and a node is SHA-256(0x01 ‖ left ‖ right). A tree splits at the largest power of two below its size.

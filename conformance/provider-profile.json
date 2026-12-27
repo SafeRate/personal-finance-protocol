@@ -314,6 +314,127 @@
           "maxAgents": 3
         }
       }
+    },
+    {
+      "name": "insurerNeedsAddressAndVerifiedEmail",
+      "record": {
+        "institutionId": "example:inst_first_bank",
+        "version": 1,
+        "updatedAt": "2026-11-01T00:00:00Z",
+        "hostedBy": "registry",
+        "accepts": [
+          {
+            "requestType": "quote_request",
+            "verticals": [
+              "mortgage"
+            ],
+            "purposes": [
+              "purchase"
+            ],
+            "states": [
+              "IL"
+            ],
+            "loanAmountCents": {
+              "min": 10000000,
+              "max": 200000000
+            },
+            "minCreditScore": 620,
+            "requires": {
+              "contact": [
+                "verified_email"
+              ],
+              "address": [
+                "property",
+                "residential"
+              ]
+            }
+          }
+        ],
+        "delivery": {
+          "webhook": {
+            "url": "https://bank.example/hooks",
+            "signing": "standard-webhooks"
+          },
+          "fallback": {
+            "email": [
+              "mortgage@bank.example"
+            ]
+          }
+        },
+        "responseChannels": [
+          "api",
+          "pricing_engine"
+        ],
+        "commitments": {
+          "acknowledgeWithinMinutes": 5,
+          "respondWithinHours": 1
+        },
+        "schemaVersion": "0.109.0"
+      }
+    },
+    {
+      "name": "lenderNeedsSoftPullAndChecks",
+      "record": {
+        "institutionId": "example:inst_first_bank",
+        "version": 1,
+        "updatedAt": "2026-11-01T00:00:00Z",
+        "hostedBy": "registry",
+        "accepts": [
+          {
+            "requestType": "quote_request",
+            "verticals": [
+              "mortgage"
+            ],
+            "purposes": [
+              "purchase"
+            ],
+            "states": [
+              "IL"
+            ],
+            "loanAmountCents": {
+              "min": 10000000,
+              "max": 200000000
+            },
+            "minCreditScore": 620,
+            "requires": {
+              "identity": {
+                "verifiedAtLeast": "document_and_selfie"
+              },
+              "checks": [
+                "ofac_sdn",
+                "pep"
+              ],
+              "checksFrom": [
+                "idcheck.example"
+              ],
+              "creditPull": "soft",
+              "creditFrom": [
+                "credit.example"
+              ]
+            }
+          }
+        ],
+        "delivery": {
+          "webhook": {
+            "url": "https://bank.example/hooks",
+            "signing": "standard-webhooks"
+          },
+          "fallback": {
+            "email": [
+              "mortgage@bank.example"
+            ]
+          }
+        },
+        "responseChannels": [
+          "api",
+          "pricing_engine"
+        ],
+        "commitments": {
+          "acknowledgeWithinMinutes": 5,
+          "respondWithinHours": 1
+        },
+        "schemaVersion": "0.109.0"
+      }
     }
   ],
   "invalid": [
@@ -604,6 +725,167 @@
           }
         }
       }
+    },
+    {
+      "name": "requiresAnAddressTwice",
+      "record": {
+        "institutionId": "example:inst_first_bank",
+        "version": 1,
+        "updatedAt": "2026-11-01T00:00:00Z",
+        "hostedBy": "registry",
+        "accepts": [
+          {
+            "requestType": "quote_request",
+            "verticals": [
+              "mortgage"
+            ],
+            "purposes": [
+              "purchase"
+            ],
+            "states": [
+              "IL"
+            ],
+            "loanAmountCents": {
+              "min": 10000000,
+              "max": 200000000
+            },
+            "minCreditScore": 620,
+            "requires": {
+              "address": [
+                "property",
+                "property"
+              ]
+            }
+          }
+        ],
+        "delivery": {
+          "webhook": {
+            "url": "https://bank.example/hooks",
+            "signing": "standard-webhooks"
+          },
+          "fallback": {
+            "email": [
+              "mortgage@bank.example"
+            ]
+          }
+        },
+        "responseChannels": [
+          "api",
+          "pricing_engine"
+        ],
+        "commitments": {
+          "acknowledgeWithinMinutes": 5,
+          "respondWithinHours": 1
+        },
+        "schemaVersion": "0.109.0"
+      },
+      "expectIssue": "each item is listed once"
+    },
+    {
+      "name": "checksFromWithoutChecks",
+      "record": {
+        "institutionId": "example:inst_first_bank",
+        "version": 1,
+        "updatedAt": "2026-11-01T00:00:00Z",
+        "hostedBy": "registry",
+        "accepts": [
+          {
+            "requestType": "quote_request",
+            "verticals": [
+              "mortgage"
+            ],
+            "purposes": [
+              "purchase"
+            ],
+            "states": [
+              "IL"
+            ],
+            "loanAmountCents": {
+              "min": 10000000,
+              "max": 200000000
+            },
+            "minCreditScore": 620,
+            "requires": {
+              "checksFrom": [
+                "idcheck.example"
+              ]
+            }
+          }
+        ],
+        "delivery": {
+          "webhook": {
+            "url": "https://bank.example/hooks",
+            "signing": "standard-webhooks"
+          },
+          "fallback": {
+            "email": [
+              "mortgage@bank.example"
+            ]
+          }
+        },
+        "responseChannels": [
+          "api",
+          "pricing_engine"
+        ],
+        "commitments": {
+          "acknowledgeWithinMinutes": 5,
+          "respondWithinHours": 1
+        },
+        "schemaVersion": "0.109.0"
+      },
+      "expectIssue": "checksFrom names services for the checks listed in checks"
+    },
+    {
+      "name": "unknownCreditPull",
+      "record": {
+        "institutionId": "example:inst_first_bank",
+        "version": 1,
+        "updatedAt": "2026-11-01T00:00:00Z",
+        "hostedBy": "registry",
+        "accepts": [
+          {
+            "requestType": "quote_request",
+            "verticals": [
+              "mortgage"
+            ],
+            "purposes": [
+              "purchase"
+            ],
+            "states": [
+              "IL"
+            ],
+            "loanAmountCents": {
+              "min": 10000000,
+              "max": 200000000
+            },
+            "minCreditScore": 620,
+            "requires": {
+              "creditPull": "tri-merge"
+            }
+          }
+        ],
+        "delivery": {
+          "webhook": {
+            "url": "https://bank.example/hooks",
+            "signing": "standard-webhooks"
+          },
+          "fallback": {
+            "email": [
+              "mortgage@bank.example"
+            ]
+          }
+        },
+        "responseChannels": [
+          "api",
+          "pricing_engine"
+        ],
+        "commitments": {
+          "acknowledgeWithinMinutes": 5,
+          "respondWithinHours": 1
+        },
+        "schemaVersion": "0.109.0"
+      },
+      "expectIssue": "creditPull"
     }
   ]
 }

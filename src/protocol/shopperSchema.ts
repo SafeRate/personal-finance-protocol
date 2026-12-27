@@ -3,7 +3,7 @@
  * Worker or browser. shopper.ts re-exports them.
  */
 import { z } from "zod";
-import { Hostname, IsoDateTime, RecordId, digestShapeIssues } from "../core/primitives";
+import { Hostname, IsoDateTime, RecordId, UsState, digestShapeIssues } from "../core/primitives";
 import { Phone } from "../core/shopper";
 /** What a borrower can be told about. Lenders' own events stay with lenders. */
 export const SHOPPER_EVENTS = [
@@ -88,6 +88,9 @@ export const ContactRelease = z.object({
     ])).min(1),
     /** How the person would like to be reached first, if they said. */
     prefers: z.enum(["email", "call", "text"]).optional(),
+    /** 0.109.0: addresses, each under a consent that names its kind: the property's, the person's home, or both. */
+    addresses: z.array(z.strictObject({ kind: z.enum(["property", "residential"]),
+      line1: z.string().min(1).max(200), line2: z.string().min(1).max(200).optional(), city: z.string().min(1).max(100), state: UsState, postalCode: z.string().regex(/^\d{5}(-\d{4})?$/) })).min(1).max(2).optional(),
   })).min(1),
 }).superRefine((r, ctx) => {
   const ids = r.people.map((p) => p.personId);
@@ -95,6 +98,7 @@ export const ContactRelease = z.object({
   if (!r.people.some((p) => p.role === "borrower")) ctx.addIssue({ code: "custom", path: ["people"], message: "one person is the borrower" });
   r.people.forEach((p, i) => {
     if (!p.name && !p.contacts.some((c) => c.verifiedAt)) ctx.addIssue({ code: "custom", path: ["people", i, "name"], message: "a person without a name has a verified email or phone (verifiedAt)" });
+    if (p.addresses && new Set(p.addresses.map((a) => a.kind)).size !== p.addresses.length) ctx.addIssue({ code: "custom", path: ["people", i, "addresses"], message: "one address of each kind" });
     if (p.prefers === "text" && !p.contacts.some((c) => c.kind === "phone" && c.textOk)) ctx.addIssue({ code: "custom", path: ["people", i, "prefers"], message: "prefers text, but no number is cleared for texts" });
     // 0.87.0: these rules read only fields 0.87.0 added, so every earlier release stays valid
     const phones = p.contacts.filter((c) => c.kind === "phone");

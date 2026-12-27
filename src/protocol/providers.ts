@@ -26,6 +26,33 @@ export const Channel = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("pull") }),
 ]);
 
+/** Identity verification levels, weakest first: the same scale as minimumAssurance's verifiedAtLeast. */
+export const VERIFICATION_LEVELS = ["email_verified", "phone_verified", "bank_account_verified", "document_and_selfie", "in_person"] as const;
+/** Identity, sanctions and fraud checks: the same codes as a product's requires.identity. */
+export const PROVIDER_CHECKS = ["identity_verification", "ofac_sdn", "sanctions_other", "pep", "fraud_signals", "ssn_validation", "mla_status", "business_verification", "beneficial_ownership"] as const;
+
+/** 0.109.0: what a provider needs before it answers a request of one kind (accepts[].requires). */
+export const ProviderRequirements = z.strictObject({
+  /** Contact details released to it first: an email or phone, either verified (verifiedAt), and a name. */
+  contact: z.array(z.enum(["name", "email", "verified_email", "phone", "verified_phone"])).min(1).optional(),
+  /** Addresses released to it first: the property's, the person's home address, or both (a second home, an investment property). */
+  address: z.array(z.enum(["property", "residential"])).min(1).optional(),
+  /** The person verified at least this well by the host that attested their consent. */
+  identity: z.strictObject({ verifiedAtLeast: z.enum(VERIFICATION_LEVELS) }).optional(),
+  /** Checks the provider runs, or takes from a service in checksFrom: told to the shopper up front, never waited on. */
+  checks: z.array(z.enum(PROVIDER_CHECKS)).min(1).optional(),
+  /** A credit pull it makes before answering, under the person's own credit authorization naming it; hard and tri-merge need the person present. */
+  creditPull: z.enum(["soft", "hard", "tri_merge"]).optional(),
+  /** Verification services whose signed checks it accepts, by domain. Empty: it runs its checks itself (a bank's own customer identification program). */
+  checksFrom: z.array(Hostname).min(1).optional(),
+  /** Credit services whose signed reports it accepts, by domain. Empty: it pulls credit itself. */
+  creditFrom: z.array(Hostname).min(1).optional(),
+}).superRefine((r, ctx) => {
+  for (const k of ["contact", "address", "checks"] as const) if (r[k] && new Set(r[k]).size !== r[k]!.length) ctx.addIssue({ code: "custom", path: [k], message: "each item is listed once" });
+  if (r.checksFrom && !r.checks) ctx.addIssue({ code: "custom", path: ["checksFrom"], message: "checksFrom names services for the checks listed in checks" });
+  if (r.creditFrom && !r.creditPull) ctx.addIssue({ code: "custom", path: ["creditFrom"], message: "creditFrom names services for the pull in creditPull" });
+});
+
 export const ProviderProfile = z.object({
   institutionId: RecordId,
   schemaVersion: SchemaVersion,
@@ -50,6 +77,13 @@ export const ProviderProfile = z.object({
      * score. Only a score on the same scale meets it (meetsMinimumScore).
      */
     minCreditScoreModel: CreditModel.optional(),
+    /**
+     * 0.109.0: what the provider needs before it answers, so a shopper's agent can say so before the shopper chooses.
+     * Absent or empty: anonymous. contact, address, identity and creditPull are the shopper's to supply first: a router
+     * delivers the request once they are (release_contact, authorize_credit). checks are run by the provider itself,
+     * or taken from a service it lists in checksFrom; they never hold a request back.
+     */
+    requires: ProviderRequirements.optional(),
   })).min(1),
   delivery: z.object({
     webhook: z.object({ url: z.url(), signing: z.literal("standard-webhooks") }).optional(),   // the secret is exchanged privately
