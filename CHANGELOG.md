@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.109.2 — Who's on PFP
+
+Published 2026-12-27. Patch: the website and the registry Worker. No schema or rule changes. `bun add personal-finance-protocol@^0.109.2`.
+
+- **`/directory/`**, read live from the registry in the reader's browser:
+  - **Live on PFP:** approved publishers, grouped by what they do for others, with the domain where the registry fetched their manifest and the legal name its operator checked.
+  - **Coverage:** institutions by category, with on PFP, reachable through a service and listed counted separately, and a total row for each.
+  - **Look up an institution** by name, or exactly by an identifier such as `nmls:12345`, `fdic_cert:`, `lei:` or `domain:`, optionally within a category.
+  - It's in the header, on the home page, and linked from each provider page, filtered to its category (`/directory/?category=mortgage`).
+- **`GET /v1/registry/publishers`** gives each publisher's `serviceRoles`, from the manifest the registry already holds, or null.
+- The static site's link check reads a link with a query as the page it names.
+
 ## 0.109.1 — Four fixes to what a provider needs first
 
 Published 2026-12-27. Patch: fixes to 0.109.0, which wasn't published to npm. `bun add personal-finance-protocol@^0.109.1`.

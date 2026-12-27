@@ -53,7 +53,7 @@ Solving the handoff between people, their AI agents, and financial institutions.
 - Anyone can host signed product records, provider profiles and directories, or run a managed host that brings providers on quickly.
 - Look up a US bank, credit union or lender to see whether it's on PFP or reachable through a service, with every signature checked independently.
 
-[Read how registries work](/spec/#11a-registries)
+[See who's on PFP](/directory/)
 
 ## How a handoff moves
 

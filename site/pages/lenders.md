@@ -7,7 +7,7 @@ description: What reaches a lender on the Personal Finance Protocol, from a shop
 
 Mortgage lenders, brokers, and lenders for home equity, auto, personal and student loans and cards. Shoppers and their AI agents find your signed products, screen against your rules, and send you requests that already fit. Every step after that arrives as an event and is answered in one signed format.
 
-[See a request at a lender's desk](/demos/lenders-desk/) · [Join as a provider](/join/)
+[See a request at a lender's desk](/demos/lenders-desk/) · [Who's on PFP](/directory/?category=mortgage) · [Join as a provider](/join/)
 
 ## It starts with a quote request
 

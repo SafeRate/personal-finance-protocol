@@ -7,7 +7,7 @@ description: SBA 7(a), 504, Express, microloan and CAPLines products on the Pers
 
 SBA lenders, certified development companies and small business lending companies publish signed SBA products, and receive quote requests and applications on the same flow as every other lender.
 
-[Join as a provider](/join/) · [The full lending flow](/lenders/)
+[Who's on PFP](/directory/?category=sba) · [Join as a provider](/join/) · [The full lending flow](/lenders/)
 
 ## What you publish
 

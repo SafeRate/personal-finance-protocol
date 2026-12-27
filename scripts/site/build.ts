@@ -82,11 +82,11 @@ const DOCS: Source[] = [
 ];
 /** Pages written for the site. Their title and description are in their own front matter. */
 const HAND: { src: string; path: string; toc?: boolean }[] = [{ src: "site/pages/license.md", path: "/license/" }, { src: "site/pages/quickstart.md", path: "/quickstart/", toc: true }, { src: "site/pages/kit.md", path: "/kit/" },
-  { src: "site/pages/join.md", path: "/join/" }, { src: "site/pages/lenders.md", path: "/lenders/" }, { src: "site/pages/banks.md", path: "/banks-and-credit-unions/" }, { src: "site/pages/insurers.md", path: "/insurers/" }, { src: "site/pages/small-business.md", path: "/small-business/" }, { src: "site/pages/ecosystem.md", path: "/ecosystem/" }];
+  { src: "site/pages/join.md", path: "/join/" }, { src: "site/pages/lenders.md", path: "/lenders/" }, { src: "site/pages/banks.md", path: "/banks-and-credit-unions/" }, { src: "site/pages/insurers.md", path: "/insurers/" }, { src: "site/pages/small-business.md", path: "/small-business/" }, { src: "site/pages/ecosystem.md", path: "/ecosystem/" }, { src: "site/pages/directory.md", path: "/directory/" }];
 // [label, address, shown at phone width]
-// The header's links: four, as docs sites keep it. The field dictionary, the changelog and the integration check are in
+// The header's links: five, as docs sites keep it short. The field dictionary, the changelog and the integration check are in
 // the footer and the menu, and the schema version beside the name links to the changelog.
-const NAV: Shell["nav"] = [["Spec", "/spec/", true], ["Schemas", "/schemas/", true], ["Demos", "/demos/", false], ["Registry", "/registry/", false]];
+const NAV: Shell["nav"] = [["Spec", "/spec/", true], ["Schemas", "/schemas/", true], ["Directory", "/directory/", false], ["Demos", "/demos/", false], ["Registry", "/registry/", false]];
 const { render, twin } = markdown(new Map(DOCS.map((d) => [d.src, d.path])));
 
 // The home page's example loan: the amount and state of the conformance suite's first quote request, so it can't drift from the spec.
@@ -534,7 +534,7 @@ async function everything() {
   // would be a page nothing leads to, so that stops the build.
   const GROUPS: [string, [string, string?][]][] = [
     ["Start", [["/overview/"], ["/quickstart/"], ["/kit/"], ["/check/"]]],
-    ["For providers", [["/join/"], ["/lenders/"], ["/banks-and-credit-unions/"], ["/insurers/"], ["/small-business/"], ["/ecosystem/"]]],
+    ["For providers", [["/join/"], ["/lenders/"], ["/banks-and-credit-unions/"], ["/insurers/"], ["/small-business/"], ["/ecosystem/"], ["/directory/"]]],
     ["The protocol", [["/spec/"], ["/fields/"], ["/schemas/"], [capIndex.path, "Capabilities"], ["/registry/"], ["/conformance/"]]],
     ["The project", [["/changelog/"], ["/versioning/"], ["/contributing/"], ["/governance/"], ["/security/"], ["/license/"]]],
     ["Examples", [["/examples/slack-relay/"]]],
@@ -568,7 +568,7 @@ Nothing the connector returns is a quote or a lending decision unless a provider
 
 ## Docs
 
-${["/", "/quickstart/", "/kit/", "/join/", "/lenders/", "/banks-and-credit-unions/", "/insurers/", "/small-business/", "/ecosystem/", "/overview/", "/spec/", "/schemas/", "/fields/", "/registry/", "/versioning/", "/conformance/", "/changelog/", "/contributing/", "/license/"].map((p) => `- [${page(p).title}](${ORIGIN}${twinPath(p)}): ${page(p).description}`).join("\n")}
+${["/", "/quickstart/", "/kit/", "/join/", "/lenders/", "/banks-and-credit-unions/", "/insurers/", "/small-business/", "/ecosystem/", "/directory/", "/overview/", "/spec/", "/schemas/", "/fields/", "/registry/", "/versioning/", "/conformance/", "/changelog/", "/contributing/", "/license/"].map((p) => `- [${page(p).title}](${ORIGIN}${twinPath(p)}): ${page(p).description}`).join("\n")}
 
 ## Demos
 

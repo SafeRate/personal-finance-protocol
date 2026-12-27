@@ -5,6 +5,8 @@ description: Data and verification services, AI platforms, registries and manage
 
 # The ecosystem
 
+[Who's on PFP](/directory/) · [Join](/join/)
+
 Providers offer the products. Around them, services sign the facts and checks a decision needs, AI platforms carry the shopper's side, and registries and hosts keep it all findable. Each one signs under its own domain, so anyone can check what it said without a custom integration.
 
 ## Data and verification services

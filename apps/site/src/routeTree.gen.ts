@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as ChangelogRouteImport } from './routes/changelog'
 import { Route as CheckRouteImport } from './routes/check'
+import { Route as DirectoryRouteImport } from './routes/directory'
 import { Route as FieldsRouteImport } from './routes/fields'
 import { Route as RegistryRouteImport } from './routes/registry'
 import { Route as SearchRouteImport } from './routes/search'
@@ -44,6 +45,11 @@ const ChangelogRoute = ChangelogRouteImport.update({
 const CheckRoute = CheckRouteImport.update({
   id: '/check',
   path: '/check',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DirectoryRoute = DirectoryRouteImport.update({
+  id: '/directory',
+  path: '/directory',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FieldsRoute = FieldsRouteImport.update({
@@ -112,6 +118,7 @@ export interface FileRoutesByFullPath {
   '/$': typeof SplatRoute
   '/changelog': typeof ChangelogRoute
   '/check': typeof CheckRoute
+  '/directory': typeof DirectoryRoute
   '/fields': typeof FieldsRoute
   '/registry': typeof RegistryRoute
   '/search': typeof SearchRoute
@@ -130,6 +137,7 @@ export interface FileRoutesByTo {
   '/$': typeof SplatRoute
   '/changelog': typeof ChangelogRoute
   '/check': typeof CheckRoute
+  '/directory': typeof DirectoryRoute
   '/fields': typeof FieldsRoute
   '/registry': typeof RegistryRoute
   '/search': typeof SearchRoute
@@ -149,6 +157,7 @@ export interface FileRoutesById {
   '/$': typeof SplatRoute
   '/changelog': typeof ChangelogRoute
   '/check': typeof CheckRoute
+  '/directory': typeof DirectoryRoute
   '/fields': typeof FieldsRoute
   '/registry': typeof RegistryRoute
   '/search': typeof SearchRoute
@@ -169,6 +178,7 @@ export interface FileRouteTypes {
     | '/$'
     | '/changelog'
     | '/check'
+    | '/directory'
     | '/fields'
     | '/registry'
     | '/search'
@@ -187,6 +197,7 @@ export interface FileRouteTypes {
     | '/$'
     | '/changelog'
     | '/check'
+    | '/directory'
     | '/fields'
     | '/registry'
     | '/search'
@@ -205,6 +216,7 @@ export interface FileRouteTypes {
     | '/$'
     | '/changelog'
     | '/check'
+    | '/directory'
     | '/fields'
     | '/registry'
     | '/search'
@@ -224,6 +236,7 @@ export interface RootRouteChildren {
   SplatRoute: typeof SplatRoute
   ChangelogRoute: typeof ChangelogRoute
   CheckRoute: typeof CheckRoute
+  DirectoryRoute: typeof DirectoryRoute
   FieldsRoute: typeof FieldsRoute
   RegistryRoute: typeof RegistryRoute
   SearchRoute: typeof SearchRoute
@@ -266,6 +279,13 @@ declare module '@tanstack/react-router' {
       path: '/check'
       fullPath: '/check'
       preLoaderRoute: typeof CheckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/directory': {
+      id: '/directory'
+      path: '/directory'
+      fullPath: '/directory'
+      preLoaderRoute: typeof DirectoryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/fields': {
@@ -360,6 +380,7 @@ const rootRouteChildren: RootRouteChildren = {
   SplatRoute: SplatRoute,
   ChangelogRoute: ChangelogRoute,
   CheckRoute: CheckRoute,
+  DirectoryRoute: DirectoryRoute,
   FieldsRoute: FieldsRoute,
   RegistryRoute: RegistryRoute,
   SearchRoute: SearchRoute,

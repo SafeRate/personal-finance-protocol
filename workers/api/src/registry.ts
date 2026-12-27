@@ -1144,7 +1144,9 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     const listed = await c.env.DATA.list({ prefix: "published/publishers/", limit: 100, ...(cursor ? { cursor } : {}) });
     const out = await mapLimit(listed.objects, READ_CONCURRENCY, async (o) => {
       const r = (await readJson<Registration>(c.env, o.key))?.value;
-      return r && { publisherId: r.publisherId, domain: r.domain, manifestHost: r.manifestHost ?? null, registeredAt: r.registeredAt, trust: trustOf(r), approval: approvalOf(await approved(c.env, r)) };
+      // 0.109.2: what its manifest says it does for others (serviceRoles), so a directory can group it; read from the stored manifest, no extra read
+      return r && { publisherId: r.publisherId, domain: r.domain, manifestHost: r.manifestHost ?? null, registeredAt: r.registeredAt, trust: trustOf(r), approval: approvalOf(await approved(c.env, r)),
+        serviceRoles: (r.manifest as { serviceRoles?: string[] }).serviceRoles ?? null };
     });
     return c.json({ publishers: out.filter(Boolean), cursor: listed.truncated ? listed.cursor : null });
   })

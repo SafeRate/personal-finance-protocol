@@ -7,7 +7,7 @@ description: Insurance quotes and applications on the Personal Finance Protocol,
 
 Carriers, managing general agents, wholesale brokers, retail agencies and insurance brokers receive quote requests and applications in the same signed format lenders use. Homeowners insurance is an early preview: its product and quote shapes are experimental and may change before they're marked stable.
 
-[Join as a provider](/join/)
+[Who's on PFP](/directory/?category=insurance) · [Join as a provider](/join/)
 
 ## Quotes
 

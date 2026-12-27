@@ -81,6 +81,7 @@ const HAND: { src: string; path: string }[] = [
   { src: "site/pages/insurers.md", path: "/insurers/" },
   { src: "site/pages/small-business.md", path: "/small-business/" },
   { src: "site/pages/ecosystem.md", path: "/ecosystem/" },
+  { src: "site/pages/directory.md", path: "/directory/" },
 ];
 // [label, href, shown at phone width]
 const NAV: [string, string, boolean][] = [["Spec", "/spec/", true], ["Schemas", "/schemas/", true], ["Demos", "/demos/", false], ["Fields", "/fields/", false], ["Registry", "/registry/", false], ["Changelog", "/changelog/", false], ["Check", "/check/", false]];
@@ -524,7 +525,7 @@ Nothing the connector returns is a quote or a lending decision unless a provider
 
 ## Docs
 
-${["/", "/quickstart/", "/kit/", "/join/", "/lenders/", "/banks-and-credit-unions/", "/insurers/", "/small-business/", "/ecosystem/", "/overview/", "/spec/", "/schemas/", "/fields/", "/registry/", "/versioning/", "/conformance/", "/changelog/", "/contributing/", "/license/"].map((p) => `- [${doc(p).title}](${ORIGIN}${twinPath(p)}): ${doc(p).description}`).join("\n")}
+${["/", "/quickstart/", "/kit/", "/join/", "/lenders/", "/banks-and-credit-unions/", "/insurers/", "/small-business/", "/ecosystem/", "/directory/", "/overview/", "/spec/", "/schemas/", "/fields/", "/registry/", "/versioning/", "/conformance/", "/changelog/", "/contributing/", "/license/"].map((p) => `- [${doc(p).title}](${ORIGIN}${twinPath(p)}): ${doc(p).description}`).join("\n")}
 
 ## Demos
 
@@ -569,7 +570,7 @@ for (const f of htmlFiles) {
     const href = m[1].replace(/&amp;/g, "&");
     if (/^[a-z]+:/i.test(href)) continue;
     const [path, frag] = href.split("#");
-    const target = path === "" ? here : path;
+    const target = path === "" ? here : path.split("?")[0];   // a query (a directory filter) names the same page
     if (PASSTHROUGH.test(target)) continue;
     if (!target.startsWith("/")) { problems.push(`${here}: relative link ${href}`); continue; }
     const file = target.endsWith("/") ? `${OUT}${target}index.html` : `${OUT}${target}`;

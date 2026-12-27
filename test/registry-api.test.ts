@@ -134,6 +134,7 @@ report(squat.status === 409 && String(squat.body.error).includes("belongs to who
 const pubInfo = await call("GET", `/v1/registry/publishers/${encodeURIComponent(LENDER)}`);
 report(pubInfo.status === 200 && pubInfo.body.domain === "wholesale.example" && (pubInfo.body.recordKeys as unknown[]).length === 2, "register: the registration can be read");
 const pubs = await call("GET", "/v1/registry/publishers");
+report((pubs.body.publishers as { serviceRoles?: unknown }[]).every((p) => "serviceRoles" in p), "publishers: each says what its manifest says it does for others, or null (0.109.2)");
 report(pubs.status === 200 && (pubs.body.publishers as { publisherId: string }[]).some((x) => x.publisherId === LENDER), "register: every publisher can be listed");
 
 // ---- 3. publishing

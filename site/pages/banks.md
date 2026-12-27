@@ -7,7 +7,7 @@ description: Deposit accounts and loans on the Personal Finance Protocol, from a
 
 Banks and credit unions publish signed deposit products (checking, savings, money market and CDs) alongside their loans. Shoppers' agents compare them like with like and open accounts under the person's consent, with your required checks and disclosures built in.
 
-[Join as a provider](/join/) · [Loans work as they do for lenders](/lenders/)
+[Who's on PFP](/directory/?category=depository) · [Join as a provider](/join/) · [Loans work as they do for lenders](/lenders/)
 
 ## Opening an account
 
