@@ -12,6 +12,8 @@ type Route = { method: "get" | "post"; path: string; in: "query" | "body" | "pat
 export const TOOL_ROUTES: Record<string, Route | undefined> = {
   find_providers: { method: "get", path: "/v1/registry/providers", in: "query" },
   discover_products: { method: "post", path: "/v1/registry/products/search", in: "body" },
+  search_instruments: { method: "post", path: "/v1/registry/instruments/search", in: "body" },   // 0.110.0
+  search_investment_products: { method: "post", path: "/v1/registry/investment-products/search", in: "body" },   // 0.110.0
   verify_letter: { method: "post", path: "/v1/registry/letters/verify", in: "body", body: "letter" },
   lookup_lender: { method: "get", path: "/v1/registry/lenders", in: "query" },
   get_lender: { method: "get", path: "/v1/registry/publishers/{institutionId}", in: "path", pathParam: "institutionId",

@@ -140,10 +140,11 @@ const squat = await call("POST", "/v1/registry/publishers", { publisherId: "exam
 report(squat.status === 409 && String(squat.body.error).includes("belongs to wholesale.example"), "register: the namespace stays with the domain the registry approved");
 const pubInfo = await call("GET", `/v1/registry/publishers/${encodeURIComponent(LENDER)}`);
 report(pubInfo.status === 200 && pubInfo.body.domain === "wholesale.example" && (pubInfo.body.recordKeys as unknown[]).length === 2, "register: the registration can be read");
-report("serviceRoles" in pubInfo.body, "register: one publisher's registration says its serviceRoles, or null, as the list does (0.109.3)", JSON.stringify(Object.keys(pubInfo.body)));
+report("serviceRoles" in pubInfo.body && Array.isArray(pubInfo.body.capabilities), "register: one publisher's registration says its serviceRoles, or null, as the list does (0.109.3)", JSON.stringify(Object.keys(pubInfo.body)));
 const pubs = await call("GET", "/v1/registry/publishers");
 report((pubs.body.publishers as { serviceRoles?: unknown }[]).every((p) => "serviceRoles" in p), "publishers: each says what its manifest says it does for others, or null (0.109.2)");
 report(pubs.status === 200 && (pubs.body.publishers as { publisherId: string }[]).some((x) => x.publisherId === LENDER), "register: every publisher can be listed");
+
 
 // ---- 3. publishing
 const unreg = await call("POST", "/v1/registry/records", signRecord({ kind: "financing-product", record: { ...product, id: "acme:p", institutionId: "acme:inst" }, publisherId: "acme:inst", publishedAt: now() }, stranger.privateKey, "x", stranger.also));
@@ -219,6 +220,32 @@ report(entries.length === 2 && ReferenceRegistry.verifySnapshot(entries, keysFro
   report(before.status === 422, "versions: one from before 0.49.0, when stable records could still change, isn't");
 }
 report((await call("GET", "/v1/registry/records/example%3Anothing")).status === 404, "read: unknown records are 404");
+
+// ---- 0.110.0: searching Treasuries and investment accounts
+{
+  const fx = (f: string, name?: string) => { const d = JSON.parse(readFileSync(`conformance/${f}.json`, "utf8")); return structuredClone((name ? d.valid.find((x: { name: string }) => x.name === name) : d.valid[0]).record); };
+  const tips = fx("instrument", "tips");
+  const pubAs = (kind: string, record: Record<string, unknown>) => call("POST", "/v1/registry/records", sign(record, k1, "records-1", { kind }));
+  const ins = await pubAs("instrument", tips);
+  const px = (asOf: string) => ({ ...fx("instrument-price"), id: `example:px-tips-${asOf}`, instrumentId: tips.id, cusip: tips.identifiers.cusip, asOf });
+  const p1 = await pubAs("instrument-price", px("2026-12-15")), p2 = await pubAs("instrument-price", px("2026-12-16"));
+  report([ins, p1, p2].every((x) => x.status === 201 || x.status === 200), "instruments: a Treasury and two days of its prices are published", JSON.stringify([ins.status, p1.status, p2.status, p1.body]).slice(0, 600));
+  const found = await call("POST", "/v1/registry/instruments/search", { assetClass: "treasury", treasuryKinds: ["tips"] });
+  const hit = (found.body.results as { instrumentId: string; price?: { asOf: string; endOfDay: number } }[] | undefined)?.find((r) => r.instrumentId === tips.id);
+  report(found.status === 200 && hit?.price?.asOf === "2026-12-16" && hit.price.endOfDay === px("2026-12-16").endOfDay, "instruments: a search finds the TIPS with its latest signed price", JSON.stringify(found.body).slice(0, 400));
+  const none = await call("POST", "/v1/registry/instruments/search", { treasuryKinds: ["bill"], cusip: tips.identifiers.cusip });
+  report(none.status === 200 && (none.body.results as unknown[]).length === 0, "instruments: a filter the instrument doesn't fit leaves it out");
+  const byCusip = await call("POST", "/v1/registry/instruments/search", { cusip: String(tips.identifiers.cusip).toLowerCase() });
+  report((byCusip.body.results as { instrumentId: string }[]).some((r) => r.instrumentId === tips.id), "instruments: a CUSIP is matched whatever its case");
+  report((await call("POST", "/v1/registry/instruments/search", { maturityFrom: "not-a-date" })).status === 400, "instruments: a malformed search is refused");
+  const acct = { ...fx("investment-product"), id: "example:acct-1", institutionId: LENDER, wrappers: ["taxable", "roth_ira"], minimumOpeningCents: 0, kind: "self_directed" };
+  const pa = await pubAs("investment-product", acct);
+  report(pa.status === 201, "investment products: publishable from 0.110.0", JSON.stringify(pa.body).slice(0, 300));
+  const roth = await call("POST", "/v1/registry/investment-products/search", { wrapper: "roth_ira", openingCents: 10000 });
+  report(roth.status === 200 && (roth.body.results as { productId: string }[]).some((r) => r.productId === "example:acct-1"), "investment products: found by account type and opening amount", JSON.stringify(roth.body).slice(0, 300));
+  const hsa = await call("POST", "/v1/registry/investment-products/search", { wrapper: "hsa" });
+  report(hsa.status === 200 && !(hsa.body.results as { productId: string }[]).some((r) => r.productId === "example:acct-1"), "investment products: an account type it doesn't offer leaves it out");
+}
 
 // ---- 5. the lender rotates its key: the registry fetches the manifest again once its copy is an hour old
 await new Promise((r) => setTimeout(r, 1100));   // the old key retires after the revisions it signed arrived
@@ -617,7 +644,7 @@ report(init.body!.result!.protocolVersion === "2025-06-18" && (init.body!.result
   "MCP: initializes, saying listings aren't endorsements and screening isn't approval");
 report((await rpc({ jsonrpc: "2.0", method: "notifications/initialized" })).status === 202, "MCP: notifications get no reply");
 const tools = (await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" })).body!.result!.tools as { name: string; annotations: { readOnlyHint: boolean } }[];
-report(tools.map((t) => t.name).join(",") === "find_lenders,find_providers,discover_products,verify_letter,lookup_lender,get_lender,find_person,get_record" && tools.every((t) => t.annotations.readOnlyHint), "MCP: eight read-only tools, find_providers named as the protocol names it");
+report(tools.map((t) => t.name).join(",") === "find_lenders,find_providers,discover_products,search_instruments,search_investment_products,verify_letter,lookup_lender,get_lender,find_person,get_record" && tools.every((t) => t.annotations.readOnlyHint), "MCP: ten read-only tools, find_providers named as the protocol names it");
 {
   const lk2 = await rpc({ jsonrpc: "2.0", id: 21, method: "tools/call", params: { name: "lookup_lender", arguments: { q: "letters lender" } } });
   const sc = (lk2.body!.result as { structuredContent?: { results: { status: string }[] }; isError: boolean });

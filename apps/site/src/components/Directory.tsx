@@ -36,7 +36,39 @@ const ROLES: Record<string, string> = {
   income_assets: "Income and assets",
   appraisal: "Appraisal",
   settlement: "Settlement",
+  quote_routing: "Quote routing",
+  shopper_custodian: "Shopper profiles and applications",
+  ratings: "Ratings and promptness",
+  directory: "Institution directory",
+  email_verification: "Email verification",
+  phone_verification: "Phone verification",
+  pricing_engine: "Pricing engine",
+  agent_platform: "AI agent platform",
 };
+// what a publisher's manifest says it serves, by capability (org.personalfinanceprotocol.<name>): its callable APIs
+const CAPS: Record<string, string> = {
+  products: "products",
+  estimates: "rate estimates",
+  applications: "applications",
+  quotes: "quotes",
+  locks: "rate locks",
+  watches: "rate tracking",
+  requests: "quote requests",
+  responses: "quote responses",
+  providers: "provider profiles",
+  registry: "registry",
+  discovery: "discovery",
+  notifications: "notifications",
+  prequalification: "prequalification",
+  signatures: "e-signatures",
+  documents: "documents",
+  transactions: "transactions",
+  closing: "closing",
+  audit: "audit",
+  underwriting: "underwriting",
+};
+const capNames = (p: Publisher) =>
+  (p.capabilities ?? []).map((c) => c.replace(/^org\.personalfinanceprotocol\./, "")).map((c) => CAPS[c] ?? c);
 const roleNames = (p: Publisher) => (p.serviceRoles ?? []).map((r) => ROLES[r] ?? r);
 
 type Publisher = {
@@ -44,6 +76,7 @@ type Publisher = {
   domain?: string;
   manifestHost?: string | null;
   serviceRoles?: string[] | null;
+  capabilities?: string[] | null;
   trust: { level: string; host?: string };
   approval: { status: string; legalName?: string; approvedAt?: string };
 };
@@ -93,6 +126,7 @@ function Live() {
         <tr>
           <th>Publisher</th>
           <th>Does for others</th>
+          <th>Serves</th>
           <th>Domain</th>
           <th>Checked as</th>
           <th>Approved</th>
@@ -105,6 +139,7 @@ function Live() {
               <code>{p.publisherId}</code>
             </td>
             <td>{roleNames(p).join(", ")}</td>
+            <td>{capNames(p).join(", ")}</td>
             <td>
               {p.domain ? (
                 // the manifest is where the registry fetched it: a managed host's subdomain when the publisher named one

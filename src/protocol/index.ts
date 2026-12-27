@@ -20,6 +20,7 @@ export * from "./prequal";
 export * from "./quoteSignature";
 export * from "./publicRecord";
 export * from "./serviceReach";
+export * from "./marketSearch";   // 0.110.0
 export * from "./openapi";
 export * from "./people";
 export * from "./poppy";

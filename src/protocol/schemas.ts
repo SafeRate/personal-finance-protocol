@@ -20,6 +20,7 @@ export * from "./didSchema";
 export * from "./prequalSchema";
 export * from "./publicRecord";
 export * from "./serviceReach";
+export * from "./marketSearch";   // 0.110.0
 export * from "./people";
 export * from "./poppySchema";
 export * from "./registryRecords";

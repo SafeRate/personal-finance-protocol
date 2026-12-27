@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.109`.** A patch release (0.109.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.110`.** A patch release (0.110.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -174,6 +174,8 @@ A `{placeholder}` in a REST path names the request field it carries. It is dotte
 | `put_provider_profile` | `PUT /providers/{profile.institutionId}/profile` | yes | the provider, or a registry hosting for it |
 | `find_providers` | `GET /registry/providers` | no | none (open) |
 | `discover_products` | `POST /registry/products/search` | no | none (open); an anonymous scenario |
+| `search_instruments` | `POST /registry/instruments/search` | no | none (open); 0.110.0 |
+| `search_investment_products` | `POST /registry/investment-products/search` | no | none (open); 0.110.0 |
 | `publish_record` | `POST /records` | yes | the record signed with a key the publisher's registered domain lists (section 11a) |
 | `get_record` | `GET /records/{recordId}` | no | none (open) |
 | `list_records` | `GET /records` | no | none (open) |
@@ -1151,7 +1153,14 @@ A registry can answer both questions across everyone it hosts. The project's reg
 - `GET /v1/registry/providers?requestType=&vertical=&state=` returns each matching provider's accepted terms, response channels, commitments, and features. `amountCents`, `creditScore`, `purpose`, and `feature` narrow it.
 - `POST /v1/registry/products/search` screens an anonymous scenario against every published financing, deposit, or insurance product. It returns each product's decision, `eligible`, `needs_info`, or `ineligible`, with the reasons, eligible first. A scenario carrying identity is refused, and nothing is stored.
 
-This is the `discover_products` operation. Its `kinds` are `financing-product`, `deposit-product`, `insurance-product`, and, from 0.83.0, `down-payment-assistance`. Without `kinds`, it searches the scenario's family: deposit products for `deposit`, insurance products for `insurance` and `annuity`, and financing products otherwise. Programs are searched only when asked for. Each program's result carries `assistance` and `participatingProducts`, the active financing products that name it, which is how a buyer finds who offers it. From 0.84.0 the registry screens with the project's limit tables for the scenario's state, so income limits and county loan limits are checked rather than reported unknown, and its reads are shared fairly among the kinds asked for. A mortgage's result carries the programs it pairs with, in `downPaymentAssistance`. An insurance product is screened as `screenInsuranceProduct` screens it. That covers the line (the scenario's `vertical`), the state, the coverages wanted, and the risk questions as asked in that state, using the question sets the registry has. An anonymous scenario carries no answers to those questions, so a policy that asks them comes back `needs_info`, naming each one. Investment products aren't searched: there is no screening engine for them yet.
+This is the `discover_products` operation. Its `kinds` are `financing-product`, `deposit-product`, `insurance-product`, and, from 0.83.0, `down-payment-assistance`. Without `kinds`, it searches the scenario's family: deposit products for `deposit`, insurance products for `insurance` and `annuity`, and financing products otherwise. Programs are searched only when asked for. Each program's result carries `assistance` and `participatingProducts`, the active financing products that name it, which is how a buyer finds who offers it. From 0.84.0 the registry screens with the project's limit tables for the scenario's state, so income limits and county loan limits are checked rather than reported unknown, and its reads are shared fairly among the kinds asked for. A mortgage's result carries the programs it pairs with, in `downPaymentAssistance`. An insurance product is screened as `screenInsuranceProduct` screens it. That covers the line (the scenario's `vertical`), the state, the coverages wanted, and the risk questions as asked in that state, using the question sets the registry has. An anonymous scenario carries no answers to those questions, so a policy that asks them comes back `needs_info`, naming each one. Investment products aren't screened against a scenario: they have their own search.
+
+**Searching what can be owned (0.110.0).** Two open searches filter published facts, never a recommendation or a ranking:
+
+- `search_instruments` finds instruments by asset class, Treasury kind (`bill`, `note`, `bond`, `tips`, `frn`), maturity range or CUSIP, from approved publishers, ordered by maturity. Without `maturityFrom`, instruments that have matured are left out unless `includeMatured` is true. Each comes with its latest signed `instrument-price` from the same publisher: the newest `asOf`, with the buy, sell and end-of-day prices and the yield the publisher computed. The registry indexes an instrument's asset class, kind, maturity and CUSIP and a price's instrument and date, so a search reads only what fits; an instrument indexed before 0.110.0 is read and judged from its record, and gets its index entry the next time it's published.
+- `search_investment_products` finds investment accounts by wrapper (taxable, traditional, Roth, rollover, SEP or SIMPLE IRA, HSA, 529), what the person would open with (`openingCents`, against `minimumOpeningCents`), kind (self-directed, managed portfolio, robo), the most advisory fee (`maxAdvisoryFeePct`; none stated counts as 0), Treasury auction access and fractional shares, ordered by name. From 0.110.0 `investment-product` records are publishable.
+
+A Treasury yield is reference data, not a mortgage rate or an offer to trade.
 
 **The lender directory (0.85.0).** A person, or the AI tool they use, needs to know whether a given lender is on PFP, and if not, whether they can reach it some other way. `GET /v1/registry/lenders` (the `lookup_lender` tool) answers by name (`q`) or by an identifier: `nmls:<digits>`, `fdic_cert:<digits>`, `ncua_charter:<digits>` or `domain:<host>`. Each identifier carries its scheme, so numbers from different registers never match. `state` is where the home or the person is: it narrows which services can reach a lender there, never which lenders are found, since a buyer in one state uses lenders based in others. `hqState` filters by where the lender is based. Every result has one of three statuses:
 
@@ -1345,7 +1354,7 @@ An institution record can say what a directory shows: the name people know it by
 
 A contact release may leave a person's name out when one of their email addresses or phone numbers is verified (`verifiedAt`), as when they signed in by a link and never gave a name: a provider gets no made-up placeholder. From 0.109.0 it may carry a property and a home address (`addresses`), each under a consent naming its kind.
 
-An institution can say what it does for others as a service or platform (`serviceRoles`, 0.109.0): market, property or flood data, e-signatures, managed hosting, credit, identity, income and assets, appraisal, settlement. A directory groups services by it.
+An institution can say what it does for others as a service or platform (`serviceRoles`, 0.109.0): market, property or flood data, e-signatures, managed hosting, credit, identity, income and assets, appraisal, settlement; from 0.110.0 also quote routing, shopper profiles and applications (`shopper_custodian`), ratings, an institution directory, email or phone verification, a pricing engine, and an AI agent platform. Email and phone verification are their own roles, never read as identity verification. An open registry isn't a role: its manifest's `registry` entry says so. A keys-only service declares them in its manifest (0.109.1). The registry's publisher listings give each publisher's roles and capabilities from its manifest. A directory groups services by them.
 
 ## 11a. Registries
 
@@ -1531,7 +1540,8 @@ It speaks MCP revisions 2024-11-05, 2025-03-26, 2025-06-18, 2025-11-25 and 2026-
 So any assistant that takes MCP connectors can use it.
 
 Its tools are:
-- `discover_products`, which screens an anonymous scenario against every published loan, deposit, or insurance product, with reasons. Investment products aren't searched.
+- `discover_products`, which screens an anonymous scenario against every published loan, deposit, or insurance product, with reasons.
+- `search_instruments` and `search_investment_products` (0.110.0), which filter Treasuries and other instruments, with their latest signed prices, and investment accounts.
 - `find_providers`, by request type, vertical, state, amount, score, purpose or feature. `find_lenders` is the same tool under its earlier name.
 - `verify_letter`.
 - `lookup_lender` (0.85.0), which says whether a bank, credit union, lender or broker is on PFP and how a person can reach it, by name or by `nmls:`, `fdic_cert:`, `ncua_charter:` or `domain:` (the lender directory, below).

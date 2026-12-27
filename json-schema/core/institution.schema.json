@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.109/institution.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.110/institution.schema.json",
   "title": "Institution",
   "description": "A bank, credit union, lender, broker, insurer, agency, data publisher, or other provider.",
   "x-stability": "stable",
@@ -334,7 +334,7 @@
     },
     "serviceRoles": {
       "minItems": 1,
-      "maxItems": 10,
+      "maxItems": 18,
       "type": "array",
       "items": {
         "type": "string",
@@ -348,10 +348,18 @@
           "identity",
           "income_assets",
           "appraisal",
-          "settlement"
+          "settlement",
+          "quote_routing",
+          "shopper_custodian",
+          "ratings",
+          "directory",
+          "email_verification",
+          "phone_verification",
+          "pricing_engine",
+          "agent_platform"
         ]
       },
-      "description": "What it does for others as a service or platform, for a directory to group it: market, property or flood data, e-signatures, managed hosting, credit, identity, income and assets, appraisal, settlement (0.109.0)."
+      "description": "What it does for others as a service or platform, for a directory to group it: market, property or flood data, e-signatures, managed hosting, credit, identity, income and assets, appraisal, settlement (0.109.0); quote routing, shopper profiles and applications, ratings, an institution directory, email or phone verification (never identity verification), a pricing engine, an AI agent platform (0.110.0)."
     },
     "statusDate": {
       "type": "string",

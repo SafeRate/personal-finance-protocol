@@ -1,7 +1,7 @@
-# Requirements checklist (v0.109)
+# Requirements checklist (v0.110)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 373 statements:
-2 SHOULD NOT, 133 MUST NOT, 63 MUST, 12 SHOULD, 43 REFUSED, 72 ONLY, 48 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 375 statements:
+2 SHOULD NOT, 135 MUST NOT, 63 MUST, 12 SHOULD, 43 REFUSED, 72 ONLY, 48 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-842e8a`: A patch release (0.109.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-2c4cf3`: A patch release (0.110.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -273,6 +273,7 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **MUST NOT** `pfp-9-8a5e73`: `checks` never hold a request back: a shopper can't produce a bank's own sanctions check, so the agent tells the shopper and the provider runs it.
 - [ ] **REFUSED** `pfp-9-b12f7a`: A scenario carrying identity is refused, and nothing is stored.
 - [ ] **ONLY** `pfp-9-d44caa`: Programs are searched only when asked for.
+- [ ] **MUST NOT** `pfp-9-aeb6a5`: Two open searches filter published facts, never a recommendation or a ranking:
 - [ ] **MUST NOT** `pfp-9-9378d9`: Each identifier carries its scheme, so numbers from different registers never match.
 - [ ] **MUST NOT** `pfp-9-55c800`: `state` is where the home or the person is: it narrows which services can reach a lender there, never which lenders are found, since a buyer in one state uses lenders based in others.
 - [ ] **ONLY** `pfp-9-8d9a27`: Only this status means the lender is on PFP.
@@ -341,6 +342,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 - [ ] **MUST NOT** `pfp-11-d0e7f7`: An institution record can say what a directory shows: the name people know it by (`displayName`), former names, where it's based (state, city, country, never a street address), whether it still operates (`active`, `merged` into a `successorId`, `closed`, `failed`), its logo and apply link, a business contact, and its channels (retail, wholesale, correspondent).
 - [ ] **MUST NOT** `pfp-11-789fdd`: A contact release may leave a person's name out when one of their email addresses or phone numbers is verified (`verifiedAt`), as when they signed in by a link and never gave a name: a provider gets no made-up placeholder.
+- [ ] **MUST NOT** `pfp-11-51ceb1`: Email and phone verification are their own roles, never read as identity verification.
 
 ## [11a. Registries](https://personalfinanceprotocol.org/spec/#11a-registries)
 

@@ -42,8 +42,8 @@ An agent's signature says which agent made a call, never what the person approve
 
 ## Investment firms and Treasuries
 
-- **Treasuries.** Bills, notes, bonds, TIPS and floating-rate notes are `instrument` records, with their auction results, as reference data.
-- **Investment products.** Funds and advisory accounts have a record of their own (an extension), with custody and fees. Registries don't search or screen them yet.
+- **Treasuries.** Bills, notes, bonds, TIPS and floating-rate notes are `instrument` records, with their auction results and daily signed prices, as reference data. `search_instruments` finds them by kind, maturity or CUSIP, each with its latest price and yield.
+- **Investment products.** Brokerage and advisory accounts have a record of their own, with account types, custody and fees, publishable from 0.110.0 and found with `search_investment_products`.
 - **Firms.** Broker-dealers, investment advisers and fund sponsors are listed in the directory.
 
 ## Talk to us

@@ -64,6 +64,8 @@ async function runTool(name: string, args: Record<string, unknown>, call: Call):
   switch (name) {
     case "find_lenders": case "find_providers": return call(`/v1/registry/providers?${q(args)}`);
     case "discover_products": return call("/v1/registry/products/search", json(args));
+    case "search_instruments": return call("/v1/registry/instruments/search", json(args));
+    case "search_investment_products": return call("/v1/registry/investment-products/search", json(args));
     case "verify_letter": return call("/v1/registry/letters/verify", json(args.letter));
     case "get_lender": {
       const id = String(args.institutionId);

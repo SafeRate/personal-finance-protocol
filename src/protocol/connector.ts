@@ -9,6 +9,7 @@ import { DISCOVERABLE_PRODUCTS } from "./protocol";
 import { RecordId } from "../core/primitives";
 import { Scenario } from "../core/shopper";
 import { DIRECTORY_CATEGORIES } from "./serviceReach";
+import { InstrumentSearch, InvestmentProductSearch } from "./marketSearch";
 
 const RequestType = z.enum(["quote_request", "application", "prequalification", "preapproval", "competing_offer"]);
 const Feature = z.enum(["letters", "native_signatures", "shared_documents", "participants"]);
@@ -71,6 +72,16 @@ export const CONNECTOR_TOOLS: ConnectorTool[] = untrusted([
     description: "Screens an anonymous scenario against every loan, deposit account or insurance policy providers have published, eligible first, each with the reasons (what fits, what doesn't, what's needed to decide). By default it searches the scenario's family: financing products for loans, deposit products for savings, insurance products for insurance and annuities (give the line, e.g. homeowners or auto, as the vertical). For a home purchase, ask for kinds [\"down-payment-assistance\"] to find down payment assistance programs (grants and second loans from housing finance agencies, cities and nonprofits), each with the amount it would give and the mortgages that offer it. Investment products aren't searched. Not approval, a quote, a premium, or a rate.",
     args: z.object({ scenario: ScenarioArg, kinds: z.array(z.enum(DISCOVERABLE_PRODUCTS)).min(1).optional(), limit: z.number().int().min(1).max(100).optional() }),
     result: open({ results: z.array(open({ productId: z.string(), institutionId: z.string(), kind: z.string(), decision: z.enum(["eligible", "needs_info", "ineligible"]), messages: z.array(z.unknown()) })), searched: z.number().int() }),
+    annotations: ro },
+  { name: "search_instruments", title: "Search Treasuries and other instruments",
+    description: "Finds instruments publishers list, such as U.S. Treasury bills, notes, bonds, TIPS and floating-rate notes, by asset class, Treasury kind, maturity range or CUSIP, ordered by maturity. Each comes with its latest signed price from the same publisher (buy, sell, end of day, and a yield the publisher computed, with the day it's for and its source). Reference data, not a recommendation or an offer to trade: state the price's as-of date, and that a Treasury yield is not a mortgage rate.",
+    args: InstrumentSearch.partial({ limit: true }),
+    result: open({ results: z.array(open({ instrumentId: z.string(), publisherId: z.string(), assetClass: z.string() })), searched: z.number().int() }),
+    annotations: ro },
+  { name: "search_investment_products", title: "Search investment accounts",
+    description: "Finds investment accounts providers publish, by account type (taxable, traditional, Roth, rollover, SEP or SIMPLE IRA, HSA, 529), what the person would open with, self-directed or managed, the most advisory fee they'd pay, Treasury auction access and fractional shares, ordered by name. Filters on published facts, not advice or a ranking.",
+    args: InvestmentProductSearch.partial({ limit: true }),
+    result: open({ results: z.array(open({ productId: z.string(), institutionId: z.string(), programName: z.string() })), searched: z.number().int() }),
     annotations: ro },
   { name: "verify_letter", title: "Verify a prequalification letter",
     description: "Checks a prequalification or preapproval letter: signed by a key the lender's registered domain lists (or its managed host, if allowed), unaltered, and unexpired. For listing agents and sellers. Figures, and the letter's stated lender name and NMLS id, are echoed only for a valid letter; issues never quote them.",

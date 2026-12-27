@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.110.0 — Searching Treasuries and investment accounts
+
+Published 2026-12-27. Minor: two operations, a newly publishable kind and new service roles. Every record valid before is still valid. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.110.0`.
+
+- **`search_instruments`** (`POST /v1/registry/instruments/search`, and the MCP connector): instruments from approved publishers by asset class, Treasury kind (bill, note, bond, TIPS, FRN), maturity range or CUSIP, ordered by maturity (matured ones left out unless asked for), each with its latest signed price from the same publisher (buy, sell, end of day and the yield it computed, with the day and source). The registry indexes an instrument's facts and a price's instrument and date, so a search reads only what fits.
+- **`search_investment_products`** (`POST /v1/registry/investment-products/search`, and MCP): investment accounts by wrapper, opening amount, kind, the most advisory fee, Treasury auction access and fractional shares, ordered by name. **`investment-product` records are publishable.**
+- Both filter published facts: no advice, no ranking. They're open, like `discover_products`, and in `/openapi.json`. `InstrumentSearch`, `InvestmentProductSearch` and their filters are exported from `protocol`.
+- **Eight more `serviceRoles`**: `quote_routing`, `shopper_custodian`, `ratings`, `directory`, `email_verification`, `phone_verification`, `pricing_engine`, `agent_platform`. Email and phone verification are their own roles, never identity verification. An open registry isn't a role; its manifest's `registry` entry says so.
+- **Publisher listings give `capabilities`**, the capability names in the manifest the registry holds, beside `serviceRoles`. `/directory/` shows both: what each publisher does for others and the APIs it serves.
+- Site: the ecosystem page and llms.txt name the new searches; the quickstart lists ten connector tools.
+- Fixtures: `verificationServiceRoles`, `registryIsNotARole` (manifest).
+
 ## 0.109.3 — One publisher says its roles too
 
 Published 2026-12-27. Patch: the registry Worker. No schema or rule changes. `bun add personal-finance-protocol@^0.109.3`.

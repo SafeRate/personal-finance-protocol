@@ -114,7 +114,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       website: "Its website for people, as an https URL.",
       displayName: "The name people know it by, when it isn't the legal name (0.103.0).", formerNames: "Names it went by before a rebrand or merger (0.103.0).",
       headquarters: "Where it's based: state, city and country, no street address (0.103.0).",
-      status: "Whether it still operates: active, merged, closed or failed (0.103.0).", statusDate: "When its status took effect (0.103.0).", serviceRoles: "What it does for others as a service or platform, for a directory to group it: market, property or flood data, e-signatures, managed hosting, credit, identity, income and assets, appraisal, settlement (0.109.0).",
+      status: "Whether it still operates: active, merged, closed or failed (0.103.0).", statusDate: "When its status took effect (0.103.0).", serviceRoles: "What it does for others as a service or platform, for a directory to group it: market, property or flood data, e-signatures, managed hosting, credit, identity, income and assets, appraisal, settlement (0.109.0); quote routing, shopper profiles and applications, ratings, an institution directory, email or phone verification (never identity verification), a pricing engine, an AI agent platform (0.110.0).",
       successorId: "The institution it merged into (0.103.0).", logoUrl: "Its logo, on its own proven domain (0.103.0).",
       applyUrl: "Where a shopper starts an application with it, on its own proven domain (0.103.0).",
       publicContact: "A business email, phone and page for the public, never a person's own (0.103.0).",

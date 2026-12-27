@@ -12,6 +12,7 @@ import { Quote } from "../core/quote";
 import { SignedMandate } from "./mandatesSchema";
 import { QuoteRequest, QuoteResponse } from "./requests";
 import { ProviderProfile } from "./providers";
+import { InstrumentSearch, InvestmentProductSearch } from "./marketSearch";
 import { InfoRequest, Fulfillment, ThreadMessage } from "../core/infoRequests";
 import { Prequalification, PrequalLetter } from "./prequalSchema";
 import { SignatureRequest, SignatureEvidence } from "./signingSchema";
@@ -153,6 +154,18 @@ export const OPERATIONS = {
       assistance: z.object({ form: z.string(), uses: z.array(z.string()), amountCents: z.number().int().optional(), homebuyerEducationRequired: z.boolean() }).passthrough().optional(),
       participatingProducts: z.array(RecordId).optional() })) }) },
   // notifications and forwarded quotes
+  // 0.110.0: what can be owned, filtered by published facts (src/protocol/marketSearch.ts)
+  search_instruments: { capability: "org.personalfinanceprotocol.discovery", rest: "POST /registry/instruments/search", mutating: false,
+    request: InstrumentSearch,
+    response: z.object({ results: z.array(z.object({ instrumentId: RecordId, publisherId: RecordId, assetClass: z.string(), kind: z.string().optional(), cusip: z.string().optional(),
+      couponRate: z.number().optional(), maturityDate: IsoDate.optional(),
+      price: z.object({ priceId: RecordId, asOf: IsoDate, source: z.string(), buy: z.number().optional(), sell: z.number().optional(), endOfDay: z.number().optional(), yieldToMaturity: z.number().optional() }).optional() })),
+      searched: z.number().int(), incomplete: z.boolean().optional() }) },
+  search_investment_products: { capability: "org.personalfinanceprotocol.discovery", rest: "POST /registry/investment-products/search", mutating: false,
+    request: InvestmentProductSearch,
+    response: z.object({ results: z.array(z.object({ productId: RecordId, institutionId: z.string(), programName: z.string(), kind: z.string(), wrappers: z.array(z.string()), minimumOpeningCents: Cents,
+      advisoryFeePct: z.number().optional(), sipcMember: z.boolean(), treasuryAuctions: z.boolean(), fractionalShares: z.boolean(), custody: z.string().optional() })),
+      searched: z.number().int(), incomplete: z.boolean().optional() }) },
   set_notifications: { capability: "org.personalfinanceprotocol.notifications", rest: "PUT /quote-requests/{notifications.requestId}/notifications", mutating: true,
     request: z.object({ notifications: ShopperNotifications }), response: z.object({ requestId: RecordId }) },
   confirm_forwarded_quote: { capability: "org.personalfinanceprotocol.notifications", rest: "POST /quote-requests/{requestId}/forwarded/{forwardedId}/confirm", mutating: true,

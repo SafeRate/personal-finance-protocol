@@ -63,8 +63,11 @@ export const Exemption = z.object({
 });
 
 /** 0.109.0: what an institution or a keys-only service does for others, for a directory to group it. */
-export const SERVICE_ROLES = ["market_data", "property_data", "flood_data", "esign", "managed_host", "credit", "identity", "income_assets", "appraisal", "settlement"] as const;
-export const ServiceRoles = z.array(z.enum(SERVICE_ROLES)).min(1).max(10).refine((r) => new Set(r).size === r.length, { message: "each role is listed once" });
+export const SERVICE_ROLES = ["market_data", "property_data", "flood_data", "esign", "managed_host", "credit", "identity", "income_assets", "appraisal", "settlement",
+  // 0.110.0. email_verification and phone_verification stay apart from identity, so confirming an address or number is
+  // never read as identity or KYC verification. An open registry says so in its manifest's registry entry, not here.
+  "quote_routing", "shopper_custodian", "ratings", "directory", "email_verification", "phone_verification", "pricing_engine", "agent_platform"] as const;
+export const ServiceRoles = z.array(z.enum(SERVICE_ROLES)).min(1).max(SERVICE_ROLES.length).refine((r) => new Set(r).size === r.length, { message: "each role is listed once" });
 
 export const Institution = z.object({
   id: RecordId,

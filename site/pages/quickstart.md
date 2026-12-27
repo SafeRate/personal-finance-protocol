@@ -56,6 +56,8 @@ It answers with each tool's name, what it does and what it takes. The names:
 find_lenders
 find_providers
 discover_products
+search_instruments
+search_investment_products
 verify_letter
 lookup_lender
 get_lender

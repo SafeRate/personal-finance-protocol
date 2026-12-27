@@ -26,6 +26,7 @@ import { z } from "zod";
 import { checkPublish, participationIssue, nextRevision, keysFromManifest, hostFromManifest, namespaceOf, recordIdOf, hostedRecordsUrl, hostedRecordList, hostedListing, hostedPage, pageKindIssue, type HostedPageT, erasureIssue, ERASABLE, type PublisherRegistration, type PullResult, type Erasure, type ErasureReason } from "../../../src/protocol/registry";
 import { PUBLISHABLE, type RegistryEntryT, type PublishedRecordT } from "../../../src/protocol/registryRecords";
 import { Manifest, OPERATIONS, defaultDiscoveryKinds } from "../../../src/protocol/protocol";
+import { instrumentFacts, instrumentFits, instrumentResult, investmentProductFits, investmentProductResult, type InstrumentFacts } from "../../../src/protocol/marketSearch";
 import { canonicalHash } from "../../../src/protocol/mandates";
 import { readCapped } from "../../../src/protocol/capped";
 import { clientKey } from "../../../src/protocol/clientKey";
@@ -41,6 +42,8 @@ import { ProviderProfile, meetsMinimumScore } from "../../../src/protocol/provid
 import { parsePersonAddress, personActive, type PersonProfileT } from "../../../src/protocol/people";
 import { FinancingProduct } from "../../../src/core/financingProduct";
 import { DepositProduct } from "../../../src/core/depositProduct";
+import { Instrument, InstrumentPrice } from "../../../src/core/instrument";
+import { InvestmentProduct } from "../../../src/extensions/investmentProduct";
 import { DownPaymentAssistance } from "../../../src/core/downPaymentAssistance";
 import type { LimitTableT } from "../../../src/core/limits";
 import { DIRECTORY_FACT_KEYS, DIRECTORY_ID_FORMS, DIRECTORY_CATEGORIES, directoryCategory, type DirectoryCategory, ServiceReach, type ServiceReachT } from "../../../src/protocol/serviceReach";
@@ -60,7 +63,7 @@ import { screenInsuranceProduct } from "../../../src/engine/insurance";
 export type RegistryEnv = { DATA: R2Bucket; APP_ENV: string; PUBLISH_LIMITER?: RateLimit; SEARCH_LIMITER?: RateLimit; REGISTRY_ADMIN_TOKEN?: string; REGISTRY_APPROVERS?: string; REGISTRY_DELIVERY_KEY?: string };
 
 /** What this registry hosts: providers' own records. Guidelines, limit tables and question sets are the project's. */
-export const HOSTED = ["financing-product", "deposit-product", "insurance-product", "provider-profile", "institution", "license", "public-record", "person-profile", "instrument", "instrument-price", "down-payment-assistance", "service-reach", "relationship", "rating", "rating-methodology", "promptness-attestation"] as const satisfies readonly (typeof PUBLISHABLE)[number][];
+export const HOSTED = ["financing-product", "deposit-product", "insurance-product", "provider-profile", "institution", "license", "public-record", "person-profile", "instrument", "instrument-price", "down-payment-assistance", "service-reach", "relationship", "rating", "rating-methodology", "promptness-attestation", "investment-product"] as const satisfies readonly (typeof PUBLISHABLE)[number][];
 export const LICENSE = "CC-BY-4.0";
 const MANIFEST_TTL_MS = 3600_000, MANIFEST_STALE_MS = 24 * 3600_000, MAX_RECORD = 256 * 1024, MAX_MANIFEST = 64 * 1024;
 
@@ -280,6 +283,15 @@ function indexMetadata(p: PublishedRecordT): Record<string, string> {
   if (d) return { subject: d.subject.slice(0, 300), name: d.name.slice(0, 200), state: /^[A-Z]{2}$/.test(d.state) ? d.state : "", ids: d.ids.join(" ").slice(0, 800),
     ...(d.kind ? { kind: d.kind } : {}), ...(d.status ? { status: d.status } : {}), ...(d.successor ? { successor: d.successor } : {}) };
   if (p.kind === "provider-profile") return { subject: String((p.record as { institutionId?: unknown }).institutionId ?? "").slice(0, 300) };
+  // 0.110.0: what search_instruments filters on, so a search reads only the instruments that fit and each one's latest price
+  if (p.kind === "instrument") {
+    const f = instrumentFacts(p.record as Parameters<typeof instrumentFacts>[0]);
+    return Object.fromEntries(Object.entries({ assetClass: f.assetClass, treasuryKind: f.treasuryKind, maturity: f.maturity, cusip: f.cusip }).filter(([, v]) => typeof v === "string" && v.length <= 40)) as Record<string, string>;
+  }
+  if (p.kind === "instrument-price") {
+    const r = p.record as { instrumentId?: unknown; asOf?: unknown };
+    return typeof r.instrumentId === "string" && r.instrumentId.length <= 300 && typeof r.asOf === "string" ? { instrumentId: r.instrumentId, asOf: r.asOf } : {};
+  }
   return {};
 }
 
@@ -289,7 +301,13 @@ function indexMetadata(p: PublishedRecordT): Record<string, string> {
  */
 async function backfillDirectory(env: RegistryEnv, p: PublishedRecordT, id: string): Promise<void> {
   const d = directoryFacts(p);
-  if (!d) return;
+  if (!d) {
+    // 0.110.0: an instrument or price published before carries no search metadata; republished unchanged, it gets it
+    if (p.kind !== "instrument" && p.kind !== "instrument-price") return;
+    const key = K.latest(p.kind, id), head = await env.DATA.head(key), want = indexMetadata(p);
+    if (head && !Object.entries(want).every(([k, v]) => head.customMetadata?.[k] === v)) await env.DATA.put(key, "", { customMetadata: { ...head.customMetadata, ...want }, onlyIf: { etagMatches: head.etag } });
+    return;
+  }
   const key = K.latest(p.kind, id), head = await env.DATA.head(key), want = indexMetadata(p);
   // 0.108.0: also when the index lacks what a later release reads (kind, status, new identifiers), so republishing refreshes it
   if (!head || Object.entries(want).every(([k, v]) => head.customMetadata?.[k] === v)) return;
@@ -1011,7 +1029,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     snapshots: new URL("/v1/registry/snapshot", c.req.url).toString(),
     endpoints: ["POST /v1/registry/publishers", "POST /v1/registry/publishers/vouched", "GET /v1/registry/publishers", "POST /v1/registry/records", "POST /v1/registry/publishers/:id/pull", "GET /v1/registry/directory/stats", "GET /v1/registry/records?publisherId=&kind=", "GET /v1/registry/records/:id?revision=",
       "GET /v1/registry/records/:id/history", "GET /v1/registry/publishers/:id", "GET /v1/registry/publishers/:id/keys", "POST /v1/registry/publishers/:id/keys/approve", "GET /v1/registry/snapshot", "POST /v1/registry/letters/verify",
-      "GET /v1/registry/providers?requestType=&vertical=&state=[&amountCents=&creditScore=&purpose=&feature=]", "POST /v1/registry/products/search", "GET /v1/registry/institutions/:id/facts", "GET /v1/registry/lenders?q=|identifier=[&state=&limit=]", "GET /v1/registry/people?identifier=nmls:<digits>|npn:<digits>", "GET /v1/registry/erasures[?id=|?publisher=]"] }))
+      "GET /v1/registry/providers?requestType=&vertical=&state=[&amountCents=&creditScore=&purpose=&feature=]", "POST /v1/registry/products/search", "POST /v1/registry/instruments/search", "POST /v1/registry/investment-products/search", "GET /v1/registry/institutions/:id/facts", "GET /v1/registry/lenders?q=|identifier=[&state=&limit=]", "GET /v1/registry/people?identifier=nmls:<digits>|npn:<digits>", "GET /v1/registry/erasures[?id=|?publisher=]"] }))
 
   .post("/publishers", async (c) => {
     if (await limited(c.env, c.req.header("cf-connecting-ip"))) { c.header("retry-after", "60"); return c.json({ error: "too many requests from this address" }, 429); }
@@ -1146,7 +1164,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
       const r = (await readJson<Registration>(c.env, o.key))?.value;
       // 0.109.2: what its manifest says it does for others (serviceRoles), so a directory can group it; read from the stored manifest, no extra read
       return r && { publisherId: r.publisherId, domain: r.domain, manifestHost: r.manifestHost ?? null, registeredAt: r.registeredAt, trust: trustOf(r), approval: approvalOf(await approved(c.env, r)),
-        serviceRoles: (r.manifest as { serviceRoles?: string[] }).serviceRoles ?? null };
+        serviceRoles: (r.manifest as { serviceRoles?: string[] }).serviceRoles ?? null, capabilities: (r.manifest.capabilities ?? []).map((x) => x.name) };   // capabilities: 0.110.0
     });
     return c.json({ publishers: out.filter(Boolean), cursor: listed.truncated ? listed.cursor : null });
   })
@@ -1156,7 +1174,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     if (!r) return c.json({ error: "not registered" }, 404);
     const t = trustOf(r);
     return c.json({ publisherId: r.publisherId, domain: r.domain, manifestHost: r.manifestHost ?? null, registeredAt: r.registeredAt, manifestFetchedAt: r.fetchedAt,
-      trust: t, approval: approvalOf(await approved(c.env, r)), serviceRoles: (r.manifest as { serviceRoles?: string[] }).serviceRoles ?? null,   // 0.109.3: as the list gives it
+      trust: t, approval: approvalOf(await approved(c.env, r)), serviceRoles: (r.manifest as { serviceRoles?: string[] }).serviceRoles ?? null, capabilities: (r.manifest.capabilities ?? []).map((x) => x.name),   // 0.109.3, capabilities 0.110.0: as the list gives them
       recordKeys: t.level === "host_vouched" ? [] : r.manifest.recordKeys ?? [], host: t.level === "host_vouched" ? { domain: r.domain, kinds: HOST_VOUCHED_KINDS } : r.manifest.host ?? null, license: r.license,
       ...(t.level === "domain_verified" ? { pinnedSet: signingSetHash(r.manifest), keyChangePending: !!r.keys?.pending } : {}) });
   })
@@ -1459,6 +1477,59 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     }
     results.sort((a, b) => (rank[a.decision] ?? 3) - (rank[b.decision] ?? 3));
     return c.json({ results: results.slice(0, limit), searched: results.length, ...(scanned.truncated ? { incomplete: true } : {}) });
+  })
+
+  /**
+   * 0.110.0: search_instruments. Instruments that fit, from approved publishers, each with its latest signed price from
+   * the same publisher, ordered by maturity. The index metadata (assetClass, treasuryKind, maturity, cusip; a price's
+   * instrumentId and asOf) narrows what's read; an instrument indexed before 0.110.0 is read and judged from its record.
+   */
+  .post("/instruments/search", async (c) => {
+    const slow = await searchLimited(c);
+    if (slow) return slow;
+    const b = await bodyJson(c, 4096);
+    if ("error" in b) return c.json({ error: b.error }, b.status);
+    const q = OPERATIONS.search_instruments.request.safeParse(b.body);
+    if (!q.success) return c.json({ error: "invalid search", details: q.error.issues.slice(0, 20) }, 400);
+    const lookup = publisherLookup(c.env), approvedPub = async (pub: string) => (!q.data.publisherId || pub === q.data.publisherId) && !!(await lookup(pub)).ok;
+    const metaFacts = (m: Record<string, string>): InstrumentFacts | undefined => (m.assetClass ? { assetClass: m.assetClass, treasuryKind: m.treasuryKind, maturity: m.maturity, cusip: m.cusip } : undefined);
+    const today = nowIso().slice(0, 10);
+    const scanned = await latestOfKind(c.env, ["instrument"], approvedPub, (l) => { const f = metaFacts(l.meta); return !f || instrumentFits(f, q.data, today); });
+    const found = scanned.entries.flatMap((e) => { const r = Instrument.safeParse(e.published.record); return r.success && instrumentFits(instrumentFacts(r.data), q.data, today) ? [{ e, r: r.data }] : []; });
+    found.sort((x, y) => (instrumentFacts(x.r).maturity ?? "9999").localeCompare(instrumentFacts(y.r).maturity ?? "9999") || x.r.id.localeCompare(y.r.id));
+    const shown = found.slice(0, q.data.limit);
+    // each shown instrument's latest price: the price index's newest asOf for it, by the same publisher, then that one record read
+    const want = new Map(shown.map((x) => [x.r.id, x.e.published.publisherId]));
+    const newest = new Map<string, Latest & { kind: string }>();
+    let cursor: string | undefined;
+    do {
+      const page = await c.env.DATA.list({ prefix: K.latest("instrument-price"), limit: 1000, include: ["customMetadata"], ...(cursor ? { cursor } : {}) });
+      for (const o of page.objects) {
+        const l = latestOf(o, "instrument-price");
+        if (!l || want.get(l.meta.instrumentId) !== l.publisherId) continue;
+        const had = newest.get(l.meta.instrumentId);
+        if (!had || (l.meta.asOf ?? "") > (had.meta.asOf ?? "")) newest.set(l.meta.instrumentId, { ...l, kind: "instrument-price" });
+      }
+      cursor = page.truncated ? page.cursor : undefined;
+    } while (cursor);
+    const prices = new Map((await mapLimit([...newest.values()], READ_CONCURRENCY, (l) => entryOf(c.env, l))).flatMap((e) => {
+      const p = e ? InstrumentPrice.safeParse(e.published.record) : undefined; return p?.success ? [[p.data.instrumentId, p.data] as const] : []; }));
+    return c.json({ results: shown.map((x) => instrumentResult(x.r, x.e.published.publisherId, prices.get(x.r.id))), searched: found.length, ...(scanned.truncated ? { incomplete: true } : {}) });
+  })
+
+  /** 0.110.0: search_investment_products. Approved publishers' investment products that fit, by name. */
+  .post("/investment-products/search", async (c) => {
+    const slow = await searchLimited(c);
+    if (slow) return slow;
+    const b = await bodyJson(c, 4096);
+    if ("error" in b) return c.json({ error: b.error }, b.status);
+    const q = OPERATIONS.search_investment_products.request.safeParse(b.body);
+    if (!q.success) return c.json({ error: "invalid search", details: q.error.issues.slice(0, 20) }, 400);
+    const lookup = publisherLookup(c.env);
+    const scanned = await latestOfKind(c.env, ["investment-product"], async (pub) => !!(await lookup(pub)).ok);
+    const found = scanned.entries.flatMap((e) => { const r = InvestmentProduct.safeParse(e.published.record); return r.success && investmentProductFits(r.data, q.data) ? [r.data] : []; })
+      .sort((x, y) => x.programName.localeCompare(y.programName) || x.id.localeCompare(y.id));
+    return c.json({ results: found.slice(0, q.data.limit).map(investmentProductResult), searched: found.length, ...(scanned.truncated ? { incomplete: true } : {}) });
   })
 
   /**

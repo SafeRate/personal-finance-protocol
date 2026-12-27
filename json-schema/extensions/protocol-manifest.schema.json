@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.109/protocol-manifest.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.110/protocol-manifest.schema.json",
   "title": "Protocol manifest",
   "description": "Experimental. Served at /.well-known/personal-finance.json: capabilities and versions, bindings (REST, MCP, A2A), sign-in, mandate formats, request signing, policies.",
   "x-stability": "experimental",
@@ -38,7 +38,7 @@
     },
     "serviceRoles": {
       "minItems": 1,
-      "maxItems": 10,
+      "maxItems": 18,
       "type": "array",
       "items": {
         "type": "string",
@@ -52,7 +52,15 @@
           "identity",
           "income_assets",
           "appraisal",
-          "settlement"
+          "settlement",
+          "quote_routing",
+          "shopper_custodian",
+          "ratings",
+          "directory",
+          "email_verification",
+          "phone_verification",
+          "pricing_engine",
+          "agent_platform"
         ]
       },
       "description": "What the publisher does for others, as an institution record says it: for a keys-only service such as a signing service, so a directory can group it (0.109.1)."
@@ -540,7 +548,8 @@
               "relationship",
               "rating",
               "rating-methodology",
-              "promptness-attestation"
+              "promptness-attestation",
+              "investment-product"
             ]
           }
         },
@@ -723,7 +732,8 @@
               "relationship",
               "rating",
               "rating-methodology",
-              "promptness-attestation"
+              "promptness-attestation",
+              "investment-product"
             ]
           }
         },
