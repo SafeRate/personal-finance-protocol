@@ -1,55 +1,75 @@
 ---
 title: Personal Finance Protocol
-description: An open standard for shopping for loans and savings, yourself or with your AI agent. Lenders answer in one format, and they don't learn who you are until you choose them.
+description: An open, signed standard for the handoff between people, their AI agents and financial institutions. One verifiable format across MCP, WebMCP, A2A, UCP, OpenAPI and REST.
 ---
 
 {{status}}
 
-# Shop for loans and savings, yourself or with your AI agent
+# The open, signed standard for personal finance
 
-An open standard. Lenders answer in one format, and they don't learn who you are until you choose them.
+Solving the handoff between people, their AI agents, and financial institutions. One verifiable format across **MCP, WebMCP, A2A, UCP, OpenAPI and REST**, with **OAuth 2.1, Poppy and portable DIDs**, so nobody has to start over, screen-scrape, or take an AI's word for it.
 
 [Read the spec](/spec/) · [Quickstart](/quickstart/) · [See a demo](/demos/)
+
+## Why it's built this way
+
+- **A clean handoff from AI to action:** today, an AI conversation about a loan or policy ends at a generic link and a blank form. PFP carries structured scenarios, consents, quotes, conditions and documents between any agent and any provider, in both directions.
+- **Certainty when AI can make things up:** products, quotes, prequalification letters, property facts, e-signatures and consents are signed with classical and post-quantum keys. Shoppers, lenders, agents and AI tools check who said what, and when, and that nothing changed since.
+- **Profiles people own and take with them:** people control their own financial profile and identity, never locked into one website, AI platform or custodian. Verified facts and documents move with the person, who shares only what each provider asks for, under signed consents with separate, revocable permissions for calls, texts, credit pulls and E-SIGN.
+- **Real rules, not AI guesswork:** the live MCP and OpenAPI tools screen against cited US loan limits and each provider's own signed rules, and return the exact reasons or what's still needed. Shoppers aren't misled, and lenders receive requests that fit.
+- **A person in the loop where it matters:** AI agents can search, compare and prepare. Sharing a Social Security number, date of birth or documents, pulling hard credit, locking a rate and signing need the person present, with a signed mandate.
+- **Open to every service:** property data, market data and e-signature services sign records under their own domain's keys, so a provider can verify them without a custom integration for each one.
+
+## Built to interoperate
+
+- **Agent and API transports:** MCP (a live public connector at `api.personalfinanceprotocol.org/mcp`), WebMCP in the browser, A2A Agent Cards, UCP profiles and capabilities, OpenAPI 3.1 (`/openapi.json`) and plain REST.
+- **Identity, sign-in and signing:** OAuth 2.1, Poppy (Personal Agent Protocol), WebAuthn passkeys, W3C DIDs (`did:plc`, `did:web`), RFC 9421 request signatures, JWS, and NIST FIPS 204 post-quantum signatures (ML-DSA).
+- **US finance and data standards:** built for US personal finance, with FHFA and HUD loan limits cited from their sources, NMLS, FDIC and NCUA identifiers, Loan Estimates and E-SIGN consent, while compliance determinations stay with the provider. Published as JSON Schema 2020-12 with a language-neutral conformance suite, transactions aligned to FDX, schema.org JSON-LD for product pages, and existing mortgage formats named for export.
+- **Open and royalty-free:** code and JSON Schemas are Apache-2.0, and the specification and reference data are CC BY 4.0. Any lender, broker, service, registry or AI platform can implement it with no licensing fees and no gatekeeper.
 
 ## Who it's for
 
 ### People and their AI agents
-- One way to ask every lender, bank and insurer, on a site or through your own agent.
-- One format to compare the answers.
+- Keep your own profile, verified facts and documents, and take them to any website, app or AI agent instead of entering everything again on every site.
+- Screen against cited loan limits and signed rules, and compare signed quotes like with like: rate, APR, points, credits, fees and adjustments. An estimate is never mistaken for a lock.
+- Choose what each provider sees, and remove documents or revoke access at any time.
 
 [Watch an agent get three quotes](/demos/three-quotes/)
 
-### Lenders, banks and insurers
-- Requests arrive without a name, by webhook, email, text, portal or a queue you pull.
-- You answer once, in one format.
+### Lenders, banks, brokers and insurers
+- Publish signed product rules and say up front what you accept: anonymous quote requests, verified contact details, prequalifications or applications.
+- Receive requests by webhook, email, text, portal or a queue you pull, yourself or through a managed host. Your domain and keys stay yours, so you can leave the host at any time.
+- Verify signed property facts, e-signatures and consents directly, and send verifiable quotes and prequalification letters back to any agent or shopper.
 
-[See the same request at a lender's desk](/demos/lenders-desk/)
+[See a request at a lender's desk](/demos/lenders-desk/)
 
 ### Data and verification services
-- Signing, identity, credit, income and property data, each signed with your own keys.
-- Lenders and agents check where every fact came from, and whether it was verified or estimated.
+- Sign property data, market data, e-signature evidence, identity or credit checks under your own domain's keys.
+- Any lender, platform or agent checks where each fact came from, and whether it's an estimate or an official determination.
 
 [Read about services](/spec/#16-roles-and-access)
 
-### Registries
-- Anyone can host signed product records and provider profiles.
-- Readers check each signature themselves.
+### Registries and platforms
+- Anyone can host signed product records, provider profiles and directories, or run a managed host that brings providers on quickly.
+- Look up a US bank, credit union or lender to see whether it's on PFP or reachable through a service, with every signature checked independently.
 
 [Read how registries work](/spec/#11a-registries)
 
-## How it works for you
+## How a handoff moves
 
-1. **You say what you need, on a site or to your agent.** For example, a {{example-amount}} loan to buy a home in {{example-state}}.
-2. **Your agent sends a quote request.** It carries the loan's shape: amount, state, credit score. Never your name.
-3. **Lenders answer in one format.** They reply by API, email or their own portal, and your agent compares like with like.
-4. **You choose a lender.** Only then does your agent share who you are, and only with your signed consent.
-5. **Your agent sees it through.** That covers the Loan Estimate, the lender's conditions and the documents you sign.
+1. **Publish and screen.** Providers publish signed products, profiles and requirements. Shoppers and their agents screen against cited limits and real rules to see what fits and what each provider asks for.
+2. **Request and quote.** The agent sends only the fields a provider requires, without a name where the provider accepts that. Providers reply in one signed format with rate, APR, points, credits, fees and any price adjustments.
+3. **Choose and consent.** When the shopper chooses a provider, sharing data, authorizing credit, locking and signing go through the person, with signed mandates that give the shopper control and the provider an audit trail.
+4. **Verify and close.** Signed property facts, prequalification letters, Loan Estimates, underwriting conditions and certified e-signatures move back and forth in the same standard.
+5. **Direct or hosted.** Providers host themselves or join through a managed host, and registries and directories let agents work across the US market from day one.
 
 [See it happen, step by step](/demos/three-quotes/)
 
 ## For builders
 
-- [Quickstart](/quickstart/): read the manifest, ask the public connector and validate a record.
+- [Quickstart](/quickstart/): install the npm package (`personal-finance-protocol`), call the live MCP connector or the OpenAPI spec, and validate a record.
+- [Provider kit](/kit/): a step-by-step guide and coding-agent skill for lenders, brokers and services joining PFP.
+- [Checker](/check/): check a manifest, keys and signed records in your browser.
 - [Spec](/spec/): how the protocol works.
 - [Schemas](/schemas/): every record, with a stable URL and a stability label.
 - [Fields](/fields/): what each field means.

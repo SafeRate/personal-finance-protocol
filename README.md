@@ -1,8 +1,8 @@
 # Personal Finance Protocol
 
-**The open protocol for shopping loans, savings, insurance, and investments, for people and the AI agents they choose.** [personalfinanceprotocol.org](https://personalfinanceprotocol.org)
+**The open, signed standard for personal finance: solving the handoff between people, their AI agents, financial institutions, and data and signing services.** [personalfinanceprotocol.org](https://personalfinanceprotocol.org)
 
-An open schema and agentic protocol for financial products — mortgages, home equity, deposits, Treasuries and funds — together with the institutions that offer them, the shopper's scenario, and the quotes they receive. Written in [Zod](https://zod.dev) and published as JSON Schema, with a language-neutral conformance suite.
+One verifiable format across MCP, WebMCP, A2A, UCP, OpenAPI and REST, with OAuth 2.1, Poppy and portable DIDs, for US financial products (mortgages, home equity, deposits, insurance, Treasuries and funds), the institutions that offer them, profiles people own and take with them, quotes, consents, property facts and e-signatures. Written in [Zod](https://zod.dev) and published as JSON Schema 2020-12 under Apache-2.0, with an npm package (`personal-finance-protocol`), a live public MCP connector (`https://api.personalfinanceprotocol.org/mcp`) and a language-neutral conformance suite.
 
 - **The schema** describes products, shoppers, quotes, and institutions.
 - **The [field dictionary](FIELDS.md)** names every value a rule or screener can test, with its type and where to find it.

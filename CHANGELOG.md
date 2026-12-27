@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.107.1 — The home page tells the whole story
+
+Published 2026-12-26. Patch: documentation only. No schema, rule or registry record changes. `bun add personal-finance-protocol@^0.107.1`.
+
+- **The home page and the README open with what PFP is for:** the handoff between people, their AI agents and financial institutions. They also cover profiles people own and take with them, records signed with classical and post-quantum keys, a person present for the acts that matter, and the standards PFP works with (MCP, WebMCP, A2A, UCP, OpenAPI 3.1, OAuth 2.1, Poppy, WebAuthn, W3C DIDs, RFC 9421, JSON Schema 2020-12, FDX and schema.org).
+- The home page links the provider kit and the checker.
+
 ## 0.107.0 — Half-stories are real
 
 Published 2026-12-26. Minor: a new unit value for attributes, and the attribute registry changes. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.107.0`.
