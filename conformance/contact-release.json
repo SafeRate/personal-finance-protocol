@@ -224,6 +224,27 @@
           }
         ]
       }
+    },
+    {
+      "name": "addressOnly",
+      "record": {
+        "people": [
+          {
+            "personId": "example:pat",
+            "role": "borrower",
+            "contacts": [],
+            "addresses": [
+              {
+                "kind": "property",
+                "line1": "100 Example Lane",
+                "city": "Springfield",
+                "state": "IL",
+                "postalCode": "62701"
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "invalid": [

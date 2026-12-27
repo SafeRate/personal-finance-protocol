@@ -43,7 +43,7 @@
             ]
           },
           "contacts": {
-            "minItems": 1,
+            "default": [],
             "type": "array",
             "items": {
               "oneOf": [
@@ -226,8 +226,7 @@
         },
         "required": [
           "personId",
-          "role",
-          "contacts"
+          "role"
         ]
       },
       "description": "Each person who agreed, once: role, name, email and phone contacts, and how they prefer to be reached. One is the borrower."

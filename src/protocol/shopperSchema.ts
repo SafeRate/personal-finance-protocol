@@ -85,7 +85,7 @@ export const ContactRelease = z.object({
       z.object({ kind: z.literal("phone"), value: Phone, preferred: z.boolean().default(false), verifiedAt: IsoDateTime.optional(), textOk: z.boolean().default(false), callOk: z.boolean().optional(),
         /** 0.87.0: when the person agreed to texts (with textOk) and to calls (with callOk), each with the wording they agreed to. */
         textConsent: ChannelConsent.optional(), callConsent: ChannelConsent.optional() }),
-    ])).min(1),
+    ])).default([]),   // 0.109.1: may be empty when the person releases an address alone (at least one of the two)
     /** How the person would like to be reached first, if they said. */
     prefers: z.enum(["email", "call", "text"]).optional(),
     /** 0.109.0: addresses, each under a consent that names its kind: the property's, the person's home, or both. */
@@ -97,7 +97,8 @@ export const ContactRelease = z.object({
   if (new Set(ids).size !== ids.length) ctx.addIssue({ code: "custom", path: ["people"], message: "each person is listed once" });
   if (!r.people.some((p) => p.role === "borrower")) ctx.addIssue({ code: "custom", path: ["people"], message: "one person is the borrower" });
   r.people.forEach((p, i) => {
-    if (!p.name && !p.contacts.some((c) => c.verifiedAt)) ctx.addIssue({ code: "custom", path: ["people", i, "name"], message: "a person without a name has a verified email or phone (verifiedAt)" });
+    if (!p.contacts.length && !p.addresses?.length) ctx.addIssue({ code: "custom", path: ["people", i, "contacts"], message: "a person releases an email or phone, or an address" });
+    else if (!p.name && p.contacts.length && !p.contacts.some((c) => c.verifiedAt)) ctx.addIssue({ code: "custom", path: ["people", i, "name"], message: "a person without a name has a verified email or phone (verifiedAt)" });
     if (p.addresses && new Set(p.addresses.map((a) => a.kind)).size !== p.addresses.length) ctx.addIssue({ code: "custom", path: ["people", i, "addresses"], message: "one address of each kind" });
     if (p.prefers === "text" && !p.contacts.some((c) => c.kind === "phone" && c.textOk)) ctx.addIssue({ code: "custom", path: ["people", i, "prefers"], message: "prefers text, but no number is cleared for texts" });
     // 0.87.0: these rules read only fields 0.87.0 added, so every earlier release stays valid

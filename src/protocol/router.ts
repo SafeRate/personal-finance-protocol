@@ -294,9 +294,15 @@ export class ReferenceRouter {
 
   /** 0.109.0: what a provider's accepts entry for this request needs from the shopper before the request reaches it. */
   /** @internal */ shopperNeeds(p: Profile, r: Req): string[] {
-    const req = [r.scenario, ...r.variants].map((s) => this.acceptsFor(p, r, s)).find(Boolean)?.requires;
-    if (!req) return [];
-    return [...(req.contact ?? []), ...(req.address ?? []).map((a) => `${a}_address`), ...(req.identity ? [`identity:${req.identity.verifiedAtLeast}`] : []), ...(req.creditPull ? [`credit_${req.creditPull}`] : [])];
+    // 0.109.1: every scenario and variant the provider takes counts, so a stricter variant can't slip past: the union of
+    // what each needs, with the strictest identity level and credit pull
+    const all = [r.scenario, ...r.variants].map((s) => this.acceptsFor(p, r, s)?.requires).filter((x): x is NonNullable<typeof x> => !!x);
+    if (!all.length) return [];
+    const levels: readonly string[] = VERIFICATION_LEVELS, pulls = ["soft", "hard", "tri_merge"];
+    const contact = [...new Set(all.flatMap((q) => q.contact ?? []))], address = [...new Set(all.flatMap((q) => q.address ?? []))];
+    const identity = all.map((q) => q.identity?.verifiedAtLeast).filter((x): x is NonNullable<typeof x> => !!x).sort((a, b) => levels.indexOf(b) - levels.indexOf(a))[0];
+    const credit = all.map((q) => q.creditPull).filter((x): x is NonNullable<typeof x> => !!x).sort((a, b) => pulls.indexOf(b) - pulls.indexOf(a))[0];
+    return [...contact, ...address.map((a) => `${a}_address`), ...(identity ? [`identity:${identity}`] : []), ...(credit ? [`credit_${credit}`] : [])];
   }
 
   /** Delivers a quote request to one provider and starts its clocks. */
@@ -1680,13 +1686,21 @@ export class ReferenceRouter {
       const c = signed.find((x) => x.personId === person.personId);
       if (!c) { problems.push(`${person.personId} hasn't consented to releasing their own contact details`); continue; }
       if (c.providerId !== providerId || c.requestId !== requestId) problems.push(`${person.personId}'s consent names a different provider or request`);
-      if (!c.fields.includes("contact")) problems.push(`${person.personId}'s consent doesn't include contact details`);
+      // 0.109.1: an address alone needs only a consent naming it; a name, email or phone needs "contact"
+      if ((person.contacts.length || person.name || !person.addresses?.length) && !c.fields.includes("contact")) problems.push(`${person.personId}'s consent doesn't include contact details`);
       if (!c.humanPresent) problems.push(`releasing ${person.personId}'s contact details needs them present`);
       // 0.109.0: an address goes only under a consent naming its kind, never under one for email and phone alone
       for (const a of person.addresses ?? []) if (!c.addresses?.includes(a.kind)) problems.push(`${person.personId}'s consent doesn't include their ${a.kind} address`);
     }
     const heldKey = `${requestId}|${providerId}`, needs = this.held.get(heldKey);
-    if (needs) problems.push(...this.unmetNeeds(needs, rel.data, providerId, levels));
+    if (needs) {
+      // 0.109.1: a held request is delivered only while it's open
+      const r = this.requests.get(requestId);
+      if (!r) return ["no such request"];
+      this.expireIfDue(r);
+      if (r.status !== "open") return [`the request is ${r.status}`];
+      problems.push(...this.unmetNeeds(needs, rel.data, providerId, levels));
+    }
     else if (!this.visibleResponses(requestId).some((x) => x.providerId === providerId)) problems.push("that provider hasn't responded");
     if (problems.length) return problems;
     const contact = rel.data;

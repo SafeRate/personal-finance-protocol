@@ -7,6 +7,7 @@
 import { z } from "zod";
 import { Hostname, RecordId, writtenFor, SINCE_0_67 } from "../core/primitives";
 import { ManagedHost, PUBLISHABLE, RecordKey, KeyChange } from "./registryRecords";
+import { ServiceRoles } from "../core/institution";
 
 export const PROTOCOL_NAME = "personal-finance";
 export const CAPABILITY_VERSION = "2026-11-18";   // capabilities are versioned by date, independently of the schema
@@ -78,6 +79,8 @@ export const Manifest = z.object({
   protocol: z.literal(PROTOCOL_NAME),
   schemaVersion: z.string(),
   publisher: z.object({ name: z.string(), url: z.url(), institutionId: RecordId.optional() }),
+  /** 0.109.1: what the publisher does for others, as Institution.serviceRoles: for a keys-only service (a signing service) with no institution record, so a directory can group it. */
+  serviceRoles: ServiceRoles.optional(),
   capabilities: z.array(z.object({
     name: z.enum(Object.keys(CAPABILITIES) as [Capability, ...Capability[]]),
     version: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),

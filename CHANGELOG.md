@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.109.1 — Four fixes to what a provider needs first
+
+Published 2026-12-27. Patch: fixes to 0.109.0, which wasn't published to npm. `bun add personal-finance-protocol@^0.109.1`.
+
+- **A held request is delivered only while it's open.** `release_contact` on a request held for a provider refuses one that expired, was withdrawn or closed, so the provider never gets `quote_request.created` for it.
+- **A stricter variant can't slip past.** The router holds a request for what every scenario and variant the provider takes needs: the union of contact details and addresses, with the strictest identity level and credit pull (tri-merge, then hard, then soft).
+- **`serviceRoles` on the manifest**, as on Institution, for a keys-only service such as a signing service that publishes no institution record.
+- **An address alone.** A contact release may carry only an address, with no email, phone or name, under a consent naming the address. A provider that needs only the property address gets only that.
+- Fixtures: `addressOnly` (contact release); `keysOnlySigningServiceWithRole`, `serviceRoleTwice` (manifest).
+
 ## 0.109.0 — What a provider needs first
 
 Published 2026-12-27. Minor: new optional fields and one new enum value. Every record valid before is still valid. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.109.0`.

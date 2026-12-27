@@ -891,5 +891,39 @@ const brokerQuote = (id: string, requestId: string, quoteId: string, providerId 
     "requires: once everything is supplied, the request reaches the provider, then the details", JSON.stringify([authIssues, done9]));
 }
 
+// ---- 0.109.1: the audit's four
+{
+  const mk = (accepts: object[]) => new ReferenceRouter({ personKeys: { "person-key-1": personPub }, profiles: [profile(C, { accepts })] as never, institutions, licenses, relationships: relationships as never, products: [],
+    webhookSecrets: secrets, now: () => clock, transport: () => 200, notify: () => {}, portalUrl: "https://publisher.example/lenders" } as never);
+  const base = accepts(["IL"])[0];
+  const home = { kind: "property" as const, line1: "100 Example Lane", city: "Springfield", state: "IL" as const, postalCode: "62701" };
+  const sign9 = (id: string, requestId: string, over: object) => signMandate({ id, subject: "example:hh_flow", personId: "example:pat", issuedAt: clock, expiresAt: "2026-12-31T00:00:00Z",
+    humanPresent: true, type: "data_sharing_consent", providerId: C, requestId, ssn: false, ...over } as never, personKey, "person-key-1");
+  // a stricter variant can't slip past: the request waits for what any scenario it takes needs
+  const rv = mk([{ ...base, loanAmountCents: { min: 10000000, max: 50000000 } }, { ...base, loanAmountCents: { min: 50000001, max: 200000000 }, requires: { address: ["property"], creditPull: "soft" } }]);
+  const qv = { id: "example:qr-variant", scenario: { ...scenario, id: "example:sc-v0", householdRef: "example:hh_flow" }, variants: [{ ...scenario, id: "example:sc-v1", householdRef: "example:hh_flow", amountCents: 80000000 }],
+    routing: { mode: "chosen", providerIds: [C] }, createdAt: clock, respondBy: later(180) };
+  const resv = rv.submit(qv as never) as { awaiting?: { needs: string[] }[] };
+  report(JSON.stringify(resv.awaiting?.[0]?.needs) === JSON.stringify(["property_address", "credit_soft"]), "requires: a variant that needs more holds the request, whatever the base scenario needs", JSON.stringify(resv));
+  // the strictest level and pull win when entries differ
+  const rs = mk([{ ...base, loanAmountCents: { min: 10000000, max: 50000000 }, requires: { creditPull: "hard", identity: { verifiedAtLeast: "phone_verified" } } },
+    { ...base, loanAmountCents: { min: 50000001, max: 200000000 }, requires: { creditPull: "soft", identity: { verifiedAtLeast: "document_and_selfie" } } }]);
+  const ress = rs.submit({ ...qv, id: "example:qr-strict" } as never) as { awaiting?: { needs: string[] }[] };
+  report(JSON.stringify(ress.awaiting?.[0]?.needs) === JSON.stringify(["identity:document_and_selfie", "credit_hard"]), "requires: the strictest identity level and credit pull across scenarios", JSON.stringify(ress));
+  // a held request that was withdrawn is never delivered
+  const rw = mk([{ ...base, requires: { address: ["property"] } }]);
+  const qw = { id: "example:qr-withdrawn", scenario: { ...scenario, id: "example:sc-w", householdRef: "example:hh_flow" }, routing: { mode: "chosen", providerIds: [C] }, createdAt: clock, respondBy: later(180) };
+  rw.submit(qw as never);
+  (rw.requests.get(qw.id) as { status: string }).status = "withdrawn";
+  const wIssues = rw.releaseContact(qw.id, C, [sign9("example:m-w", qw.id, { fields: ["address"], addresses: ["property"] })], "example:hh_flow", { people: [{ personId: "example:pat", role: "borrower", addresses: [home] }] });
+  report(wIssues.some((x) => x.includes("withdrawn")) && !rw.events.some((e) => e.type === "quote_request.created" || e.type === "contact.released"), "requires: a held request that was withdrawn isn't delivered", wIssues.join("; "));
+  // an insurer that needs only the address gets only the address: no email, phone or name required
+  const ra = mk([{ ...base, requires: { address: ["property"] } }]);
+  const qa = { ...qw, id: "example:qr-address-only", scenario: { ...qw.scenario, id: "example:sc-a" } };
+  ra.submit(qa as never);
+  const aIssues = ra.releaseContact(qa.id, C, [sign9("example:m-a", qa.id, { fields: ["address"], addresses: ["property"] })], "example:hh_flow", { people: [{ personId: "example:pat", role: "borrower", addresses: [home] }] });
+  report(aIssues.length === 0 && ra.events.some((e) => e.type === "quote_request.created"), "requires: an address alone can be released, under a consent naming it", aIssues.join("; "));
+}
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

@@ -267,6 +267,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
   "protocol-manifest": { title: "Protocol manifest", description: "Experimental. Served at /.well-known/personal-finance.json: capabilities and versions, bindings (REST, MCP, A2A), sign-in, mandate formats, request signing, policies.", fields: {
       protocol: "Always personal-finance.", schemaVersion: "Schema version the publisher serves.",
       publisher: "Who publishes this manifest: name, URL, and institution record id.",
+      serviceRoles: "What the publisher does for others, as an institution record says it: for a keys-only service such as a signing service, so a directory can group it (0.109.1).",
       capabilities: "Capabilities offered, each with its version (a date) and spec URL.",
       bindings: "Where the protocol is served (REST, MCP, A2A), and whether sign-in is none, optional, or required there.",
       auth: "How to get credentials: the Poppy sign-in document, an OAuth 2.1 issuer, and scopes. Required once a listed capability needs credentials.",

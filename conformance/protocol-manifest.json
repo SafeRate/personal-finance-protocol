@@ -328,6 +328,32 @@
           }
         ]
       }
+    },
+    {
+      "name": "keysOnlySigningServiceWithRole",
+      "record": {
+        "protocol": "personal-finance",
+        "schemaVersion": "0.109.1",
+        "publisher": {
+          "name": "Example Sign",
+          "url": "https://sign.example"
+        },
+        "recordKeys": [
+          {
+            "kid": "sign-es256-1",
+            "jwk": {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "cgVdX5lW-Q18l-4zpE3sNC51ymVAshfNwF5av36WzbU",
+              "y": "-wnalLS-ftfv13XfCJC_q12TYw-ocI1Yl13Kqx90SU8"
+            },
+            "required": true
+          }
+        ],
+        "serviceRoles": [
+          "esign"
+        ]
+      }
     }
   ],
   "invalid": [
@@ -803,6 +829,34 @@
         ]
       },
       "expectIssue": "recordKeys.0.valid_until"
+    },
+    {
+      "name": "serviceRoleTwice",
+      "record": {
+        "protocol": "personal-finance",
+        "schemaVersion": "0.109.1",
+        "publisher": {
+          "name": "Example Sign",
+          "url": "https://sign.example"
+        },
+        "recordKeys": [
+          {
+            "kid": "sign-es256-1",
+            "jwk": {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "cgVdX5lW-Q18l-4zpE3sNC51ymVAshfNwF5av36WzbU",
+              "y": "-wnalLS-ftfv13XfCJC_q12TYw-ocI1Yl13Kqx90SU8"
+            },
+            "required": true
+          }
+        ],
+        "serviceRoles": [
+          "esign",
+          "esign"
+        ]
+      },
+      "expectIssue": "each role is listed once"
     }
   ]
 }

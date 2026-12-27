@@ -62,6 +62,10 @@ export const Exemption = z.object({
   registration: z.object({ system: z.literal("nmls"), number: z.string() }).optional(),
 });
 
+/** 0.109.0: what an institution or a keys-only service does for others, for a directory to group it. */
+export const SERVICE_ROLES = ["market_data", "property_data", "flood_data", "esign", "managed_host", "credit", "identity", "income_assets", "appraisal", "settlement"] as const;
+export const ServiceRoles = z.array(z.enum(SERVICE_ROLES)).min(1).max(10).refine((r) => new Set(r).size === r.length, { message: "each role is listed once" });
+
 export const Institution = z.object({
   id: RecordId,
   schemaVersion: SchemaVersion,
@@ -110,7 +114,7 @@ export const Institution = z.object({
    * 0.109.0: what it does for others as a service or platform, so a directory can group it: market, property or flood
    * data, e-signatures, managed hosting, credit, identity, income and assets, appraisal, settlement.
    */
-  serviceRoles: z.array(z.enum(["market_data", "property_data", "flood_data", "esign", "managed_host", "credit", "identity", "income_assets", "appraisal", "settlement"])).min(1).max(10).optional(),
+  serviceRoles: ServiceRoles.optional(),
   statusDate: IsoDate.optional(),
   successorId: RecordId.optional(),
   logoUrl: HttpsUrl.optional(),

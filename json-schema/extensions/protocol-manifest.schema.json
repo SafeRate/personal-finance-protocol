@@ -36,6 +36,27 @@
       ],
       "description": "Who publishes this manifest: name, URL, and institution record id."
     },
+    "serviceRoles": {
+      "minItems": 1,
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "market_data",
+          "property_data",
+          "flood_data",
+          "esign",
+          "managed_host",
+          "credit",
+          "identity",
+          "income_assets",
+          "appraisal",
+          "settlement"
+        ]
+      },
+      "description": "What the publisher does for others, as an institution record says it: for a keys-only service such as a signing service, so a directory can group it (0.109.1)."
+    },
     "capabilities": {
       "default": [],
       "type": "array",
