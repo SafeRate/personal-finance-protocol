@@ -7,7 +7,7 @@ import { generateKeyPairSync } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { generateMlDsa } from "../src/protocol/signatures";
 import { keysFromManifest, RecordKey, SignedPage, ReferenceRegistry, verifyRecord, signPage, expandPage, hostedPage, signRecord, type PageRecordT } from "../src/protocol/registry";
-import { leafHash, treeRoot, inclusionPath, verifyInclusion, hexOf } from "../src/protocol/merkle";
+import { leafHash, treeRoot, inclusionPath, allInclusionPaths, verifyInclusion, hexOf } from "../src/protocol/merkle";
 import { digestOf } from "../src/core/digest";
 import { createEdgeSigner } from "../src/signer";
 
@@ -117,6 +117,17 @@ report(vEx.ok && JSON.stringify(vEx.records) === JSON.stringify(v.valid[1].recor
 report(v.valid[1].records.every((r: never) => verifyRecord(r, vring, v.verifyAt).length === 0), "vectors: each record with its proof verifies");
 for (const c of v.invalid) { const issues = verifyRecord(c.record, vring, v.verifyAt); report(issues.some((i) => i.includes(c.expectIssue)), `vectors: refused, ${c.name} (${c.why})`, issues.join("; ")); }
 for (const c of v.invalidPages) { const r = expandPage(c.page, c.servedAt); report(!r.ok && r.issues.some((i) => i.includes(c.expectIssue)), `vectors: page refused, ${c.name} (${c.why})`, r.ok ? "accepted" : r.issues.join("; ")); }
+
+// 0.110.1: every proof at once, the same proofs and root as one at a time, with each subtree hashed once
+{
+  const leavesOf = (n: number) => Array.from({ length: n }, (_, i) => leafHash(new TextEncoder().encode(`leaf-${i}`)));
+  const sizes = [...Array.from({ length: 70 }, (_, i) => i), 127, 128, 129, 255, 256, 257, 464, 500];
+  const same = sizes.every((n) => { const L = leavesOf(n), all = allInclusionPaths(L);
+    return hexOf(all.root) === hexOf(treeRoot(L)) && all.paths.length === n && all.paths.every((p, i) => p.map(hexOf).join() === inclusionPath(L, i).map(hexOf).join() && verifyInclusion(L[i], i, n, p, all.root)); });
+  report(same, "merkle: allInclusionPaths gives inclusionPath's proofs and treeRoot's root, for every size to 69 and around powers of two to 500");
+  const big = leavesOf(464), t0 = performance.now(); allInclusionPaths(big); const ms = performance.now() - t0;
+  report(ms < 100, "merkle: a page of 464 records gets every proof in well under a Worker's CPU budget", `${ms.toFixed(1)} ms`);
+}
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

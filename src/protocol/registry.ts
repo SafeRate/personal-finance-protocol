@@ -19,7 +19,7 @@ import { ROOTS } from "../roots";
 import { canonicalHash, canonicalHashMatches } from "./mandates";
 import { publishedRecordClaims, recordIdOf, RECORD_TYP, PAGE_TYP, STANDALONE, pageClaims, pageEnvelope, recordLeaf, pageRoot, type PageRecordT, type PageEnvelopeT } from "./recordClaims";
 export { publishedRecordClaims, recordIdOf, RECORD_TYP, PAGE_TYP, STANDALONE, pageClaims, pageEnvelope, recordLeaf, pageRoot, type PageRecordT, type PageEnvelopeT };
-import { treeRoot, inclusionPath, verifyInclusion, rootDigest, rootBytes, pathBytes, hexOf } from "./merkle";
+import { allInclusionPaths, verifyInclusion, rootDigest, rootBytes, pathBytes, hexOf } from "./merkle";
 export { SignedPage, PageEnvelope, type SignedPageT } from "./registryRecords";
 import { SignedPage, type SignedPageT } from "./registryRecords";
 
@@ -102,9 +102,10 @@ export function expandPage(body: unknown, servedAt?: string): { ok: true; record
   const { batch, records } = p.data, e = batch.envelope;
   if (servedAt !== undefined && e.page !== servedAt) return { ok: false, issues: [`the page was signed as ${e.page}, and is served at ${servedAt}`] };
   if (e.leafCount !== records.length) return { ok: false, issues: [`the page signs ${e.leafCount} records and holds ${records.length}`] };
-  const leaves = records.map(recordLeaf);
-  if (rootDigest(treeRoot(leaves)) !== e.merkleRoot) return { ok: false, issues: ["the page's records don't hash to the root its signature covers"] };
-  return { ok: true, records: records.map((r, i) => ({ ...r, batch: { ...batch, leafIndex: i, proof: inclusionPath(leaves, i).map(hexOf) } }) as PublishedRecordT) };
+  // 0.110.1: the tree is built once, its root and every record's proof together (allInclusionPaths)
+  const leaves = records.map(recordLeaf), tree = allInclusionPaths(leaves);
+  if (rootDigest(tree.root) !== e.merkleRoot) return { ok: false, issues: ["the page's records don't hash to the root its signature covers"] };
+  return { ok: true, records: records.map((r, i) => ({ ...r, batch: { ...batch, leafIndex: i, proof: tree.paths[i].map(hexOf) } }) as PublishedRecordT) };
 }
 
 /** The publisher's record keys, from the record keys in its manifest. */

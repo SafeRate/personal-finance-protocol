@@ -105,6 +105,8 @@ const K = {
   namespace: (ns: string) => `published/namespaces/${enc(ns)}.json`,
   /** An empty object per record id, under its kind, whose metadata names the latest revision: what searches list. */
   latest: (kind: string, id?: string) => `published/latest/${kind}/${id ? enc(id) : ""}`,
+  /** 0.110.1: an empty object per instrument and publisher whose metadata names that publisher's newest price for it (priceId, asOf). */
+  latestPrice: (pub: string, instrumentId: string) => `published/latest-price/${enc(pub)}/${enc(instrumentId)}`,
   /** 0.85.0: an empty object per institution an identifier names, by publisher (nmls:…, fdic_cert:…, ncua_charter:…, domain:…). */
   byIdentifier: (identifier: string, subject?: string, publisherId?: string) => `published/by-identifier/${enc(identifier)}/${subject ? `${enc(subject)}/${publisherId ? enc(publisherId) : ""}` : ""}`,
   /** 0.85.0: an empty object per public-record record about an institution. */
@@ -299,6 +301,22 @@ function indexMetadata(p: PublishedRecordT): Record<string, string> {
  * 0.85.0: a record published before 0.85.0 has no directory metadata or identifier keys; the next time it's published
  * unchanged, they're added, so the directory fills in without a migration.
  */
+/**
+ * 0.110.1: keeps, for each instrument and publisher, a pointer to its newest price, so search_instruments reads one
+ * small object per result instead of listing every price ever published. A price for an earlier day leaves it alone.
+ */
+async function notePrice(env: RegistryEnv, p: PublishedRecordT, id: string): Promise<void> {
+  if (p.kind !== "instrument-price") return;
+  const r = p.record as { instrumentId?: unknown; asOf?: unknown };
+  if (typeof r.instrumentId !== "string" || typeof r.asOf !== "string" || r.instrumentId.length > 300) return;
+  const key = K.latestPrice(p.publisherId, r.instrumentId);
+  for (let tries = 0; tries < 3; tries++) {
+    const head = await env.DATA.head(key), had = head?.customMetadata;
+    if (had && (had.asOf > r.asOf || (had.asOf === r.asOf && had.priceId === id))) return;
+    if (await env.DATA.put(key, "", { customMetadata: { priceId: id, asOf: r.asOf }, onlyIf: head ? { etagMatches: head.etag } : new Headers({ "if-none-match": "*" }) })) return;
+  }
+}
+
 async function backfillDirectory(env: RegistryEnv, p: PublishedRecordT, id: string): Promise<void> {
   const d = directoryFacts(p);
   if (!d) {
@@ -641,7 +659,7 @@ async function ingest(env: RegistryEnv, body: unknown, regOf: (id: string) => Pr
     const next = nextRevision(last, (cur?.value.entries.length ?? 0) + (cur?.value.erased?.revisions ?? 0), p, at);
     if (!next.ok) return { json: { error: "refused", issues: next.issues }, status: 409 };
     if (!next.added) {
-      if (lastRef) { await markLatest(env, p.kind, p.publisherId, id, lastRef, indexMetadata(p)); await backfillDirectory(env, p, id); }
+      if (lastRef) { await markLatest(env, p.kind, p.publisherId, id, lastRef, indexMetadata(p)); await backfillDirectory(env, p, id); await notePrice(env, p, id); }
       return { json: { entry: next.entry, added: false }, status: 200 };
     }
     const hash = canonicalHash(p);
@@ -653,6 +671,7 @@ async function ingest(env: RegistryEnv, body: unknown, regOf: (id: string) => Pr
     if (!ok) continue;
     if (!cur) await env.DATA.put(K.byPublisher(p.publisherId, id), "");
     await markLatest(env, p.kind, p.publisherId, id, updated.entries.at(-1)!, indexMetadata(p));
+    await notePrice(env, p, id);
     // 0.85.0: exact lookups by identifier, and public records by the institution they're about; hints, checked on read
     const d = directoryFacts(p);
     if (d) await Promise.all([...d.ids.map((i) => env.DATA.put(K.byIdentifier(i, d.subject, p.publisherId), "", { customMetadata: { kind: p.kind, id } })),
@@ -663,6 +682,7 @@ async function ingest(env: RegistryEnv, body: unknown, regOf: (id: string) => Pr
 }
 
 /** The most a hosted record list may weigh. */
+const PRICE_SCAN_PAGES = 5;   // 0.110.1: at most 5,000 price index entries listed for instruments with no latest-price pointer yet
 const MAX_HOSTED_LIST = 8 * 1024 * 1024, PULL_BATCH = 100, PULL_COOLDOWN_MS = 5 * 60_000;
 /** Fetches a publisher's hosted record list: no redirects (it must be served where the manifest says), JSON, size-capped. */
 async function fetchHosted(url: string): Promise<{ body: unknown } | { error: string }> {
@@ -1498,23 +1518,36 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     const found = scanned.entries.flatMap((e) => { const r = Instrument.safeParse(e.published.record); return r.success && instrumentFits(instrumentFacts(r.data), q.data, today) ? [{ e, r: r.data }] : []; });
     found.sort((x, y) => (instrumentFacts(x.r).maturity ?? "9999").localeCompare(instrumentFacts(y.r).maturity ?? "9999") || x.r.id.localeCompare(y.r.id));
     const shown = found.slice(0, q.data.limit);
-    // each shown instrument's latest price: the price index's newest asOf for it, by the same publisher, then that one record read
-    const want = new Map(shown.map((x) => [x.r.id, x.e.published.publisherId]));
-    const newest = new Map<string, Latest & { kind: string }>();
-    let cursor: string | undefined;
-    do {
-      const page = await c.env.DATA.list({ prefix: K.latest("instrument-price"), limit: 1000, include: ["customMetadata"], ...(cursor ? { cursor } : {}) });
-      for (const o of page.objects) {
-        const l = latestOf(o, "instrument-price");
-        if (!l || want.get(l.meta.instrumentId) !== l.publisherId) continue;
-        const had = newest.get(l.meta.instrumentId);
-        if (!had || (l.meta.asOf ?? "") > (had.meta.asOf ?? "")) newest.set(l.meta.instrumentId, { ...l, kind: "instrument-price" });
-      }
-      cursor = page.truncated ? page.cursor : undefined;
-    } while (cursor);
-    const prices = new Map((await mapLimit([...newest.values()], READ_CONCURRENCY, (l) => entryOf(c.env, l))).flatMap((e) => {
+    // each shown instrument's latest price, from the same publisher: its pointer (0.110.1), then that price's latest
+    // revision. An instrument with no pointer yet (prices published before 0.110.1) is found by listing the price index,
+    // at most PRICE_SCAN_PAGES pages, until its next price is published or pulled
+    const pointed = await mapLimit(shown, READ_CONCURRENCY, async (x) => (await c.env.DATA.head(K.latestPrice(x.e.published.publisherId, x.r.id)))?.customMetadata?.priceId);
+    const refs = new Map<string, Latest & { kind: string }>();
+    await mapLimit(shown, READ_CONCURRENCY, async (x, i) => {
+      const pid = pointed[i];
+      if (!pid) return;
+      const o = await c.env.DATA.head(K.latest("instrument-price", pid)), l = o ? latestOf({ key: K.latest("instrument-price", pid), customMetadata: o.customMetadata }, "instrument-price") : undefined;
+      if (l && l.publisherId === x.e.published.publisherId) refs.set(x.r.id, { ...l, kind: "instrument-price" });
+    });
+    const missing = new Map(shown.filter((x, i) => !pointed[i]).map((x) => [x.r.id, x.e.published.publisherId]));
+    let pricesIncomplete = false;
+    if (missing.size) {
+      let cursor: string | undefined, pages = 0;
+      do {
+        const page = await c.env.DATA.list({ prefix: K.latest("instrument-price"), limit: 1000, include: ["customMetadata"], ...(cursor ? { cursor } : {}) });
+        for (const o of page.objects) {
+          const l = latestOf(o, "instrument-price");
+          if (!l || missing.get(l.meta.instrumentId) !== l.publisherId) continue;
+          const had = refs.get(l.meta.instrumentId);
+          if (!had || (l.meta.asOf ?? "") > (had.meta.asOf ?? "")) refs.set(l.meta.instrumentId, { ...l, kind: "instrument-price" });
+        }
+        cursor = page.truncated ? page.cursor : undefined;
+      } while (cursor && ++pages < PRICE_SCAN_PAGES);
+      pricesIncomplete = !!cursor;
+    }
+    const prices = new Map((await mapLimit([...refs.values()], READ_CONCURRENCY, (l) => entryOf(c.env, l))).flatMap((e) => {
       const p = e ? InstrumentPrice.safeParse(e.published.record) : undefined; return p?.success ? [[p.data.instrumentId, p.data] as const] : []; }));
-    return c.json({ results: shown.map((x) => instrumentResult(x.r, x.e.published.publisherId, prices.get(x.r.id))), searched: found.length, ...(scanned.truncated ? { incomplete: true } : {}) });
+    return c.json({ results: shown.map((x) => instrumentResult(x.r, x.e.published.publisherId, prices.get(x.r.id))), searched: found.length, ...(scanned.truncated || pricesIncomplete ? { incomplete: true } : {}) });
   })
 
   /** 0.110.0: search_investment_products. Approved publishers' investment products that fit, by name. */

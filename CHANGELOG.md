@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.110.1 — A large page checks in milliseconds
+
+Published 2026-12-27. Patch: the package's page check and the registry Worker. No schema or rule changes. `bun add personal-finance-protocol@^0.110.1`.
+
+- **`expandPage` builds a page's Merkle tree once.** It took each record's proof from `inclusionPath`, which rehashes the sibling subtrees every time: about 215,000 hashes for a page of 464 records, over the registry Worker's 600 ms CPU limit, so a pull of such a page failed with Cloudflare's error 1102. The new `allInclusionPaths` gives the root and every proof together with one hash per node (1.3 ms for 464 records), the same proofs byte for byte. Anyone expanding signed pages with the package gets the same speedup.
+- **Treasury search reads a pointer per result.** The registry keeps, for each instrument and publisher, its newest price (`asOf`), updated as prices are published or pulled, so `search_instruments` no longer lists every price ever published. An instrument with no pointer yet is found by listing at most 5,000 price index entries, and the answer says `incomplete` if that wasn't enough.
+
 ## 0.110.0 — Searching Treasuries and investment accounts
 
 Published 2026-12-27. Minor: two operations, a newly publishable kind and new service roles. Every record valid before is still valid. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.110.0`.
