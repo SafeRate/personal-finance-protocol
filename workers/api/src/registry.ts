@@ -1156,7 +1156,8 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     if (!r) return c.json({ error: "not registered" }, 404);
     const t = trustOf(r);
     return c.json({ publisherId: r.publisherId, domain: r.domain, manifestHost: r.manifestHost ?? null, registeredAt: r.registeredAt, manifestFetchedAt: r.fetchedAt,
-      trust: t, approval: approvalOf(await approved(c.env, r)), recordKeys: t.level === "host_vouched" ? [] : r.manifest.recordKeys ?? [], host: t.level === "host_vouched" ? { domain: r.domain, kinds: HOST_VOUCHED_KINDS } : r.manifest.host ?? null, license: r.license,
+      trust: t, approval: approvalOf(await approved(c.env, r)), serviceRoles: (r.manifest as { serviceRoles?: string[] }).serviceRoles ?? null,   // 0.109.3: as the list gives it
+      recordKeys: t.level === "host_vouched" ? [] : r.manifest.recordKeys ?? [], host: t.level === "host_vouched" ? { domain: r.domain, kinds: HOST_VOUCHED_KINDS } : r.manifest.host ?? null, license: r.license,
       ...(t.level === "domain_verified" ? { pinnedSet: signingSetHash(r.manifest), keyChangePending: !!r.keys?.pending } : {}) });
   })
 

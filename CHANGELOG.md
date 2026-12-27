@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.109.3 — One publisher says its roles too
+
+Published 2026-12-27. Patch: the registry Worker. No schema or rule changes. `bun add personal-finance-protocol@^0.109.3`.
+
+- **`GET /v1/registry/publishers/:id` gives `serviceRoles`**, or null, as the list has since 0.109.2. Before, one publisher's registration left the field out, so a reader checking one publisher could take a publisher with roles for one without.
+- A test pins that an approved publisher registering again on the same domain with unchanged keys stays approved, its keys as pinned (re-registering is how a publisher has its manifest read afresh).
+
 ## 0.109.2 — Who's on PFP
 
 Published 2026-12-27. Patch: the website and the registry Worker. No schema or rule changes. `bun add personal-finance-protocol@^0.109.2`.

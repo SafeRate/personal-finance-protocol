@@ -128,11 +128,19 @@ const approvedNow = await approve(LENDER, "wholesale.example");
 report(approvedNow.status === 200 && (approvedNow.body.approval as { status: string; nmlsId: string }).nmlsId === "0000009" && !JSON.stringify(approvedNow.body).includes("approver-1"),
   "approval: the operator approves, with what was checked; who approved isn't published", JSON.stringify(approvedNow.body));
 report(reg.status === 201 && (reg.body.keys as string[])[0] === "records-1", "register: the manifest at the lender's domain proves it, and its keys are kept", JSON.stringify(reg.body));
+{
+  // an approved publisher that registers again with the same domain and keys (to have its manifest read afresh) stays approved, keys pinned as before
+  const again = await call("POST", "/v1/registry/publishers", { publisherId: LENDER, domain: "wholesale.example", acceptLicense: "CC-BY-4.0" });
+  report(again.status === 200 && (again.body.approval as { status: string; nmlsId?: string }).status === "approved" && (again.body.approval as { nmlsId?: string }).nmlsId === "0000009"
+    && JSON.stringify(again.body.keys) === JSON.stringify(reg.body.keys) && !("keyChange" in again.body),
+    "register: an approved publisher registering again with unchanged keys stays approved, its keys as pinned", JSON.stringify(again.body));
+}
 manifests.set("squatter.example", manifest("example:inst_squat"));
 const squat = await call("POST", "/v1/registry/publishers", { publisherId: "example:inst_squat", domain: "squatter.example", acceptLicense: "CC-BY-4.0" });
 report(squat.status === 409 && String(squat.body.error).includes("belongs to wholesale.example"), "register: the namespace stays with the domain the registry approved");
 const pubInfo = await call("GET", `/v1/registry/publishers/${encodeURIComponent(LENDER)}`);
 report(pubInfo.status === 200 && pubInfo.body.domain === "wholesale.example" && (pubInfo.body.recordKeys as unknown[]).length === 2, "register: the registration can be read");
+report("serviceRoles" in pubInfo.body, "register: one publisher's registration says its serviceRoles, or null, as the list does (0.109.3)", JSON.stringify(Object.keys(pubInfo.body)));
 const pubs = await call("GET", "/v1/registry/publishers");
 report((pubs.body.publishers as { serviceRoles?: unknown }[]).every((p) => "serviceRoles" in p), "publishers: each says what its manifest says it does for others, or null (0.109.2)");
 report(pubs.status === 200 && (pubs.body.publishers as { publisherId: string }[]).some((x) => x.publisherId === LENDER), "register: every publisher can be listed");
