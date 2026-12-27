@@ -43,7 +43,7 @@ import { FinancingProduct } from "../../../src/core/financingProduct";
 import { DepositProduct } from "../../../src/core/depositProduct";
 import { DownPaymentAssistance } from "../../../src/core/downPaymentAssistance";
 import type { LimitTableT } from "../../../src/core/limits";
-import { DIRECTORY_FACT_KEYS, ServiceReach, type ServiceReachT } from "../../../src/protocol/serviceReach";
+import { DIRECTORY_FACT_KEYS, DIRECTORY_ID_FORMS, DIRECTORY_CATEGORIES, directoryCategory, type DirectoryCategory, ServiceReach, type ServiceReachT } from "../../../src/protocol/serviceReach";
 import { screenDownPaymentAssistance, offeredBy as programOffers, replacedPrograms } from "../../../src/engine/downPaymentAssistance";
 import { screenFinancingProduct } from "../../../src/engine/evaluate";
 import { screenDepositProduct } from "../../../src/engine/deposits";
@@ -276,7 +276,9 @@ function indexMetadata(p: PublishedRecordT): Record<string, string> {
   if (p.kind === "license") { const holder = r.holder?.personId ?? ""; return holder.length <= 512 ? { personId: holder } : {}; }
   // 0.85.0: what the directory needs about an institution, so it builds from listings alone
   const d = directoryFacts(p);
-  if (d) return { subject: d.subject.slice(0, 300), name: d.name.slice(0, 200), state: /^[A-Z]{2}$/.test(d.state) ? d.state : "", ids: d.ids.join(" ").slice(0, 800) };
+  // 0.108.0: its kind, status and successor too, when it states them (R2 holds 2 KB of metadata an object)
+  if (d) return { subject: d.subject.slice(0, 300), name: d.name.slice(0, 200), state: /^[A-Z]{2}$/.test(d.state) ? d.state : "", ids: d.ids.join(" ").slice(0, 800),
+    ...(d.kind ? { kind: d.kind } : {}), ...(d.status ? { status: d.status } : {}), ...(d.successor ? { successor: d.successor } : {}) };
   if (p.kind === "provider-profile") return { subject: String((p.record as { institutionId?: unknown }).institutionId ?? "").slice(0, 300) };
   return {};
 }
@@ -288,9 +290,10 @@ function indexMetadata(p: PublishedRecordT): Record<string, string> {
 async function backfillDirectory(env: RegistryEnv, p: PublishedRecordT, id: string): Promise<void> {
   const d = directoryFacts(p);
   if (!d) return;
-  const key = K.latest(p.kind, id), head = await env.DATA.head(key);
-  if (!head || head.customMetadata?.subject) return;
-  await env.DATA.put(key, "", { customMetadata: { ...head.customMetadata, ...indexMetadata(p) }, onlyIf: { etagMatches: head.etag } });
+  const key = K.latest(p.kind, id), head = await env.DATA.head(key), want = indexMetadata(p);
+  // 0.108.0: also when the index lacks what a later release reads (kind, status, new identifiers), so republishing refreshes it
+  if (!head || Object.entries(want).every(([k, v]) => head.customMetadata?.[k] === v)) return;
+  await env.DATA.put(key, "", { customMetadata: { ...head.customMetadata, ...want }, onlyIf: { etagMatches: head.etag } });
   await Promise.all([...d.ids.map((i) => env.DATA.put(K.byIdentifier(i, d.subject, p.publisherId), "", { customMetadata: { kind: p.kind, id } })),
     ...(p.kind === "public-record" ? [env.DATA.put(K.bySubject(d.subject, id), "")] : [])]);
 }
@@ -299,21 +302,38 @@ async function backfillDirectory(env: RegistryEnv, p: PublishedRecordT, id: stri
  * 0.85.0: what a record says for the directory about an institution: an institution's own record, or a public-record
  * record about one (its facts under DIRECTORY_FACT_KEYS). Identifiers carry their scheme, so numbers from different
  * registers never meet: nmls:…, fdic_cert:…, ncua_charter:…, domain:… (lowercase).
+ * 0.108.0: also rssd:…, lei:… (uppercase), sba_lender_id:…, naic:… and crd:…, each kept only in its own form; and the
+ * institution's kind, whether it still operates, and the institution it merged into.
  */
-function directoryFacts(p: PublishedRecordT): { subject: string; name: string; state: string; ids: string[] } | undefined {
-  const norm = (scheme: string, v: unknown) => { const s = String(v ?? "").trim(); return s ? `${scheme}:${scheme === "domain" ? s.toLowerCase().replace(/^www\./, "") : s}` : ""; };
+/** 0.108.0: the identifiers a lookup takes. */
+const ID_HINT = "nmls:<digits>, fdic_cert:<digits>, ncua_charter:<digits>, rssd:<digits>, lei:<20 letters and digits>, sba_lender_id:<id>, naic:<digits>, crd:<digits> or domain:<host>";
+type DirFacts = { subject: string; name: string; state: string; ids: string[]; kind: string; status: string; successor: string };
+const NEW_SCHEMES = ["rssd", "lei", "sba_lender_id", "naic", "crd"] as const;
+function directoryId(scheme: string, v: unknown): string {
+  const s = String(v ?? "").trim();
+  if (!s) return "";
+  if (scheme === "domain") return `domain:${s.toLowerCase().replace(/^www\./, "")}`;
+  if (!(NEW_SCHEMES as readonly string[]).includes(scheme)) return `${scheme}:${s}`;   // the schemes before 0.108.0, as they were
+  const val = scheme === "lei" ? s.toUpperCase() : s, form = DIRECTORY_ID_FORMS[scheme as keyof typeof DIRECTORY_ID_FORMS];
+  return form.test(val) ? `${scheme}:${val}` : "";
+}
+const STATUSES = ["active", "merged", "closed", "failed"];
+function directoryFacts(p: PublishedRecordT): DirFacts | undefined {
+  const tidy = (kind: unknown, status: unknown, successor: unknown) => ({ kind: typeof kind === "string" && /^[a-z_]{2,40}$/.test(kind) ? kind : "",
+    status: typeof status === "string" && STATUSES.includes(status) ? status : "", successor: typeof successor === "string" && successor.length <= 200 ? successor : "" });
   if (p.kind === "institution") {
-    const r = p.record as { id?: string; legalName?: string; identifiers?: { scheme: string; value: string }[]; domain?: string; headquarters?: { state?: string } };
+    const r = p.record as { id?: string; legalName?: string; kind?: string; status?: string; successorId?: string; identifiers?: { scheme: string; value: string }[]; domain?: string; headquarters?: { state?: string } };
     if (!r.id) return undefined;
-    const ids = [...(r.identifiers ?? []).filter((i) => ["nmls", "fdic_cert", "ncua_charter"].includes(i.scheme)).map((i) => norm(i.scheme, i.value)), norm("domain", r.domain)].filter(Boolean);
-    return { subject: r.id, name: r.legalName ?? "", state: r.headquarters?.state ?? "", ids };   // 0.103.0: its headquarters state, when it names one
+    const ids = [...(r.identifiers ?? []).filter((i) => ["nmls", "fdic_cert", "ncua_charter", ...NEW_SCHEMES].includes(i.scheme)).map((i) => directoryId(i.scheme, i.value)), directoryId("domain", r.domain)].filter(Boolean);
+    return { subject: r.id, name: r.legalName ?? "", state: r.headquarters?.state ?? "", ids, ...tidy(r.kind, r.status, r.successorId) };   // 0.103.0: its headquarters state, when it names one
   }
   if (p.kind === "public-record") {
     const r = p.record as { subjectInstitutionId?: string; facts?: { key: string; value: unknown }[] };
     if (!r.subjectInstitutionId) return undefined;
     const f = (k: string) => r.facts?.find((x) => x.key === k)?.value, K2 = DIRECTORY_FACT_KEYS;
-    const ids = [norm("nmls", f(K2.nmls)), norm("fdic_cert", f(K2.fdic)), norm("ncua_charter", f(K2.ncua)), norm("domain", f(K2.domain))].filter(Boolean);
-    return { subject: r.subjectInstitutionId, name: String(f(K2.name) ?? ""), state: String(f(K2.state) ?? ""), ids };
+    const ids = [directoryId("nmls", f(K2.nmls)), directoryId("fdic_cert", f(K2.fdic)), directoryId("ncua_charter", f(K2.ncua)), directoryId("domain", f(K2.domain)),
+      directoryId("rssd", f(K2.rssd)), directoryId("lei", f(K2.lei)), directoryId("sba_lender_id", f(K2.sba)), directoryId("naic", f(K2.naic)), directoryId("crd", f(K2.crd))].filter(Boolean);
+    return { subject: r.subjectInstitutionId, name: String(f(K2.name) ?? ""), state: String(f(K2.state) ?? ""), ids, ...tidy(f(K2.kind), f(K2.status), f(K2.successor)) };
   }
   return undefined;
 }
@@ -894,9 +914,12 @@ async function pullPage(c: Context<{ Bindings: RegistryEnv }>, publisherId: stri
  * identifier index instead, which is current. Each parsed copy is kept in memory for a minute.
  */
 const DIRECTORY_TTL_MS = 10 * 60_000;
-type DirRow = { s: string; n: string; st: string; i: string[]; p: string; own: boolean };
+/** 0.108.0: k is its kind, x whether it still operates, su the institution it merged into, each when stated. */
+type DirRow = { s: string; n: string; st: string; i: string[]; p: string; own: boolean; k?: string; x?: string; su?: string };
 type Dir = { builtAt: string; rows: DirRow[] };
 let dirCache: { at: number; dir: Dir; lower: string[] } | undefined;
+/** 0.108.0: the directory's coverage counts, for the snapshot they were counted from. */
+let statsCache: { builtAt: string; body: unknown } | undefined;
 let dirLoading: Promise<{ dir: Dir; lower: string[] }> | undefined;
 /** 0.85.1: concurrent searches in one isolate share one load or rebuild. */
 function directory(env: RegistryEnv): Promise<{ dir: Dir; lower: string[] }> {
@@ -914,7 +937,8 @@ async function loadDirectory(env: RegistryEnv): Promise<{ dir: Dir; lower: strin
         const page = await env.DATA.list({ prefix: K.latest(kind), limit: 1000, include: ["customMetadata"], ...(cursor ? { cursor } : {}) });
         for (const o of page.objects) {
           const m = o.customMetadata;
-          if (m?.subject && m.publisherId) rows.push({ s: m.subject, n: m.name ?? "", st: m.state ?? "", i: m.ids ? m.ids.split(" ") : [], p: m.publisherId, own: kind === "institution" && m.subject === m.publisherId });
+          if (m?.subject && m.publisherId) rows.push({ s: m.subject, n: m.name ?? "", st: m.state ?? "", i: m.ids ? m.ids.split(" ") : [], p: m.publisherId, own: kind === "institution" && m.subject === m.publisherId,
+            ...(m.kind ? { k: m.kind } : {}), ...(m.status ? { x: m.status } : {}), ...(m.successor ? { su: m.successor } : {}) });
         }
         cursor = page.truncated ? page.cursor : undefined;
       } while (cursor);
@@ -924,6 +948,33 @@ async function loadDirectory(env: RegistryEnv): Promise<{ dir: Dir; lower: strin
   }
   dirCache = { at: Date.now(), dir, lower: dir.rows.map((r) => r.n.toLowerCase()) };
   return dirCache;
+}
+
+/** An institution's own record and approval, when it may take a listing over: approved and domain-verified, the record its own. */
+type OwnFacts = { ids: Set<string>; reg: Registration; ok: Approval };
+function ownerChecker(env: RegistryEnv, lookup: ReturnType<typeof publisherLookup>): (s: string) => Promise<OwnFacts | undefined> {
+  const seen = new Map<string, Promise<OwnFacts | undefined>>();
+  return (s) => {
+    if (!seen.has(s)) seen.set(s, (async () => {
+      const l = await lookup(s);
+      if (!l.ok || !l.reg || trustOf(l.reg).level !== "domain_verified") return undefined;
+      const rec = await latestRecord(env, "institution", s), d = rec ? directoryFacts(rec) : undefined;
+      return d && d.subject === s ? { ids: new Set(d.ids), reg: l.reg, ok: l.ok } : undefined;   // the index is a hint; the record decides
+    })());
+    return seen.get(s)!;
+  };
+}
+/**
+ * 0.90.0: every identifier is one the registry checked: the domain proved, or the NMLS id, FDIC certificate or NCUA
+ * charter the operator recorded at approval. One the approval doesn't record takes nothing over: from 0.108.0 that
+ * includes an RSSD id, LEI, SBA lender id, NAIC code or CRD number, which find a listing but never transfer it.
+ */
+function holds(idf: string, o: OwnFacts): boolean {
+  return o.ids.has(idf) && (
+    idf.startsWith("domain:") ? idf === `domain:${o.reg.domain.toLowerCase().replace(/^www\./, "")}`
+    : idf.startsWith("nmls:") ? !!o.ok.nmlsId && idf === `nmls:${o.ok.nmlsId}`
+    : idf.startsWith("fdic_cert:") ? !!o.ok.fdicCert && idf === `fdic_cert:${o.ok.fdicCert}`
+    : idf.startsWith("ncua_charter:") ? !!o.ok.ncuaCharter && idf === `ncua_charter:${o.ok.ncuaCharter}` : false);
 }
 
 /** The latest revision of a record, by kind and id, from its index entry. */
@@ -937,7 +988,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
   /** What this registry is: what it hosts, that it lists every valid signed record, keeps history, and its license. */
   .get("/", (c) => c.json({ hosts: HOSTED, listing: "every_valid_signed_record", history: "append_only", license: LICENSE,
     snapshots: new URL("/v1/registry/snapshot", c.req.url).toString(),
-    endpoints: ["POST /v1/registry/publishers", "POST /v1/registry/publishers/vouched", "GET /v1/registry/publishers", "POST /v1/registry/records", "POST /v1/registry/publishers/:id/pull", "GET /v1/registry/records?publisherId=&kind=", "GET /v1/registry/records/:id?revision=",
+    endpoints: ["POST /v1/registry/publishers", "POST /v1/registry/publishers/vouched", "GET /v1/registry/publishers", "POST /v1/registry/records", "POST /v1/registry/publishers/:id/pull", "GET /v1/registry/directory/stats", "GET /v1/registry/records?publisherId=&kind=", "GET /v1/registry/records/:id?revision=",
       "GET /v1/registry/records/:id/history", "GET /v1/registry/publishers/:id", "GET /v1/registry/publishers/:id/keys", "POST /v1/registry/publishers/:id/keys/approve", "GET /v1/registry/snapshot", "POST /v1/registry/letters/verify",
       "GET /v1/registry/providers?requestType=&vertical=&state=[&amountCents=&creditScore=&purpose=&feature=]", "POST /v1/registry/products/search", "GET /v1/registry/institutions/:id/facts", "GET /v1/registry/lenders?q=|identifier=[&state=&limit=]", "GET /v1/registry/people?identifier=nmls:<digits>|npn:<digits>", "GET /v1/registry/erasures[?id=|?publisher=]"] }))
 
@@ -1453,19 +1504,23 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
   .get("/lenders", async (c) => {
     const slow = await searchLimited(c);
     if (slow) return slow;
-    const p = z.object({ q: z.string().trim().min(2).max(100).optional(), identifier: z.string().regex(/^(nmls|fdic_cert|ncua_charter):\d{1,12}$|^domain:[a-z0-9.-]{3,253}$/i, "nmls:<digits>, fdic_cert:<digits>, ncua_charter:<digits> or domain:<host>").optional(),
+    const p = z.object({ q: z.string().trim().min(2).max(100).optional(), identifier: z.string().regex(/^(nmls|fdic_cert|ncua_charter|rssd|naic|crd):\d{1,12}$|^lei:[a-z0-9]{20}$|^sba_lender_id:[a-z0-9-]{1,20}$|^domain:[a-z0-9.-]{3,253}$/i, ID_HINT).optional(),
+      // 0.108.0: one Institution kind, or a category of them (DIRECTORY_CATEGORIES)
+      kind: z.string().regex(/^[a-z_]{2,40}$/).optional(), category: z.enum(["other", ...Object.keys(DIRECTORY_CATEGORIES)] as [string, ...string[]]).optional(),
       state: z.string().regex(/^[A-Z]{2}$/).optional(), hqState: z.string().regex(/^[A-Z]{2}$/).optional(), limit: z.coerce.number().int().min(1).max(25).default(10) }).safeParse(c.req.query());
     if (!p.success) return c.json({ error: "invalid lookup", details: p.error.issues.slice(0, 5) }, 400);
     // 0.85.1: state is where the home or the person is, and scopes only which services can reach a lender there; a
     // lender's headquarters is hqState, a separate filter (an Illinois buyer still finds a lender based in Michigan)
-    const { q, identifier, state, hqState, limit } = p.data;
-    if (!q && !identifier) return c.json({ error: "give a name (q) or an identifier (nmls:, fdic_cert:, ncua_charter:, domain:)" }, 400);
+    const { q, identifier, state, hqState, kind: wantKind, category, limit } = p.data;
+    if (!q && !identifier) return c.json({ error: `give a name (q) or an identifier (${ID_HINT})` }, 400);
+    const fits = (k: string | undefined) => (!wantKind || k === wantKind) && (!category || directoryCategory(k) === category);
     const lookup = publisherLookup(c.env), okPub = async (pub: string) => !!(await lookup(pub)).ok;
     // the institutions to describe, with what each row says of them
     const subjects = new Map<string, DirRow[]>();
     let incomplete = false;
     if (identifier) {
-      const [scheme, ...rest] = identifier.split(":"), idf = `${scheme.toLowerCase()}:${scheme.toLowerCase() === "domain" ? rest.join(":").toLowerCase().replace(/^www\./, "") : rest.join(":")}`;
+      const [scheme, ...rest] = identifier.split(":"), sch = scheme.toLowerCase(), idf = directoryId(sch, rest.join(":"));
+      if (!idf) return c.json({ error: `give an identifier as ${ID_HINT}` }, 400);
       const listed = await c.env.DATA.list({ prefix: K.byIdentifier(idf), limit: 100, include: ["customMetadata"] });
       for (const o of listed.objects) {
         const [subj, pub] = o.key.slice(K.byIdentifier(idf).length).split("/").map(decodeURIComponent);
@@ -1474,7 +1529,8 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
         const rec = await latestRecord(c.env, kind, rid), d = rec ? directoryFacts(rec) : undefined;
         if (!d || d.subject !== subj || !d.ids.includes(idf)) continue;   // the index is a hint; the record decides
         if (hqState && d.state !== hqState) continue;
-        subjects.set(subj, [...(subjects.get(subj) ?? []), { s: subj, n: d.name, st: d.state, i: d.ids, p: pub, own: kind === "institution" && subj === pub }]);
+        if (!fits(d.kind)) continue;
+        subjects.set(subj, [...(subjects.get(subj) ?? []), { s: subj, n: d.name, st: d.state, i: d.ids, p: pub, own: kind === "institution" && subj === pub, ...(d.kind ? { k: d.kind } : {}), ...(d.status ? { x: d.status } : {}), ...(d.successor ? { su: d.successor } : {}) }]);
       }
     } else {
       // plain lowercase token matching: at most six distinct words of two or more letters, every one in the name
@@ -1485,6 +1541,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
         const r = dir.rows[i];
         if (hqState && r.st !== hqState) continue;
         if (!terms.every((t) => lower[i].includes(t))) continue;
+        if (!fits(r.k)) continue;
         if (!(await okPub(r.p))) continue;   // 0.85.1: a revoked publisher's rows never take a place (publisherLookup asks once per publisher)
         if (!subjects.has(r.s) && subjects.size >= limit * 4) { incomplete = true; continue; }
         subjects.set(r.s, [...(subjects.get(r.s) ?? []), r]);
@@ -1502,23 +1559,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     for (const rows of subjects.values()) rows.forEach(addOwn);
     const snap = identifier ? dirCache?.dir : (await directory(c.env)).dir;   // an exact lookup doesn't load the snapshot just for this
     snap?.rows.forEach(addOwn);
-    const ownFacts = new Map<string, Promise<{ ids: Set<string>; reg: Registration; ok: Approval } | undefined>>();
-    const verifiedOwner = (s: string) => {
-      if (!ownFacts.has(s)) ownFacts.set(s, (async () => {
-        const l = await lookup(s);
-        if (!l.ok || !l.reg || trustOf(l.reg).level !== "domain_verified") return undefined;
-        const rec = await latestRecord(c.env, "institution", s), d = rec ? directoryFacts(rec) : undefined;
-        return d && d.subject === s ? { ids: new Set(d.ids), reg: l.reg, ok: l.ok } : undefined;   // the index is a hint; the record decides
-      })());
-      return ownFacts.get(s)!;
-    };
-    // 0.90.0: every identifier is one the registry checked: the domain proved, or the NMLS id, FDIC certificate or NCUA
-    // charter the operator recorded at approval. One the approval doesn't record takes nothing over.
-    const holds = (idf: string, o: { ids: Set<string>; reg: Registration; ok: Approval }) => o.ids.has(idf) && (
-      idf.startsWith("domain:") ? idf === `domain:${o.reg.domain.toLowerCase().replace(/^www\./, "")}`
-      : idf.startsWith("nmls:") ? !!o.ok.nmlsId && idf === `nmls:${o.ok.nmlsId}`
-      : idf.startsWith("fdic_cert:") ? !!o.ok.fdicCert && idf === `fdic_cert:${o.ok.fdicCert}`
-      : idf.startsWith("ncua_charter:") ? !!o.ok.ncuaCharter && idf === `ncua_charter:${o.ok.ncuaCharter}` : false);
+    const verifiedOwner = ownerChecker(c.env, lookup);
     const ownerOf = async (ids: string[]): Promise<string | undefined> => {
       const owners = new Set<string>();
       for (const idf of ids) for (const s of candidates.get(idf) ?? []) { const o = await verifiedOwner(s); if (o && holds(idf, o)) owners.add(s); }
@@ -1544,9 +1585,13 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
       const names = [...aliases];   // a service's list may name the institution by a listing's id
       const covering = prof ? [] : reach.filter((r: ServiceReachT) => (r.institutions ? names.some((a) => r.institutions!.includes(a)) : !names.some((a) => r.excludes?.includes(a))) && (!state || r.states.includes(state)) && !aliases.has(r.institutionId));
       const ownRow = rows.find((r) => r.own);
+      // 0.108.0: its kind, category, and whether it still operates, from its own record first, else a listing's
+      const said = <K extends "k" | "x" | "su">(f: K) => (ownRow?.[f] ?? rows.find((r) => r[f])?.[f]) as string | undefined;
+      const kind = said("k"), opStatus = said("x"), successor = said("su");
       results.push({
         institutionId: s, ...(aliases.size > 1 ? { listedAs: names.filter((a) => a !== s) } : {}), name: (ownRow ?? rows.find((r) => r.n))?.n ?? "", identifiers: [...new Set(rows.flatMap((r) => r.i))], ...(rows.find((r) => r.st) ? { state: rows.find((r) => r.st)!.st } : {}),
         status: prof ? "on_pfp" : covering.length ? "reachable_via_service" : "listed",
+        ...(kind ? { kind } : {}), category: directoryCategory(kind), ...(opStatus ? { institutionStatus: opStatus } : {}), ...(successor ? { successorId: successor } : {}),
         ...(prof ? { onPfp: { accepts: prof.accepts, features: prof.features, responseChannels: prof.responseChannels, note: "the institution's own signed profile; it takes precedence over what others say" } } : {}),
         statedBy: [...new Set(rows.filter((r) => !r.own).map((r) => r.p))],
         ...(covering.length ? { reachableVia: covering.map((r) => ({ serviceId: r.institutionId, serviceName: r.serviceName, mode: r.mode, states: r.states, verticals: r.verticals, requestTypes: r.requestTypes, startUrl: r.startUrl, disclosure: r.disclosure, ...(r.fee ? { fee: r.fee } : {}),
@@ -1555,6 +1600,54 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
       });
     }
     return c.json({ results, ...(incomplete || merged.size > limit || subjects.size > limit * 2 ? { incomplete: true } : {}) });
+  })
+
+  /**
+   * 0.108.0: how much of the directory is on PFP, by category (DIRECTORY_CATEGORIES) and status, counted as the lookup
+   * labels each institution: on_pfp (its own approved profile), reachable_via_service (a service's active reach covers it,
+   * in some state), listed (only facts others state). A listing its institution's own record took over counts once, as
+   * the institution. The statuses are never added together. Built from the directory snapshot and kept for its lifetime.
+   */
+  .get("/directory/stats", async (c) => {
+    const slow = await searchLimited(c);
+    if (slow) return slow;
+    const { dir } = await directory(c.env);
+    if (statsCache?.builtAt === dir.builtAt) return c.json(statsCache.body);
+    const lookup = publisherLookup(c.env), okPubs = new Map<string, boolean>();
+    const okPub = async (pub: string) => { if (!okPubs.has(pub)) okPubs.set(pub, !!(await lookup(pub)).ok); return okPubs.get(pub)!; };
+    const bySubject = new Map<string, DirRow[]>();
+    for (const r of dir.rows) if (await okPub(r.p)) bySubject.set(r.s, [...(bySubject.get(r.s) ?? []), r]);
+    // institutions' own rows, and which listings each may take over (the lookup's rule, holds)
+    const verifiedOwner = ownerChecker(c.env, lookup), takes = new Map<string, Set<string>>();
+    for (const [s, rows] of bySubject) if (rows.some((r) => r.own)) {
+      const o = await verifiedOwner(s);
+      if (o) for (const idf of new Set(rows.filter((r) => r.own).flatMap((r) => r.i))) if (holds(idf, o)) takes.set(idf, (takes.get(idf) ?? new Set()).add(s));
+    }
+    const reach = (await latestOfKind(c.env, ["service-reach"], okPub)).entries.flatMap((e) => { const r = ServiceReach.safeParse(e.published.record); return r.success && r.data.meta.status === "active" ? [r.data] : []; });
+    const covered = (names: string[]) => reach.some((r) => (r.institutions ? names.some((a) => r.institutions!.includes(a)) : !names.some((a) => r.excludes?.includes(a))) && !names.includes(r.institutionId));
+    type Count = { onPfp: number; reachableViaService: number; listed: number };
+    const zero = (): Count => ({ onPfp: 0, reachableViaService: 0, listed: 0 });
+    const categories = Object.fromEntries([...Object.keys(DIRECTORY_CATEGORIES), "other"].map((k) => [k, zero()])) as Record<DirectoryCategory, Count>;
+    const total = zero(), absorbed = new Map<string, string[]>();
+    // a listing whose identifiers exactly one verified institution holds is that institution's
+    for (const [s, rows] of bySubject) {
+      if (rows.some((r) => r.own)) continue;
+      const owners = new Set(rows.flatMap((r) => r.i).flatMap((idf) => [...(takes.get(idf) ?? [])]));
+      if (owners.size === 1) { const o = [...owners][0]; absorbed.set(o, [...(absorbed.get(o) ?? []), s]); bySubject.delete(s); }
+    }
+    for (const [s, rows] of bySubject) {
+      const ownRow = rows.find((r) => r.own), kind = ownRow?.k ?? rows.find((r) => r.k)?.k;
+      const names = [s, ...(absorbed.get(s) ?? [])];
+      const own = ownRow ? await lookup(s) : undefined;
+      const prof = own?.ok ? await latestRecord(c.env, "provider-profile", `${s}/profile`) : undefined;
+      const status: keyof Count = prof ? "onPfp" : covered(names) ? "reachableViaService" : "listed";
+      categories[directoryCategory(kind)][status]++;
+      total[status]++;
+    }
+    const body = { builtAt: dir.builtAt, institutions: bySubject.size, total, categories,
+      note: "onPfp: the institution publishes its own signed profile here. reachableViaService: a service says it can reach it, in at least one state. listed: only public records others published describe it. The three are never combined." };
+    statsCache = { builtAt: dir.builtAt, body };
+    return c.json(body);
   })
 
   /**

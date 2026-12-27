@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.108.0 — A directory of every US institution
+
+Published 2026-12-27. Minor: the registry's lender directory reads more from listings, and it gains a coverage endpoint. No record rule changes, and every record valid before is still valid. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.108.0`.
+
+The directory can now hold thousands of institutions listed from public filings, such as FDIC and NCUA call reports, the FFIEC HMDA panel and SBA's loan data, and still say plainly which ones are on PFP.
+
+- **More identifiers.** The directory reads `rssd_id`, `lei`, `sba_lender_id`, `naic_code` and `crd_number` from public records, and the same schemes from an institution's own record. `lookup_lender` takes `rssd:`, `lei:` (uppercased), `sba_lender_id:`, `naic:` and `crd:`. A value without its scheme's form isn't indexed, and a lookup with a malformed one is refused.
+  - They find a listing but never let an institution's own record take one over. That still needs the domain it proved, or the NMLS id, FDIC certificate or NCUA charter the operator recorded at approval.
+- **Kinds and categories.** `lookup_lender` narrows by `kind` (an Institution kind) or `category`: `depository`, `mortgage`, `sba`, `insurance`, `investment`, `service` or `other`. Data and verification services are their own category, apart from lenders. Each result says its `kind` and `category`. `DIRECTORY_CATEGORIES` and `directoryCategory` are exported.
+- **Whether it still operates.** Results carry `institutionStatus` (active, merged, closed or failed) and `successorId`, read from the institution's own record first, then from `institution_status` and `successor_id` in a listing.
+- **`GET /v1/registry/directory/stats`** counts institutions by category and status: `onPfp`, `reachableViaService` and `listed`, labeled as the lookup labels them. A listing an institution's own record took over counts once, and the statuses are never added together.
+- **Republishing refreshes the directory.** Republishing an unchanged record now updates what the directory reads from it, so listings published before this release pick up their kind and status on their next pull.
+- **Publishing at that size needs nothing new:** a hosted record index (0.81.0) of signed pages (0.82.0), pulled page by page. PROTOCOL's "A directory of every US institution" says how.
+- llms.txt mentions the new identifiers, filters and coverage counts.
+
 ## 0.107.2 — Telling AI assistants when to call
 
 Published 2026-12-27. Patch: the website only. No schema, rule or registry record changes. `bun add personal-finance-protocol@^0.107.2`.

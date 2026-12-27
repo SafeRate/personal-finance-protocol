@@ -1,7 +1,7 @@
-# Requirements checklist (v0.107)
+# Requirements checklist (v0.108)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 364 statements:
-2 SHOULD NOT, 130 MUST NOT, 62 MUST, 12 SHOULD, 42 REFUSED, 70 ONLY, 46 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 368 statements:
+2 SHOULD NOT, 132 MUST NOT, 63 MUST, 12 SHOULD, 42 REFUSED, 71 ONLY, 46 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-67ed2b`: A patch release (0.107.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-2b7a0b`: A patch release (0.108.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -278,6 +278,10 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **MUST** `pfp-9-a343fe`: From 0.90.0 every identifier must be one the registry checked: the domain the lender proved, or the NMLS id, FDIC certificate or NCUA charter the operator recorded at approval.
 - [ ] **ONLY** `pfp-9-560111`: Only approved publishers' records count, so revoking a publisher removes its listings, facts and reach at once.
 - [ ] **ONLY** `pfp-9-7d6701`: It lists only approved publishers' facts, and gives the institution's own registration precedence only once the registry has approved it.
+- [ ] **MUST** `pfp-9-427dcf`: Each value must have its scheme's form, or it isn't indexed.
+- [ ] **MUST NOT** `pfp-9-3e989d`: These identifiers find a listing, but they never let an institution's own record take one over.
+- [ ] **ONLY** `pfp-9-79f1d7`: Only the identifiers a registry checks when it approves an institution do that: its proved domain, and the NMLS id, FDIC certificate or NCUA charter the operator recorded.
+- [ ] **MUST NOT** `pfp-9-2c73eb`: The three statuses are never added together.
 - [ ] **REQUIRED** `pfp-9-86d3ca`: A changed profile needs a higher `version`.
 
 ## [9. Quote requests and responses › What a shopper can share, and how exactly](https://personalfinanceprotocol.org/spec/#what-a-shopper-can-share-and-how-exactly)

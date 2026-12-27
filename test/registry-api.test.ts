@@ -493,8 +493,8 @@ report((llFacts.body.own as { registered: boolean; note: string }).registered ==
   }
   const pr = (rid: string, subject: string, f: Record<string, string>) => signRecord({ kind: "public-record", record: { id: rid, schemaVersion: "0.85.0", subjectInstitutionId: subject, facts: Object.entries(f).map(([key, value]) => ({ key, value })),
     source: { kind: "ncua", ref: "NCUA credit union locator", url: "https://ncua.example/", retrievedAt: now() }, meta: { version: 1 } }, publisherId: DP, publishedAt: now() } as never, dk.privateKey, "k-1", dk.also);
-  const r1 = await call("POST", "/v1/registry/records", pr("dirdata:acme-cu", "acmecu:inst", { legal_name: "Acme Community Credit Union", ncua_charter: "12345", hq_state: "IL", domain: "www.AcmeCU.example" }));
-  const r2 = await call("POST", "/v1/registry/records", pr("dirdata:bigbank", "bigbank:inst", { legal_name: "Example Big Bank", fdic_cert: "00042", hq_state: "WI" }));
+  const r1 = await call("POST", "/v1/registry/records", pr("dirdata:acme-cu", "acmecu:inst", { legal_name: "Acme Community Credit Union", ncua_charter: "12345", hq_state: "IL", domain: "www.AcmeCU.example", institution_kind: "credit_union" }));
+  const r2 = await call("POST", "/v1/registry/records", pr("dirdata:bigbank", "bigbank:inst", { legal_name: "Example Big Bank", fdic_cert: "00042", hq_state: "WI", institution_kind: "bank", rssd_id: "4242", lei: "5493001KJTIIGC8Y1R12" }));
   const r3 = await call("POST", "/v1/registry/records", pr("dirdata:letters", LL, { legal_name: "Example Letters Lender", nmls_id: "0000077", hq_state: "IL" }));
   // 0.85.1: a second data publisher, listed first, with five rows matching "acme", whose approval is revoked below
   const RV = "aaarevoked:inst_data", rk = key();
@@ -527,6 +527,25 @@ report((llFacts.body.own as { registered: boolean; note: string }).registered ==
   const ilBuyer = await look("q=big%20bank&state=IL");
   report(ilBuyer.results[0]?.name === "Example Big Bank" && ilBuyer.results[0].status === "reachable_via_service", "directory: an Illinois buyer finds a lender based in Wisconsin; state is where the home is, not the lender (0.85.1)", JSON.stringify(ilBuyer.body).slice(0, 300));
   report((await look("q=big%20bank&hqState=IL")).results.length === 0 && (await look("q=big%20bank&hqState=WI")).results.length === 1, "directory: hqState filters by where the lender is based (0.85.1)");
+  // 0.108.0: more identifiers, kinds and categories, whether it still operates, and coverage counts
+  const byRssd = await look("identifier=rssd:4242"), byLei = await look("identifier=lei:5493001kjtiigc8y1r12");
+  report(byRssd.results[0]?.institutionId === "bigbank:inst" && byLei.results[0]?.institutionId === "bigbank:inst" && byRssd.results[0].identifiers.includes("lei:5493001KJTIIGC8Y1R12"),
+    "directory: exact lookups by RSSD id and LEI (uppercased), carried in the results (0.108.0)", JSON.stringify([byRssd.body, byLei.body]).slice(0, 300));
+  report((await look("identifier=lei:short")).status === 400 && (await look("identifier=rssd:4242&category=lenders")).status === 400, "directory: a malformed LEI or an unknown category is refused (0.108.0)");
+  const asBank = await look("q=big%20bank"), r0 = asBank.results[0] as L & { kind?: string; category?: string };
+  report(r0?.kind === "bank" && r0.category === "depository", "directory: a result says its kind and category (0.108.0)", JSON.stringify(asBank.body).slice(0, 300));
+  report((await look("q=acme&category=depository")).results.some((r) => r.name === "Acme Community Credit Union") && (await look("q=acme&category=service")).results.length === 0
+    && (await look("q=acme&kind=credit_union")).results.length >= 1 && (await look("q=acme&kind=bank")).results.every((r) => r.name !== "Acme Community Credit Union"),
+    "directory: kind and category narrow a lookup, and data services are a category of their own (0.108.0)");
+  const merged = await call("POST", "/v1/registry/records", pr("dirdata:oldbank", "oldbank:inst", { legal_name: "Example Old Savings", fdic_cert: "00043", institution_status: "merged", successor_id: "bigbank:inst", institution_kind: "bank" }));
+  const old = await look("identifier=fdic_cert:00043"), o0 = old.results[0] as L & { institutionStatus?: string; successorId?: string };
+  report(merged.status === 201 && o0?.institutionStatus === "merged" && o0.successorId === "bigbank:inst", "directory: a merged institution says so and names its successor (0.108.0)", JSON.stringify(old.body).slice(0, 300));
+  const st = await call("GET", "/v1/registry/directory/stats"), sb = st.body as { institutions: number; total: Record<string, number>; categories: Record<string, Record<string, number>> };
+  const sum = (x: Record<string, number>) => x.onPfp + x.reachableViaService + x.listed;
+  report(st.status === 200 && sum(sb.total) === sb.institutions && Object.values(sb.categories).reduce((n, x) => n + sum(x), 0) === sb.institutions
+    && sb.categories.depository.reachableViaService + sb.categories.depository.listed >= 2 && sb.categories.depository.onPfp === 0,
+    "directory: coverage counts by category and status, each institution once, the statuses never combined (0.108.0)", JSON.stringify(st.body).slice(0, 500));
+
   await approve(RV, "revoked.example", { revoke: true });
   const crowd = await look("q=acme&limit=1");
   report(crowd.results[0]?.institutionId === "acmecu:inst", "directory: a revoked publisher's matching rows can't take the places of an approved one's (0.85.1)", JSON.stringify(crowd.body).slice(0, 300));
