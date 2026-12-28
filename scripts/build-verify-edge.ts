@@ -38,7 +38,7 @@ export function writeVerifyEdgeTypes(dist = join(root, "dist")): number {
     seen.add(rel);
     let text = readFileSync(file, "utf8");
     for (const m of text.matchAll(/(?:from |import\()"(\.[^"]+)"/g)) walk(join(dirname(rel), `${m[1]}.d.ts`));
-    text = text.replace(/^import \{ KeyObject \} from "node:crypto";$/m,
+    text = text.replace(/^import \{ (?:type )?KeyObject \} from "node:crypto";$/m,
       "/** On the edge, a key made by keyFromJwk: opaque, made and read only by this package (verify/edge has no node:crypto). */\ndeclare class KeyObject { private readonly edgeKey; }");
     // the edge bundles Buffer privately, so what's a Buffer in Node is typed as the Uint8Array it extends
     text = text.split("\n").map((l) => /^\s*(\*|\/\/|\/\*)/.test(l) ? l : l.replace(/\bBuffer\b/g, "Uint8Array")).join("\n");

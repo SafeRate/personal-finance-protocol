@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.112/rating.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.113/rating.schema.json",
   "title": "Rating",
   "description": "Experimental. A publisher's score for one institution or person, vertical, market, and dimension under a named methodology version. Published to a registry (0.103.0), it's the rater's opinion, under the rater's own namespace and methodology.",
   "x-stability": "experimental",

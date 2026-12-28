@@ -12,14 +12,14 @@ export { canonicalJson, canonicalHash, canonicalHashMatches };
 import { JwsMandate } from "./jws";
 export { JwsMandate };
 import { b64u } from "./es256";
-import { signWith, verifyWith, keyObjectAlg, signJws, canonicalB64u, pqRequiredAt, PQ_ACCEPTED, PQ_REQUIRED_FROM, ML_DSA, type MlDsaAlg, type MlDsaPublicKey, type MlDsaSecretKey, type SignatureAlg } from "./signatures";
+import { signWith, verifyWith, keyObjectAlg, signJws, canonicalB64u, pqRequiredAt, PQ_ACCEPTED, PQ_REQUIRED_FROM, ML_DSA, keyFromJwk, windowIssue, type SigningKey, type MlDsaAlg, type MlDsaPublicKey, type MlDsaSecretKey, type SignatureAlg } from "./signatures";
 import { createHash, createVerify, KeyObject } from "node:crypto";
 import { Condition, ConditionGroup, IsoDateTime, RecordId } from "../core/primitives";
 import { evaluateRules } from "../engine/evaluate";
 import { msg, type MessageT } from "../core/messages";
 import { PARTICIPANT_SCOPES } from "./transaction";
 export * from "./mandatesSchema";
-import { HostAttestation, HostAttestedMandate, IntentMandate, MandateClaims, STEP_UP_WINDOW_MINUTES, SignedMandate, type Assurance, type HostAttestationT, type MandateClaimsT } from "./mandatesSchema";
+import { HostAttestation, HostAttestedMandate, IntentMandate, MandateClaims, STEP_UP_WINDOW_MINUTES, SignedMandate, attestationIssue, type Assurance, type HostAttestationT, type MandateClaimsT } from "./mandatesSchema";
 
 
 /** The WebAuthn challenge for a mandate: base64url of sha256 over its canonical claims. */
@@ -70,25 +70,25 @@ export type PersonKey = { key: KeyObject; personId: string; householdRef: string
   format?: "jws" | "webauthn"; rpId?: string; origins?: string[]; bindingId?: string };
 
 /**
- * Where host attestation isn't enough, or needs more: a delegated action (an intent mandate) needs the person's own key,
- * since nobody is present to click; a person-present claim needs the person present; sharing an SSN or raw
- * transactions, or a hard credit pull, needs the person present and a fresh step-up authentication (within
- * STEP_UP_WINDOW_MINUTES before the consent). Verification beyond email is recommended, not required. Lenders can
- * require more (provider profile `minimumAssurance`).
+ * 0.113.0: an attesting host's keys as verifyMandate takes them, from the ring keysFromManifest makes of the host's
+ * manifest recordKeys, so a Worker (personal-finance-protocol/verify/edge) builds it as Node does. A key outside its
+ * window at `at` is left out; a key marked required makes its algorithm required of every attestation, as the
+ * reference router does.
  */
-export function attestationIssue(c: MandateClaimsT, a: HostAttestationT): string | undefined {
-  if (c.type === "intent") return "A delegated action needs the person's own key, not a host's attestation.";
-  if (c.humanPresent && !a.personPresent) return "The consent says the person was present; the host's attestation doesn't.";
-  // the attestation is of this consent: made when it was issued, so an old attested moment (and its old step-up) can't be paired with a new consent
-  if (Math.abs(Date.parse(a.at) - Date.parse(c.issuedAt)) > 5 * 60_000) return `The host's attestation is from ${a.at}, not when the consent was issued (${c.issuedAt}).`;
-  const sensitive = (c.type === "data_sharing_consent" && (c.ssn || !!c.transactions)) || (c.type === "credit_authorization" && c.pull === "hard");
-  if (sensitive && !a.personPresent) return "Sharing an SSN or raw transactions, or a hard credit pull, needs the person present.";
-  if (sensitive) {
-    const gap = a.stepUp ? (Date.parse(a.at) - Date.parse(a.stepUp.at)) / 60000 : Infinity;
-    if (!(gap >= 0 && gap <= STEP_UP_WINDOW_MINUTES)) return `Sharing an SSN or raw transactions, or a hard credit pull, needs a fresh authentication (step-up) within ${STEP_UP_WINDOW_MINUTES} minutes before consenting.`;
-  }
-  return undefined;
+export function hostKeyRing(host: string, ring: Record<string, SigningKey>, at: string = new Date().toISOString()): Record<string, HostKey> {
+  const live = Object.entries(ring).filter(([kid, k]) => !windowIssue(k, kid, at));
+  const hostRequires = [...new Set(live.flatMap(([, k]) => !(k instanceof KeyObject) && k.required && !(k.key instanceof KeyObject) ? [(k.key as MlDsaPublicKey).alg] : []))];
+  return Object.fromEntries(live.map(([kid, k]) => {
+    const key = (k instanceof KeyObject ? k : k.key) as KeyObject | MlDsaPublicKey, required = !(k instanceof KeyObject) && !!k.required;
+    return [kid, { key, host, kind: "host" as const, ...(required ? { required } : {}), ...(hostRequires.length ? { hostRequires } : {}) }];
+  }));
 }
+
+/** 0.113.0: a person's key as verifyMandate takes it, from its public JWK (a passkey's, or a person key's), in Node or a Worker. */
+export function personKeyFromJwk(jwk: { kty: "EC"; crv: "P-256"; x: string; y: string }, binding: Omit<PersonKey, "key">): PersonKey {
+  return { key: keyFromJwk(jwk as never) as KeyObject, ...binding };
+}
+
 
 /** A host signs an attested consent, as itself, with a key its domain lists; `also` cosigns it with the host's ML-DSA keys. */
 export function signHostAttested(claims: MandateClaimsT, attestation: HostAttestationT, key: KeyObject, kid: string, also: { key: MlDsaSecretKey; kid: string }[] = []): z.infer<typeof HostAttestedMandate> {

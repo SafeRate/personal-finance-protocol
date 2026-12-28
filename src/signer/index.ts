@@ -17,6 +17,8 @@ import { normalPropertyFacts, propertyFactsClaims, PROPERTY_FACTS_TYP, type Prop
 import { normalQuote, quoteClaims, QUOTE_TYP, type QuoteToSign } from "../protocol/quoteClaims";
 import type { Quote } from "../core/quote";
 import { normalHandover, handoverClaims, HANDOVER_TYP, type HandoverPackage, type HandoverPackageInput } from "../protocol/handoverSchema";
+import { MandateClaims, HostAttestation, attestationIssue, type HostAttestedMandate, type MandateClaimsT, type HostAttestationT } from "../protocol/mandatesSchema";
+import { PersonKeyBinding, bindingClaims, type PersonKeyBindingT, type PersonKeyBindingInput } from "../protocol/keyBindingsSchema";
 
 export * from "./core";
 export { propertyFactsClaims, normalPropertyFacts, PROPERTY_FACTS_TYP, PropertyFacts, PropertyFact, MATCH_PRECISION, type PropertyFactsT, type MatchPrecision, type PropertyFactsInput } from "../protocol/propertyFactsRecord";
@@ -44,6 +46,19 @@ export interface EdgeSigner extends RecordSigner {
    * package that doesn't parse is a SignerError `bad-handover`. Never published: it goes only to the receiving custodian.
    */
   signHandover(p: HandoverPackageInput): Promise<HandoverPackage>;
+  /**
+   * Signs a host-attested consent (0.113.0), as signHostAttested does in Node: the host signs, as itself, that the
+   * person did this in its signed-in session, ES256 with an ML-DSA cosignature (pf-attested+jwt). The signer's keys are
+   * the host's, listed in its manifest. Claims or an attestation that don't parse, or that verifyMandate would refuse
+   * together (attestationIssue: an intent mandate, a present person the attestation doesn't show, a stale attestation, a
+   * sensitive share without a fresh step-up), are a SignerError `bad-attestation`.
+   */
+  signHostAttested(claims: MandateClaimsT, attestation: HostAttestationT): Promise<HostAttestedMandate>;
+  /**
+   * Signs a person-key binding (0.113.0), as signKeyBinding does in Node: the enroller vouches that a passkey or key
+   * belongs to a person (pf-binding+jwt), hybrid. A binding that doesn't parse is a SignerError `bad-binding`.
+   */
+  signKeyBinding(b: Omit<PersonKeyBindingInput, "signature" | "cosignatures">): Promise<PersonKeyBindingT>;
 }
 
 /**
@@ -72,6 +87,22 @@ export async function createEdgeSigner(keys: EdgeSignerKeys, published: readonly
       let normal: ReturnType<typeof normalHandover>;
       try { normal = normalHandover(p); } catch (e) { throw new SignerError("bad-handover", `the handover package isn't valid: ${String((e as Error).message).slice(0, 600)}`); }
       return { ...normal, ...(await s.signClaims(HANDOVER_TYP, handoverClaims(normal))) };
+    },
+    async signHostAttested(claims, attestation) {
+      const c = MandateClaims.safeParse(claims), a = HostAttestation.safeParse(attestation);
+      if (!c.success || !a.success) throw new SignerError("bad-attestation", `the ${!c.success ? "consent's claims" : "attestation"} aren't valid: ${String((!c.success ? c.error : a.error!).message).slice(0, 600)}`);
+      const issue = attestationIssue(c.data, a.data);
+      if (issue) throw new SignerError("bad-attestation", issue);
+      // signed as Node signs it: the claims and attestation as given (a passkey's challenge, too, is over the claims as signed)
+      const { signature, cosignatures } = await s.signClaims("pf-attested+jwt", { claims, attestation });
+      return { format: "host-attested", token: signature.token, cosignatures: cosignatures.map((x) => x.token) };
+    },
+    async signKeyBinding(b) {
+      let parsed: PersonKeyBindingT;
+      try { parsed = PersonKeyBinding.parse({ ...b, signature: { format: "jws", token: "pending" }, cosignatures: undefined }); }
+      catch (e) { throw new SignerError("bad-binding", `the binding isn't valid: ${String((e as Error).message).slice(0, 600)}`); }
+      const { cosignatures: _c, ...normal } = parsed;
+      return { ...normal, ...(await s.signClaims("pf-binding+jwt", bindingClaims(normal))) } as PersonKeyBindingT;
     },
   };
 }

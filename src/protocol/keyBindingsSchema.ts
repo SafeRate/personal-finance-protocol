@@ -3,6 +3,7 @@
  * Worker or browser. keyBindings.ts re-exports them.
  */
 import { z } from "zod";
+import { canonicalHash } from "../core/canonical";
 import { Hostname, IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
 import { didIssue, didWebOnEnrollerDomain, isDid } from "./didSchema";
 import { JwsMandate, Cosignatures } from "./jws";
@@ -53,3 +54,9 @@ export const PersonKeyBinding = z.object({
 export type PersonKeyBinding = z.infer<typeof PersonKeyBinding>;
 export type PersonKeyBindingT = z.infer<typeof PersonKeyBinding>;
 export type PersonKeyBindingInput = z.input<typeof PersonKeyBinding>;
+
+// 0.113.0: here, with no node: import, so the edge signer signs a binding as signKeyBinding does
+/** The binding as signed: everything but its signatures. */
+export const bindingBody = (b: Omit<PersonKeyBindingT, "signature" | "cosignatures">) => ({ ...b, signature: undefined, cosignatures: undefined });
+/** The claims an enroller signs over a binding (pf-binding+jwt). */
+export const bindingClaims = (b: Omit<PersonKeyBindingT, "signature" | "cosignatures">) => ({ typ: "pf-person-key-binding", id: b.id, personId: b.personId, hash: canonicalHash(bindingBody(b)) });

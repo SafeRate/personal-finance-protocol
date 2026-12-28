@@ -220,3 +220,25 @@ export type MandateClaimsInput = z.input<typeof MandateClaims>;
 export type WebAuthnMandate = z.infer<typeof WebAuthnMandate>;
 export type HostAttestedMandate = z.infer<typeof HostAttestedMandate>;
 export type SignedMandateInput = z.input<typeof SignedMandate>;
+
+// 0.113.0: here, with no node: import, so the edge signer checks an attestation as verifyMandate does
+/**
+ * Where host attestation isn't enough, or needs more: a delegated action (an intent mandate) needs the person's own key,
+ * since nobody is present to click; a person-present claim needs the person present; sharing an SSN or raw
+ * transactions, or a hard credit pull, needs the person present and a fresh step-up authentication (within
+ * STEP_UP_WINDOW_MINUTES before the consent). Verification beyond email is recommended, not required. Lenders can
+ * require more (provider profile `minimumAssurance`).
+ */
+export function attestationIssue(c: MandateClaimsT, a: HostAttestationT): string | undefined {
+  if (c.type === "intent") return "A delegated action needs the person's own key, not a host's attestation.";
+  if (c.humanPresent && !a.personPresent) return "The consent says the person was present; the host's attestation doesn't.";
+  // the attestation is of this consent: made when it was issued, so an old attested moment (and its old step-up) can't be paired with a new consent
+  if (Math.abs(Date.parse(a.at) - Date.parse(c.issuedAt)) > 5 * 60_000) return `The host's attestation is from ${a.at}, not when the consent was issued (${c.issuedAt}).`;
+  const sensitive = (c.type === "data_sharing_consent" && (c.ssn || !!c.transactions)) || (c.type === "credit_authorization" && c.pull === "hard");
+  if (sensitive && !a.personPresent) return "Sharing an SSN or raw transactions, or a hard credit pull, needs the person present.";
+  if (sensitive) {
+    const gap = a.stepUp ? (Date.parse(a.at) - Date.parse(a.stepUp.at)) / 60000 : Infinity;
+    if (!(gap >= 0 && gap <= STEP_UP_WINDOW_MINUTES)) return `Sharing an SSN or raw transactions, or a hard credit pull, needs a fresh authentication (step-up) within ${STEP_UP_WINDOW_MINUTES} minutes before consenting.`;
+  }
+  return undefined;
+}

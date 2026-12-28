@@ -21,11 +21,8 @@ import { b64u } from "./es256";
 import { EcJwk, checkSigned, signClaims, signedIssue, unsignedFields, Cosignatures, type SignKey, type Signer } from "./signatures";
 import type { SigningKey } from "./registry";
 export * from "./keyBindingsSchema";
-import { PersonKeyBinding, type PersonKeyBindingT } from "./keyBindingsSchema";
+import { PersonKeyBinding, bindingBody, bindingClaims, type PersonKeyBindingT } from "./keyBindingsSchema";
 
-/** The binding as signed: everything but its signatures. */
-const bindingBody = (b: Omit<PersonKeyBindingT, "signature" | "cosignatures">) => ({ ...b, signature: undefined, cosignatures: undefined });
-const bindingClaims = (b: Omit<PersonKeyBindingT, "signature" | "cosignatures">) => ({ typ: "pf-person-key-binding", id: b.id, personId: b.personId, hash: canonicalHash(bindingBody(b)) });
 
 /** What a DID's custodian signs for a binding: the binding without its signatures or the proof itself. */
 export const didProofClaims = (b: Omit<z.input<typeof PersonKeyBinding>, "signature" | "cosignatures" | "didProof">): DidProofClaims => ({

@@ -20,6 +20,9 @@ export {
   PQ_REQUIRED_FROM, PQ_ACCEPTED, type SigningKey, type JwsCheck, type VerifyKey,
 } from "./protocol/signatures";
 export { verifyLetter } from "./protocol/prequal";
+// 0.113.0: a person's signed mandates, a host's attestations and passkey challenges, checked in a Worker as in Node
+export { verifyMandate, mandateChallenge, attestationIssue, hostKeyRing, personKeyFromJwk, mandateBasics, type PersonKey, type HostKey } from "./protocol/mandates";
+export { verifyKeyBinding } from "./protocol/keyBindings";
 export { handoverIssues, handoverSensitiveFields, safePath, handoverClaims, handoverBody, normalHandover, mandateIdOf, HANDOVER_TYP, HandoverPackage, HandoverDocument, type HandoverFiles, type HandoverCheck, type HandoverPackageInput } from "./protocol/handover";   // 0.112.0
 export { quoteSignatureIssues, quoteClaims, quoteBody, normalQuote, QUOTE_TYP, type QuoteToSign } from "./protocol/quoteSignature";
 export { evidenceSignatureIssues, evidenceIssues } from "./protocol/signing";

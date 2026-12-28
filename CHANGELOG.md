@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.113.0 — Consents and passkeys in a Worker
+
+Published 2026-12-28. Minor: new functions on the edge signer and in `verify/edge`. No schema or rule changes, and every record valid before is still valid. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.113.0`.
+
+- **The edge signer** (`personal-finance-protocol/signer`, a Worker without `nodejs_compat`) gains:
+  - `signHostAttested(claims, attestation)`: a host-attested consent, ES256 with an ML-DSA cosignature, the same payload Node's `signHostAttested` signs. It refuses claims or an attestation that don't parse, and anything `verifyMandate` would refuse together: an intent mandate, a present person the attestation doesn't show, an attestation not made when the consent was issued, or an SSN, raw-transaction or hard-pull consent with no fresh step-up. Each refusal is a `SignerError` `bad-attestation`.
+  - `signKeyBinding(binding)`: a person-key binding, hybrid, the same claims as Node's. A binding that isn't valid is a `SignerError` `bad-binding`.
+- **`/verify` and `/verify/edge`** gain:
+  - `verifyMandate`: a person's JWS and passkey mandates, and a host's attestations.
+  - `mandateChallenge`: a passkey's challenge for a consent.
+  - `attestationIssue` and `verifyKeyBinding`.
+  - `hostKeyRing(host, keysFromManifest(recordKeys), at)`: a host's keys as `verifyMandate` takes them, leaving out keys outside their window and requiring the algorithms its keys mark required, as the reference router does.
+  - `personKeyFromJwk(jwk, { personId, householdRef, format?, rpId?, origins? })`: a person's key from its public JWK.
+- `attestationIssue` moves to `mandatesSchema` and the binding claims (`bindingBody`, `bindingClaims`) to `keyBindingsSchema`, with no `node:` import. Both are still exported where they were.
+- New test suite: `test/edge-mandates.test.ts`. Whatever either runtime signs, the other verifies.
+
 ## 0.112.1 — Handover paths that stay inside the package
 
 Published 2026-12-27. Patch: two handover-package rules, as the auditor suggested. No JSON Schema changes. `bun add personal-finance-protocol@^0.112.1`.
