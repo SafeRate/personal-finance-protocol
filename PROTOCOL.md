@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.113`.** A patch release (0.113.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.114`.** A patch release (0.114.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -124,7 +124,7 @@ The project's registry serves its own card at `https://personalfinanceprotocol.o
 | `org.personalfinanceprotocol.applications` | Create, consent, submit, and track applications to one provider |
 | `org.personalfinanceprotocol.quotes` | Retrieve provider quotes for an application |
 | `org.personalfinanceprotocol.locks` | Accept a quote's rate lock under a signed mandate |
-| `org.personalfinanceprotocol.watches` | Alerts when a rate, APY, payment, or premium crosses a shopper's threshold, or when they may newly qualify |
+| `org.personalfinanceprotocol.watches` | Alerts when a rate, APY, payment, or premium crosses a shopper's threshold, when they may newly qualify, or (0.114.0) when an instrument's end-of-day yield or price crosses their level |
 | `org.personalfinanceprotocol.requests` | Send anonymous quote requests and collect responses |
 | `org.personalfinanceprotocol.responses` | For providers: acknowledge, quote, ask for information, decline, or refer |
 | `org.personalfinanceprotocol.providers` | Publish a provider's public profile |
@@ -209,6 +209,7 @@ A `{placeholder}` in a REST path names the request field it carries. It is dotte
 | `update_watch` | `PATCH /watches/{watchId}` | yes | the shopper or publisher that created the watch; `finance:apply`. From 0.103.0 it changes channels, cadence, quiet hours and expiry too, checked as `create_watch` checks a new watch |
 | `list_watches` | `GET /watches` | no | the caller's own watches (0.103.0); `finance:read` |
 | `observe_prices` | `POST /watches/observations` | yes | the publisher or provider pricing the watches' scenarios |
+| `observe_instrument_prices` | `POST /watches/instrument-prices` | yes | a publisher's signed end-of-day instrument prices and benchmarks, for instrument watches (0.114.0); a provider reports only its own; `finance:publish` |
 | `issue_closing_disclosure` | `POST /applications/{closingDisclosure.applicationId}/closing-disclosures` | yes | versions in order; E-SIGN consents for electronic delivery (under review) |
 | `record_changed_circumstance` | `POST /applications/{changedCircumstance.applicationId}/changed-circumstances` | yes | the provider (under review) |
 | `schedule_closing` | `PUT /closings/{closing.id}` | yes | the provider (under review) |
@@ -1124,6 +1125,17 @@ Each alert says:
 Each alert also has a link to manage the watch.
 
 An eligibility watch is checked again whenever the products change. It alerts when a product stops ruling the scenario out, using the same test routing matches on. The alert says a lender may still need details and that eligibility isn't approval.
+
+**Instrument watches (0.114.0).** One watch kind for any instrument a publisher prices in signed `instrument-price` records: Treasuries first, then funds, ETFs and CDs, unchanged. It has no scenario. It names:
+
+- a **target**: one instrument (`instrumentId`), or a **benchmark** that rolls from one instrument to the next (`benchmarkId`). People watch "the 10-year", not one CUSIP that changes at each auction. A benchmark is an `instrument-benchmark` record its publisher publishes, whose id is the alias (e.g. `us-treasury:on-the-run:10y`): its `rule` says how it resolves, and `members` lists every instrument it has resolved to, each from the day it took over until the day the next did;
+- the **publisher** whose signed prices it reads, so every day compares like with like;
+- the **measure**: `yield` (the yield to maturity the publisher computed from the end-of-day price) or `price` (the end-of-day price). A yield computed from the bid or offer isn't the official end-of-day figure and is never read;
+- the person's own **level** and a **direction**, `crosses_above` or `crosses_below`. The protocol never suggests a level.
+
+It fires when a day's figure moves from one side of the level to at or past it, compared with the last day seen: once per crossing, not every day the figure stays past it. A watch that keeps going (`once: false`) fires again only after the figure goes back and crosses again. The first day seen is where it starts. Days arrive in order: a day no later than the last seen is passed over, so prices sent twice fire once. Across a benchmark's roll a yield carries on (the 10-year's yield is still the 10-year's), but a price starts over, since two notes' prices aren't comparable.
+
+What it fired on is an `instrument-crossing`: the day it crossed and the day before, each with its date, instrument, figure and the id of the publisher's signed price record. A receiver checks it with `instrumentCrossingIssues(crossing, { previous, current }, benchmark?)` (in `/verify` and `/verify/edge`) against those records, after verifying their signatures. The alert gives the figure, the day, the person's level, the day before and the record, and says it is market data, not advice. Instrument watches expire within a year and are created, renewed and stopped as every watch is, through `create_watch` and `update_watch`. Prices come in through `observe_instrument_prices`: a hub feeds the records it pulled and checked from a registry.
 
 ### Finding providers and products
 

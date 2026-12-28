@@ -6,7 +6,7 @@ import { Institution, License } from "./core/institution";
 import { FinancingProduct } from "./core/financingProduct";
 import { DepositProduct } from "./core/depositProduct";
 import { DownPaymentAssistance } from "./core/downPaymentAssistance";
-import { Instrument, InstrumentPrice } from "./core/instrument";
+import { Instrument, InstrumentPrice, InstrumentBenchmark } from "./core/instrument";
 import { Scenario, Household, Holding, Application, CondoProject, Transaction } from "./core/shopper";
 import { Quote } from "./core/quote";
 import { InsuranceProduct } from "./extensions/insurance";
@@ -27,7 +27,7 @@ import { Prequalification, PrequalLetter } from "./protocol/prequalSchema";
 import { PurchaseTransaction } from "./protocol/transaction";
 import { CreditReport, Verification, UnderwritingFindings, Appraisal, RateLock } from "./protocol/underwriting";
 import { ClosingDisclosure, ChangedCircumstance, Closing, WireInstructions } from "./protocol/closingSchema";
-import { RateWatch, RateObservation } from "./protocol/watchesSchema";
+import { RateWatch, RateObservation, InstrumentCrossing } from "./protocol/watchesSchema";
 import { PersonKeyBinding } from "./protocol/keyBindingsSchema";
 import { PublicRecord } from "./protocol/publicRecord";
 import { ServiceReach } from "./protocol/serviceReach";
@@ -56,6 +56,7 @@ const ROOT_TABLE = {
   "down-payment-assistance": { schema: DownPaymentAssistance, stability: "experimental" },   // 0.83.0
   "instrument": { schema: Instrument, stability: "stable" },
   "instrument-price": { schema: InstrumentPrice, stability: "experimental" },   // 0.77.0
+  "instrument-benchmark": { schema: InstrumentBenchmark, stability: "experimental" },   // 0.114.0
   "institution": { schema: Institution, stability: "stable" },
   "license": { schema: License, stability: "stable" },
   "reference-index": { schema: ReferenceIndex, stability: "stable" },
@@ -120,6 +121,7 @@ const ROOT_TABLE = {
   "competing-offer-response": { schema: CompetingOfferResponse, stability: "experimental" },
   "watch": { schema: RateWatch, stability: "experimental" },
   "price-observation": { schema: RateObservation, stability: "experimental" },
+  "instrument-crossing": { schema: InstrumentCrossing, stability: "experimental" },   // 0.114.0
   "closing-disclosure": { schema: ClosingDisclosure, stability: "under_review" },
   "changed-circumstance": { schema: ChangedCircumstance, stability: "under_review" },
   "closing": { schema: Closing, stability: "under_review" },

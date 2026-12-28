@@ -323,5 +323,19 @@ report(refused(r, "isn't in the registry"), "observe_prices: an observation from
 r = call("observe_prices", "publisher", { observations: [obs({ source: "estimate", noteRate: 5.75 }), obs({ institutionId: "example:inst_not_registered", source: "estimate" })] });
 report(ok(r) && r.body.data?.accepted === 1, "observe_prices: a publisher's batch counts what was accepted", show(r));
 
+// 0.114.0: an instrument watch has no scenario; a provider reports only its own instrument prices
+const iw = { id: "example:w-r-10y", schemaVersion: "0.114.0", watch: { kind: "instrument", target: { instrumentId: "example:ust-note-r" }, publisherId: A, measure: "yield", level: 4.5, direction: "crosses_above" },
+  channels: [{ kind: "email", to: "pat@home.example" }], createdAt: clock, expiresAt: "2027-02-15T00:00:00Z", once: false };
+r = call("create_watch", "shopper", { watch: iw });
+report(ok(r) && router.watches.get(iw.id)?.status === "active", "create_watch: a shopper sets an instrument watch, which names no household", show(r));
+const px = (asOf: string, ytm: number) => ({ id: `example:px-r-${asOf}`, schemaVersion: "0.114.0", instrumentId: "example:ust-note-r", asOf, source: "fedinvest", endOfDay: 99,
+  computed: { settlementDate: asOf, method: "street-convention YTM", fromPrice: "endOfDay", yieldToMaturity: ytm } });
+r = call("observe_instrument_prices", "bank", { publisherId: B, prices: [px("2026-11-16", 4.4)] });
+report(r.httpStatus === 403, "observe_instrument_prices: a provider can't report another publisher's prices", show(r));
+r = call("observe_instrument_prices", "shopper", { publisherId: A, prices: [px("2026-11-16", 4.4)] });
+report(r.httpStatus === 403, "observe_instrument_prices: a shopper can't report prices", show(r));
+r = call("observe_instrument_prices", "bank", { publisherId: A, prices: [px("2026-11-16", 4.4), px("2026-11-17", 4.6)] });
+report(ok(r) && r.body.data?.accepted === 2 && router.instrumentCrossings.some((c) => c.watchIds[0] === iw.id && c.current.value === 4.6), "observe_instrument_prices: the publisher's own prices cross the watch's level", show(r));
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.114.0 — Watching the 10-year, or any instrument
+
+Published 2026-12-28. Minor: a new watch kind, two new record kinds and one operation. Every record valid before is still valid. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.114.0`.
+
+The owner reversed 0.103.0's deferral of Treasury watches, as one generic kind rather than a Treasury-only one.
+
+- **An instrument watch** (`watch.kind: "instrument"`) watches an instrument's official end-of-day `yield` or `price`, from one publisher's signed `instrument-price` records, crossing the person's own `level` (`crosses_above` or `crosses_below`). It targets an `instrumentId` or a `benchmarkId`, has no scenario, and is `immediate`. Like every watch it lasts at most a year and is created, renewed and stopped through `create_watch` and `update_watch`. The protocol never suggests a level.
+  - **It fires once per crossing**, comparing each day with the last day seen, not every day the figure stays past the level. The first day seen is where it starts. A day no later than the last seen is passed over, so prices sent twice fire once. A yield computed from the bid or offer is never read.
+  - **Across a benchmark's roll** a yield carries on, and the alert says it rolled; a price starts over.
+- **`instrument-benchmark`** (publishable): a benchmark such as the on-the-run 10-year, whose id is the alias people watch (`us-treasury:on-the-run:10y`). Its `rule` says how it resolves, and `members` lists every instrument it has resolved to, contiguous, each from the day it took over. `benchmarkMemberOn(benchmark, day)` resolves it.
+- **`instrument-crossing`**: what a watch fired on, carried in the webhook. It gives the day it crossed and the day before, each with the instrument, figure and the publisher's price record id. `instrumentCrossingIssues(crossing, { previous, current }, benchmark?)` checks it against those records, in `/verify` and `/verify/edge`, with `endOfDayFigure`, `crossed`, `InstrumentCrossing`, `InstrumentBenchmark` and `InstrumentPrice`.
+- **`observe_instrument_prices`** (`POST /watches/instrument-prices`, `finance:publish`): a publisher's signed end-of-day prices, and the benchmarks they resolve by, for instrument watches. A provider reports only its own; a hub feeds what it pulled and checked from a registry.
+- `watch.scenario` is optional in the JSON Schema: an instrument watch has none, and every other watch still needs one.
+- New test suite: `test/instrument-watch.test.ts`.
+
 ## 0.113.0 — Consents and passkeys in a Worker
 
 Published 2026-12-28. Minor: new functions on the edge signer and in `verify/edge`. No schema or rule changes, and every record valid before is still valid. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.113.0`.

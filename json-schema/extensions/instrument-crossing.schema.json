@@ -1,0 +1,114 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.114/instrument-crossing.schema.json",
+  "title": "Instrument crossing",
+  "description": "Experimental. What an instrument watch fired on (0.114.0): the day an instrument's or benchmark's official end-of-day yield or price crossed the watch's level, and the day before on the other side, each with the publisher's signed instrument-price record it came from.",
+  "x-stability": "experimental",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "watchIds": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      },
+      "description": "The watches that fired."
+    },
+    "publisherId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "Whose signed prices these are."
+    },
+    "benchmarkId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The benchmark watched, when it was one."
+    },
+    "measure": {
+      "type": "string",
+      "enum": [
+        "yield",
+        "price"
+      ],
+      "description": "yield (percent, computed from the end-of-day price) or price (end of day, per 100 of face)."
+    },
+    "level": {
+      "type": "number",
+      "description": "The level the person set."
+    },
+    "direction": {
+      "type": "string",
+      "enum": [
+        "crosses_above",
+        "crosses_below"
+      ],
+      "description": "crosses_above or crosses_below."
+    },
+    "current": {
+      "type": "object",
+      "properties": {
+        "asOf": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+        },
+        "instrumentId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        },
+        "priceRecordId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        },
+        "value": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "asOf",
+        "instrumentId",
+        "priceRecordId",
+        "value"
+      ],
+      "description": "The day it crossed: the date, the instrument, its price record and the figure."
+    },
+    "previous": {
+      "type": "object",
+      "properties": {
+        "asOf": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+        },
+        "instrumentId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        },
+        "priceRecordId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        },
+        "value": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "asOf",
+        "instrumentId",
+        "priceRecordId",
+        "value"
+      ],
+      "description": "The day before it, on the other side of the level."
+    }
+  },
+  "required": [
+    "watchIds",
+    "publisherId",
+    "measure",
+    "level",
+    "direction",
+    "current",
+    "previous"
+  ]
+}

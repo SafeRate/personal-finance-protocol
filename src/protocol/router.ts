@@ -43,7 +43,8 @@ import { MILESTONES, type PurchaseTransactionT } from "./transaction";
 import { watchLink } from "./shopper";
 import { personKeyFromBinding, type PersonKeyBindingT } from "./keyBindings";
 import { isDid, withinRecoveryWindow, type ResolvedDid } from "./did";
-import { type RateWatchT, type RateObservationT } from "./watches";
+import { type RateWatchT, type RateObservationT, type InstrumentCrossing as InstrumentCrossingT } from "./watches";
+import type { InstrumentBenchmark as InstrumentBenchmarkT } from "../core/instrument";
 import { type CreditReportT, type VerificationT, type UnderwritingFindingsT, type AppraisalT, type RateLockT } from "./underwriting";
 import { ApplicationStatus } from "../core/shopper";
 import { type ClosingDisclosureT, type ChangedCircumstanceT, type ClosingT, type WireInstructionsT } from "./closing";
@@ -1274,13 +1275,18 @@ export class ReferenceRouter {
   /** @internal */ watchOwners = new Map<string, string>();
 
   /** @internal */ watchSeen = new Set<string>();
+  /** 0.114.0: each publisher's instrument benchmarks (publisherId|benchmarkId), and each instrument watch's last day seen. */
+  /** @internal */ benchmarks = new Map<string, InstrumentBenchmarkT>();
+  /** @internal */ instrumentLast = new Map<string, { asOf: string; instrumentId: string; priceRecordId: string; value: number }>();
+  /** The crossings instrument watches fired on, in order. */
+  instrumentCrossings: InstrumentCrossingT[] = [];
 
   /** The products changed (a new rate sheet, a registry update): eligibility watches are checked again, and alert on newly eligible products. */
   updateProducts(financing: FinancingProductT[], deposit?: z.input<typeof DepositProduct>[]) {
     this.products = financing.map((p) => FinancingProduct.parse(p));
     if (deposit) this.depositProducts = deposit.map((p) => DepositProduct.parse(p));
     for (const w of this.watches.values()) {
-      if (w.watch.kind !== "eligibility" || !this.watchLive(w)) continue;
+      if (w.watch.kind !== "eligibility" || !w.scenario || !this.watchLive(w)) continue;
       const before = this.watchEligible.get(w.id) ?? new Set<string>(), now = this.eligibleFor(w.scenario);
       const fresh = [...now].filter((id) => !before.has(id));
       this.watchEligible.set(w.id, now);

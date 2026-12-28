@@ -102,6 +102,14 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       indexRatio: "For TIPS: the index ratio for the settlement date. The prices are real; a buyer pays the price times this ratio.",
       computed: "Figures the publisher computed, not the source: yield to maturity, accrued interest, dirty price and analytics, with the method, the price they start from and the settlement date they assume. For TIPS, accrued interest and the dirty price are real, before the index ratio; from 0.78.0 basis says real, and duration and convexity are per 100 of unindexed face." },
   },
+  "instrument-benchmark": {
+    title: "Instrument benchmark",
+    description: "Experimental. A named benchmark that resolves to one instrument at a time, such as the 10-year Treasury, with the rule it resolves by and every instrument it has resolved to and when each took over (0.114.0). Reference data, never a suggested level.",
+    fields: { ...pick(common, "id", "schemaVersion"),
+      name: "What people call it, e.g. 10-year Treasury note (on the run).", rule: "How it resolves, in the publisher's words.",
+      members: "Every instrument it has resolved to, oldest first, each from the day it took over until the day the next did.",
+    },
+  },
   institution: {
     title: "Institution", description: "A bank, credit union, lender, broker, insurer, agency, data publisher, or other provider.",
     fields: { ...pick(common, "id", "schemaVersion", "country", "languagesSupported"),
@@ -755,12 +763,18 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
     } },
   "watch": { title: "Watch", description: "Experimental. A shopper's watch on an anonymous scenario, for any product family: a threshold on a rate, APR, payment or points (below), APY (above), or premium (below), optionally narrowed to products, providers, or a program; or eligibility, when a product stops ruling the scenario out. Channels, immediate or daily, once or ongoing, quiet hours, and expiry within a year.", fields: {
       id: common.id, schemaVersion: common.schemaVersion,
-      scenario: "The anonymous scenario to price or screen.",
-      watch: "What to watch for: a metric crossing a threshold, optionally narrowed to products, providers, or a program; or newly qualifying.",
+      scenario: "The anonymous scenario to price or screen. An instrument watch (0.114.0) has none.",
+      watch: "What to watch for: a metric crossing a threshold, optionally narrowed to products, providers, or a program; newly qualifying; a digest; or (0.114.0) an instrument's end-of-day yield or price crossing the person's own level.",
       channels: "Where alerts go: email, text, or webhook.", frequency: "immediate, or a daily, weekly or monthly (0.103.0) digest.",
       quietHours: "Hours texts wait out, in the person's IANA time zone.", once: "Whether to stop after the first alert. Default true.",
       createdAt: "When it was created.", expiresAt: "When it ends: at most a year after it was created.",
       status: "active, paused, triggered, expired, or cancelled.",
+    } },
+  "instrument-crossing": { title: "Instrument crossing", description: "Experimental. What an instrument watch fired on (0.114.0): the day an instrument's or benchmark's official end-of-day yield or price crossed the watch's level, and the day before on the other side, each with the publisher's signed instrument-price record it came from.", fields: {
+      watchIds: "The watches that fired.", publisherId: "Whose signed prices these are.", benchmarkId: "The benchmark watched, when it was one.",
+      measure: "yield (percent, computed from the end-of-day price) or price (end of day, per 100 of face).", level: "The level the person set.",
+      direction: "crosses_above or crosses_below.", current: "The day it crossed: the date, the instrument, its price record and the figure.",
+      previous: "The day before it, on the other side of the level.",
     } },
   "price-observation": { title: "Price observation", description: "Experimental. A price someone saw for a product, for the scenarios of named watches: the provider (with its NMLS id and whether it's affiliated with the publisher), the program, whether it's an estimate, a quote, or a published rate, as of when, and the rate, APR, points, payment, APY, or premium.", fields: {
       watchIds: "The watches whose scenario this priced.", productId: "The product priced.", institutionId: "The provider's institution record id.",

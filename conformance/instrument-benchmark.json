@@ -1,0 +1,84 @@
+{
+  "valid": [
+    {
+      "name": "tenYearOnTheRun",
+      "record": {
+        "id": "us-treasury:on-the-run:10y",
+        "schemaVersion": "0.114.0",
+        "name": "10-year Treasury note (on the run)",
+        "rule": "The most recently auctioned 10-year note, from its issue date.",
+        "members": [
+          {
+            "instrumentId": "example:ust-note-91282cxa1",
+            "from": "2026-08-15",
+            "until": "2026-11-15"
+          },
+          {
+            "instrumentId": "example:ust-note-91282cyy0",
+            "from": "2026-11-15"
+          }
+        ]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "gapBetweenMembers",
+      "expectIssue": "each member takes over the day the one before it hands over",
+      "record": {
+        "id": "us-treasury:on-the-run:10y",
+        "schemaVersion": "0.114.0",
+        "name": "10-year Treasury note (on the run)",
+        "rule": "The most recently auctioned 10-year note, from its issue date.",
+        "members": [
+          {
+            "instrumentId": "example:ust-note-91282cxa1",
+            "from": "2026-08-15",
+            "until": "2026-11-15"
+          },
+          {
+            "instrumentId": "example:ust-note-91282cyy0",
+            "from": "2026-11-16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "earlierMemberOpenEnded",
+      "expectIssue": "every member but the latest says when the next took over",
+      "record": {
+        "id": "us-treasury:on-the-run:10y",
+        "schemaVersion": "0.114.0",
+        "name": "10-year Treasury note (on the run)",
+        "rule": "The most recently auctioned 10-year note, from its issue date.",
+        "members": [
+          {
+            "instrumentId": "example:ust-note-91282cxa1",
+            "from": "2026-08-15"
+          },
+          {
+            "instrumentId": "example:ust-note-91282cyy0",
+            "from": "2026-11-15"
+          }
+        ]
+      }
+    },
+    {
+      "name": "handsOverBeforeTakingOver",
+      "expectIssue": "a member hands over after the day it took over",
+      "record": {
+        "id": "us-treasury:on-the-run:10y",
+        "schemaVersion": "0.114.0",
+        "name": "10-year Treasury note (on the run)",
+        "rule": "The most recently auctioned 10-year note, from its issue date.",
+        "members": [
+          {
+            "instrumentId": "example:ust-note-91282cxa1",
+            "from": "2026-08-15",
+            "until": "2026-08-15"
+          }
+        ]
+      }
+    }
+  ]
+}

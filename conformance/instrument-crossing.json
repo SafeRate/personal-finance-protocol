@@ -1,0 +1,134 @@
+{
+  "valid": [
+    {
+      "name": "tenYearCrossesAbove",
+      "record": {
+        "watchIds": [
+          "example:w-ten-year"
+        ],
+        "publisherId": "example:inst_markets",
+        "benchmarkId": "us-treasury:on-the-run:10y",
+        "measure": "yield",
+        "level": 4.5,
+        "direction": "crosses_above",
+        "current": {
+          "asOf": "2026-12-29",
+          "instrumentId": "example:ust-note-91282cyy0",
+          "priceRecordId": "example:px-91282cyy0-2026-12-29",
+          "value": 4.53
+        },
+        "previous": {
+          "asOf": "2026-12-28",
+          "instrumentId": "example:ust-note-91282cyy0",
+          "priceRecordId": "example:px-91282cyy0-2026-12-28",
+          "value": 4.47
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "didNotCross",
+      "expectIssue": "the figure didn't cross 4.5 upward",
+      "record": {
+        "watchIds": [
+          "example:w-ten-year"
+        ],
+        "publisherId": "example:inst_markets",
+        "benchmarkId": "us-treasury:on-the-run:10y",
+        "measure": "yield",
+        "level": 4.5,
+        "direction": "crosses_above",
+        "current": {
+          "asOf": "2026-12-29",
+          "instrumentId": "example:ust-note-91282cyy0",
+          "priceRecordId": "example:px-91282cyy0-2026-12-29",
+          "value": 4.49
+        },
+        "previous": {
+          "asOf": "2026-12-28",
+          "instrumentId": "example:ust-note-91282cyy0",
+          "priceRecordId": "example:px-91282cyy0-2026-12-28",
+          "value": 4.47
+        }
+      }
+    },
+    {
+      "name": "dayBeforeIsLater",
+      "expectIssue": "the day before comes before the day it crossed",
+      "record": {
+        "watchIds": [
+          "example:w-ten-year"
+        ],
+        "publisherId": "example:inst_markets",
+        "benchmarkId": "us-treasury:on-the-run:10y",
+        "measure": "yield",
+        "level": 4.5,
+        "direction": "crosses_above",
+        "current": {
+          "asOf": "2026-12-29",
+          "instrumentId": "example:ust-note-91282cyy0",
+          "priceRecordId": "example:px-91282cyy0-2026-12-29",
+          "value": 4.53
+        },
+        "previous": {
+          "asOf": "2026-12-30",
+          "instrumentId": "example:ust-note-91282cyy0",
+          "priceRecordId": "example:px-91282cyy0-2026-12-28",
+          "value": 4.47
+        }
+      }
+    },
+    {
+      "name": "priceAcrossARoll",
+      "expectIssue": "prices of two instruments aren't compared: a benchmark's roll starts the price over",
+      "record": {
+        "watchIds": [
+          "example:w-ten-year"
+        ],
+        "publisherId": "example:inst_markets",
+        "benchmarkId": "us-treasury:on-the-run:10y",
+        "measure": "price",
+        "level": 99,
+        "direction": "crosses_below",
+        "current": {
+          "asOf": "2026-12-29",
+          "instrumentId": "example:ust-note-91282cyy0",
+          "priceRecordId": "example:px-91282cyy0-2026-12-29",
+          "value": 98.5
+        },
+        "previous": {
+          "asOf": "2026-12-28",
+          "instrumentId": "example:ust-note-91282cxa1",
+          "priceRecordId": "example:px-91282cyy0-2026-12-28",
+          "value": 99.5
+        }
+      }
+    },
+    {
+      "name": "twoInstrumentsNoBenchmark",
+      "expectIssue": "without a benchmark, both days are the same instrument",
+      "record": {
+        "watchIds": [
+          "example:w-ten-year"
+        ],
+        "publisherId": "example:inst_markets",
+        "measure": "yield",
+        "level": 4.5,
+        "direction": "crosses_above",
+        "current": {
+          "asOf": "2026-12-29",
+          "instrumentId": "example:ust-note-91282cyy0",
+          "priceRecordId": "example:px-91282cyy0-2026-12-29",
+          "value": 4.53
+        },
+        "previous": {
+          "asOf": "2026-12-28",
+          "instrumentId": "example:ust-note-91282cxa1",
+          "priceRecordId": "example:px-91282cyy0-2026-12-28",
+          "value": 4.47
+        }
+      }
+    }
+  ]
+}

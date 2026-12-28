@@ -195,3 +195,45 @@ export type InstrumentPrice = z.infer<typeof InstrumentPrice>;
 export type TreasuryAuction = z.infer<typeof TreasuryAuction>;
 export type InstrumentInput = z.input<typeof Instrument>;
 export type InstrumentPriceInput = z.input<typeof InstrumentPrice>;
+
+/**
+ * 0.114.0: a named benchmark that resolves to one instrument at a time, such as "the 10-year Treasury", which is a
+ * different CUSIP after each new auction. Its id is the alias people watch (e.g. "us-treasury:on-the-run:10y"); the
+ * publisher that prices the instruments publishes it, says in `rule` how it resolves, and lists every instrument it
+ * has resolved to, oldest first, each from the day it took over until the day the next did (the roll). Reference
+ * data: it names what a benchmark is, never a level to watch for or what to do.
+ */
+export const InstrumentBenchmark = z.object({
+  id: RecordId,
+  schemaVersion: SchemaVersion,
+  /** What people call it, e.g. "10-year Treasury note (on the run)". */
+  name: z.string().min(1).max(120),
+  /** How it resolves, in the publisher's words, e.g. "the most recently auctioned 10-year note, from its issue date". */
+  rule: z.string().min(1).max(500),
+  /** Every instrument it has resolved to, oldest first: each from the day it took over; `until` is the day the next took over. */
+  members: z.array(z.object({ instrumentId: RecordId, from: IsoDate, until: IsoDate.optional() })).min(1),
+}).superRefine((b, ctx) => {
+  const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
+  b.members.forEach((m, i) => {
+    const last = i === b.members.length - 1;
+    if (m.until != null && m.until <= m.from) issue(["members", i, "until"], "a member hands over after the day it took over");
+    if (!last && m.until == null) issue(["members", i, "until"], "every member but the latest says when the next took over");
+    if (!last && m.until != null && b.members[i + 1].from !== m.until) issue(["members", i + 1, "from"], "each member takes over the day the one before it hands over");
+  });
+});
+export type InstrumentBenchmark = z.infer<typeof InstrumentBenchmark>;
+export type InstrumentBenchmarkInput = z.input<typeof InstrumentBenchmark>;
+
+/** 0.114.0: the instrument a benchmark resolved to on a day, or undefined when none did. */
+export const benchmarkMemberOn = (b: Pick<InstrumentBenchmark, "members">, day: string): string | undefined =>
+  b.members.find((m) => m.from <= day && (m.until == null || day < m.until))?.instrumentId;
+
+/**
+ * 0.114.0: an instrument's official end-of-day figure from a price record: `price` is the end-of-day price, `yield`
+ * the yield to maturity the publisher computed from that end-of-day price. Undefined when the record doesn't give it:
+ * a yield computed from the bid or offer isn't the official end-of-day figure.
+ */
+export function endOfDayFigure(p: Pick<InstrumentPrice, "endOfDay" | "computed">, measure: "yield" | "price"): number | undefined {
+  if (measure === "price") return p.endOfDay;
+  return p.computed?.fromPrice === "endOfDay" ? p.computed.yieldToMaturity : undefined;
+}

@@ -6,7 +6,8 @@ import { z } from "zod";
 import { canonicalHash } from "../mandates";
 import { quietUntil } from "../shopper";
 import { watchLink } from "../shopper";
-import { RateWatch, RateObservation, observationMeets, better, watchAlert, type RateWatchT, type RateObservationT } from "../watches";
+import { RateWatch, RateObservation, observationMeets, better, watchAlert, instrumentAlert, crossed, type RateWatchT, type RateObservationT, type InstrumentCrossing } from "../watches";
+import { InstrumentBenchmark, InstrumentPrice, benchmarkMemberOn, endOfDayFigure } from "../../core/instrument";
 import { screenFinancingProduct } from "../../engine/evaluate";
 import { screenDepositProduct } from "../../engine/deposits";
 import type { ReferenceRouter } from "../router";
@@ -19,7 +20,7 @@ export const watchMethods = {
   // ---------------------------------------------------------------- watches
 
   /** Products a scenario isn't ruled out of now (eligible, or eligible pending details), of its own family: what routing matches on too. */
-  eligibleFor(this: ReferenceRouter, scenario: RateWatchT["scenario"]): Set<string> {
+  eligibleFor(this: ReferenceRouter, scenario: NonNullable<RateWatchT["scenario"]>): Set<string> {
     const s = scenario as never;
     const list = scenario.family === "deposit" ? this.depositProducts.filter((p) => screenDepositProduct(p, { scenario: s }).decision !== "ineligible").map((p) => p.id)
       : this.products.filter((p) => screenFinancingProduct(p, { scenario: s }).decision !== "ineligible").map((p) => p.id);
@@ -40,7 +41,7 @@ export const watchMethods = {
     if (Date.parse(w.expiresAt) - Date.parse(now) > 366 * 86400_000) return ["expiresAt: a watch lasts at most a year from now; renew it"];
     this.watches.set(w.id, w);
     if (owner !== undefined) this.watchOwners.set(w.id, owner);
-    if (w.watch.kind === "eligibility") this.watchEligible.set(w.id, this.eligibleFor(w.scenario));
+    if (w.watch.kind === "eligibility" && w.scenario) this.watchEligible.set(w.id, this.eligibleFor(w.scenario));
     return [];
   },
 
@@ -142,6 +143,52 @@ export const watchMethods = {
         if (w.frequency === "immediate") this.alertFor(w, o);
         else { const prev = this.watchBest.get(w.id); this.watchBest.set(w.id, prev ? better(w, o, prev) : o); }
       }
+    }
+    return problems;
+  },
+
+  /**
+   * 0.114.0: a publisher's signed end-of-day instrument prices (and the benchmarks they resolve by), for instrument
+   * watches. Each watch on that publisher compares the day's official figure with the last day it saw: moving from one
+   * side of its level to at or past it fires once, with an instrument-crossing naming both days' price records. Days
+   * arrive in order; a day no later than the last seen is passed over, so the same prices sent twice fire once. A
+   * benchmark's roll carries a yield across (the 10-year's yield is still the 10-year's) but starts a price over.
+   * Feed only records whose signatures were checked (a registry's pull does): the crossing names them so a receiver
+   * can check again.
+   */
+  observeInstrumentPrices(this: ReferenceRouter, publisherId: string, prices: unknown[], benchmarks: unknown[] = []): string[] {
+    const problems: string[] = [];
+    for (const raw of benchmarks) {
+      const b = InstrumentBenchmark.safeParse(raw);
+      if (!b.success) { problems.push(...zodIssues(b.error).map((i) => `benchmark: ${i}`)); continue; }
+      this.benchmarks.set(`${publisherId}|${b.data.id}`, b.data);
+    }
+    const parsed: InstrumentPrice[] = [];
+    for (const raw of prices) {
+      const p = InstrumentPrice.safeParse(raw);
+      if (!p.success) { problems.push(...zodIssues(p.error)); continue; }
+      if (p.data.asOf > this.o.now().slice(0, 10)) { problems.push(`asOf: ${p.data.id} is for ${p.data.asOf}, after today`); continue; }
+      parsed.push(p.data);
+    }
+    parsed.sort((a, b) => a.asOf.localeCompare(b.asOf));   // oldest first, so a batch of days crosses in order
+    for (const p of parsed) for (const w of this.watches.values()) {
+      const t = w.watch;
+      if (t.kind !== "instrument" || t.publisherId !== publisherId || !this.watchLive(w)) continue;
+      const benchmarkId = "benchmarkId" in t.target ? t.target.benchmarkId : undefined;
+      const b = benchmarkId ? this.benchmarks.get(`${publisherId}|${benchmarkId}`) : undefined;
+      const instrumentId = "instrumentId" in t.target ? t.target.instrumentId : b ? benchmarkMemberOn(b, p.asOf) : undefined;
+      const value = endOfDayFigure(p, t.measure);
+      if (instrumentId !== p.instrumentId || value == null) continue;
+      const last = this.instrumentLast.get(w.id), day = { asOf: p.asOf, instrumentId, priceRecordId: p.id, value };
+      if (last && p.asOf <= last.asOf) continue;
+      this.instrumentLast.set(w.id, day);
+      if (!last || (t.measure === "price" && last.instrumentId !== instrumentId)) continue;   // the first day seen, or a price after a roll: where it starts
+      if (p.asOf < w.createdAt.slice(0, 10) || !crossed(t.direction, t.level, last.value, value)) continue;
+      const c: InstrumentCrossing = { watchIds: [w.id], publisherId, ...(benchmarkId ? { benchmarkId } : {}), measure: t.measure, level: t.level, direction: t.direction, current: day, previous: last };
+      const { subject, body } = instrumentAlert(c, watchLink(this.o.replySecret, this.o.portalUrl, w.id, w.expiresAt),
+        { publisher: this.institutions.get(publisherId)?.legalName, benchmark: b?.name });
+      this.instrumentCrossings.push(c);
+      this.sendWatch(w, subject, body, { crossing: c });
     }
     return problems;
   },

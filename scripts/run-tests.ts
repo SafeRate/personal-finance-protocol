@@ -40,6 +40,7 @@ const SUITES = [
   "test/urla.test.ts",
   "test/handover.test.ts",
   "test/edge-mandates.test.ts",
+  "test/instrument-watch.test.ts",
   "test/signing.test.ts",
   "test/documents.test.ts",
   "test/prequal.test.ts",

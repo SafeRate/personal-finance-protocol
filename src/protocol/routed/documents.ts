@@ -210,7 +210,8 @@ const register_key_binding: Adapter = (ctx) => {
 
 const create_watch: Adapter = (ctx) => {
   const { watch } = req<"create_watch">(ctx);
-  if (me(ctx).role === "shopper") { const no = notYourHousehold(ctx, watch.scenario.householdRef); if (no) return no; }
+  // an instrument watch (0.114.0) has no scenario, and so no household to check
+  if (me(ctx).role === "shopper" && watch.scenario) { const no = notYourHousehold(ctx, watch.scenario.householdRef); if (no) return no; }
   return done(ctx.router.createWatch(watch, me(ctx).subjectId), () => ({ watchId: watch.id }));
 };
 
@@ -241,10 +242,22 @@ const observe_prices: Adapter = (ctx) => {
   return accepted ? { ok: { accepted } } : { refused: problems };
 };
 
+/**
+ * 0.114.0: a publisher's signed end-of-day instrument prices, for instrument watches. A provider reports only its own;
+ * a publisher (a shopping service or registry) any publisher's it has checked.
+ */
+const observe_instrument_prices: Adapter = (ctx) => {
+  const { publisherId, prices, benchmarks } = req<"observe_instrument_prices">(ctx);
+  const p = me(ctx);
+  if (p.role === "provider" && publisherId !== p.subjectId) return { forbidden: `a provider reports its own prices, not ${publisherId}'s` };
+  const problems = ctx.router.observeInstrumentPrices(publisherId, prices, benchmarks ?? []);
+  return problems.length ? { refused: problems } : { ok: { accepted: prices.length } };
+};
+
 export const DOCUMENTS: Adapters = {
   request_signatures, give_esign_consent, sign_document, decline_signature, void_signature_request, submit_signature_evidence,
   share_documents, narrow_document_share, fetch_document, list_document_access,
   put_transaction, add_milestone, grant_participant, get_transaction,
   register_key_binding,
-  create_watch, update_watch, list_watches, observe_prices,
+  create_watch, update_watch, list_watches, observe_prices, observe_instrument_prices,
 };

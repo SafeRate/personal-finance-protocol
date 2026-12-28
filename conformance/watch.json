@@ -193,6 +193,62 @@
         "expiresAt": "2027-02-15T00:00:00Z",
         "status": "active"
       }
+    },
+    {
+      "name": "tenYearYieldCrossesAbove",
+      "record": {
+        "id": "example:w-ten-year",
+        "schemaVersion": "0.114.0",
+        "watch": {
+          "kind": "instrument",
+          "target": {
+            "benchmarkId": "us-treasury:on-the-run:10y"
+          },
+          "publisherId": "example:inst_markets",
+          "measure": "yield",
+          "level": 4.5,
+          "direction": "crosses_above"
+        },
+        "channels": [
+          {
+            "kind": "email",
+            "to": "pat@home.example"
+          }
+        ],
+        "frequency": "immediate",
+        "once": false,
+        "createdAt": "2026-12-28T15:00:00Z",
+        "expiresAt": "2027-12-28T00:00:00Z",
+        "status": "active"
+      }
+    },
+    {
+      "name": "billYieldCrossesBelow",
+      "record": {
+        "id": "example:w-bill",
+        "schemaVersion": "0.114.0",
+        "watch": {
+          "kind": "instrument",
+          "target": {
+            "instrumentId": "example:ust-bill-912797ab1"
+          },
+          "publisherId": "example:inst_markets",
+          "measure": "yield",
+          "level": 4.0,
+          "direction": "crosses_below"
+        },
+        "channels": [
+          {
+            "kind": "email",
+            "to": "pat@home.example"
+          }
+        ],
+        "frequency": "immediate",
+        "once": false,
+        "createdAt": "2026-12-28T15:00:00Z",
+        "expiresAt": "2027-12-28T00:00:00Z",
+        "status": "active"
+      }
     }
   ],
   "invalid": [
@@ -463,6 +519,130 @@
         "once": false,
         "createdAt": "2026-11-17T15:00:00Z",
         "expiresAt": "2027-02-15T00:00:00Z",
+        "status": "active"
+      }
+    },
+    {
+      "name": "instrumentWatchWithScenario",
+      "expectIssue": "an instrument watch has no scenario",
+      "record": {
+        "id": "example:w-ten-year",
+        "schemaVersion": "0.114.0",
+        "watch": {
+          "kind": "instrument",
+          "target": {
+            "benchmarkId": "us-treasury:on-the-run:10y"
+          },
+          "publisherId": "example:inst_markets",
+          "measure": "yield",
+          "level": 4.5,
+          "direction": "crosses_above"
+        },
+        "channels": [
+          {
+            "kind": "email",
+            "to": "pat@home.example"
+          }
+        ],
+        "frequency": "immediate",
+        "once": false,
+        "createdAt": "2026-12-28T15:00:00Z",
+        "expiresAt": "2027-12-28T00:00:00Z",
+        "status": "active",
+        "scenario": {
+          "id": "example:sc-x",
+          "asOf": "2026-12-28",
+          "family": "deposit",
+          "vertical": "cd",
+          "geo": {
+            "state": "IL"
+          },
+          "amountCents": 1000000,
+          "termMonths": 12,
+          "residency": "us_citizen"
+        }
+      }
+    },
+    {
+      "name": "instrumentWatchDigest",
+      "expectIssue": "an instrument watch fires when a day's figure crosses its level (immediate)",
+      "record": {
+        "id": "example:w-ten-year",
+        "schemaVersion": "0.114.0",
+        "watch": {
+          "kind": "instrument",
+          "target": {
+            "benchmarkId": "us-treasury:on-the-run:10y"
+          },
+          "publisherId": "example:inst_markets",
+          "measure": "yield",
+          "level": 4.5,
+          "direction": "crosses_above"
+        },
+        "channels": [
+          {
+            "kind": "email",
+            "to": "pat@home.example"
+          }
+        ],
+        "frequency": "daily",
+        "once": false,
+        "createdAt": "2026-12-28T15:00:00Z",
+        "expiresAt": "2027-12-28T00:00:00Z",
+        "status": "active"
+      }
+    },
+    {
+      "name": "instrumentWatchPriceBelowZero",
+      "expectIssue": "a price level is above 0",
+      "record": {
+        "id": "example:w-ten-year",
+        "schemaVersion": "0.114.0",
+        "watch": {
+          "kind": "instrument",
+          "target": {
+            "benchmarkId": "us-treasury:on-the-run:10y"
+          },
+          "publisherId": "example:inst_markets",
+          "measure": "price",
+          "level": 0,
+          "direction": "crosses_above"
+        },
+        "channels": [
+          {
+            "kind": "email",
+            "to": "pat@home.example"
+          }
+        ],
+        "frequency": "immediate",
+        "once": false,
+        "createdAt": "2026-12-28T15:00:00Z",
+        "expiresAt": "2027-12-28T00:00:00Z",
+        "status": "active"
+      }
+    },
+    {
+      "name": "productWatchWithoutScenario",
+      "expectIssue": "a watch on products has a scenario",
+      "record": {
+        "id": "example:w-ten-year",
+        "schemaVersion": "0.114.0",
+        "watch": {
+          "kind": "threshold",
+          "metric": "apy",
+          "direction": "above",
+          "threshold": 4.5
+        },
+        "channels": [
+          {
+            "kind": "email",
+            "to": "pat@home.example"
+          }
+        ],
+        "frequency": "immediate",
+        "once": false,
+        "createdAt": "2026-12-28T15:00:00Z",
+        "expiresAt": "2027-12-28T00:00:00Z",
         "status": "active"
       }
     }

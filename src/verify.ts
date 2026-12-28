@@ -24,6 +24,10 @@ export { verifyLetter } from "./protocol/prequal";
 export { verifyMandate, mandateChallenge, attestationIssue, hostKeyRing, personKeyFromJwk, mandateBasics, type PersonKey, type HostKey } from "./protocol/mandates";
 export { verifyKeyBinding } from "./protocol/keyBindings";
 export { handoverIssues, handoverSensitiveFields, safePath, handoverClaims, handoverBody, normalHandover, mandateIdOf, HANDOVER_TYP, HandoverPackage, HandoverDocument, type HandoverFiles, type HandoverCheck, type HandoverPackageInput } from "./protocol/handover";   // 0.112.0
+// 0.114.0: an instrument watch's crossing, checked against the publisher's signed prices and benchmark
+export { instrumentCrossingIssues } from "./protocol/instrumentWatch";
+export { crossed, InstrumentCrossing } from "./protocol/watchesSchema";
+export { benchmarkMemberOn, endOfDayFigure, InstrumentBenchmark, InstrumentPrice } from "./core/instrument";
 export { quoteSignatureIssues, quoteClaims, quoteBody, normalQuote, QUOTE_TYP, type QuoteToSign } from "./protocol/quoteSignature";
 export { evidenceSignatureIssues, evidenceIssues } from "./protocol/signing";
 export { unsafeTextIssues } from "./core/primitives";

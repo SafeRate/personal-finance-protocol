@@ -21,7 +21,7 @@ const valueOf = (o: RateObservationT, m: WatchMetric): number | undefined =>
 
 /** The metric a watch compares by: its own, or for a digest without one, the family's usual figure (0.103.0). */
 export const watchMetric = (w: RateWatchT): WatchMetric | undefined =>
-  w.watch.kind === "threshold" ? w.watch.metric : w.watch.kind === "digest" ? w.watch.metric ?? (w.scenario.family === "deposit" ? "apy" : w.scenario.family === "insurance" ? "premium_cents" : "note_rate") : undefined;
+  w.watch.kind === "threshold" ? w.watch.metric : w.watch.kind === "digest" ? w.watch.metric ?? (w.scenario?.family === "deposit" ? "apy" : w.scenario?.family === "insurance" ? "premium_cents" : "note_rate") : undefined;
 
 /** Whether an observation meets a threshold watch: its scenario, the narrowing filters, and the threshold. */
 export function observationMeets(w: RateWatchT, o: RateObservationT): boolean {
@@ -49,10 +49,12 @@ const money = (cents: number) => dollars(cents);
 
 /** The alert for an observation: what was seen, from whom, as of when, and what it is (and isn't). */
 export function watchAlert(w: RateWatchT, o: RateObservationT, link: string): { subject: string; body: string } {
-  const figure = o.apy != null && w.scenario.family === "deposit" ? `${o.apy}% APY`
-    : o.premiumCents != null && w.scenario.family === "insurance" ? `${money(o.premiumCents)} a year`
+  const figure = o.apy != null && w.scenario?.family === "deposit" ? `${o.apy}% APY`
+    : o.premiumCents != null && w.scenario?.family === "insurance" ? `${money(o.premiumCents)} a year`
     : [o.noteRate != null ? `${o.noteRate}%` : "", o.apr != null ? `(${o.apr}% APR)` : "", o.points != null ? `with ${o.points} points` : "", o.monthlyPaymentCents != null ? `${money(o.monthlyPaymentCents)} a month` : ""].filter(Boolean).join(" ") || "a new price";
   const who = `${o.provider.name}${o.provider.nmlsId ? ` (NMLS ${o.provider.nmlsId})` : ""}${o.provider.affiliated ? ", which is affiliated with us" : ""}`;
   const what = o.source === "quote" ? "a quote" : o.source === "estimate" ? "an estimate, not a quote" : "a published rate, not a quote";
   return { subject: `Your watch: ${o.program ?? "a product"} at ${figure}`, body: `${o.program ?? "A product"} at ${figure} from ${who}, as of ${o.asOf.slice(0, 10)}. This is ${what}. See it or stop this watch: ${link}` };
 }
+
+export * from "./instrumentWatch";   // 0.114.0

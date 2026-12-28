@@ -93,6 +93,7 @@ export const OPERATION_ACCESS: Record<OperationName, { roles: Role[]; scope: str
   update_watch: { roles: ["shopper", "publisher"], scope: "finance:apply" },
   list_watches: { roles: ["shopper", "publisher"], scope: "finance:read" },
   observe_prices: { roles: ["publisher", "provider"], scope: "finance:publish" },
+  observe_instrument_prices: { roles: ["publisher", "provider"], scope: "finance:publish" },   // 0.114.0
   issue_closing_disclosure: { roles: ["provider"], scope: "finance:underwrite" },
   record_changed_circumstance: { roles: ["provider"], scope: "finance:underwrite" },
   schedule_closing: { roles: ["provider"], scope: "finance:underwrite" },

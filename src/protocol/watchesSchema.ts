@@ -3,7 +3,7 @@
  * Worker or browser. watches.ts re-exports them.
  */
 import { z } from "zod";
-import { Cents, IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
+import { Cents, IsoDate, IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
 import { Scenario } from "../core/shopper";
 import { ShopperChannel, validTimeZone } from "./shopperSchema";
 /** What can be watched, and which way is better. */
@@ -16,10 +16,26 @@ export const WATCH_METRICS = {
 } as const;
 export type WatchMetric = keyof typeof WATCH_METRICS;
 
+/** 0.114.0: what an instrument watch watches. The level is the person's own: the protocol never suggests one. */
+export const InstrumentWatchTarget = z.object({
+  kind: z.literal("instrument"),
+  /** One instrument, or a benchmark that rolls from one instrument to the next (an instrument-benchmark record's id, e.g. "us-treasury:on-the-run:10y"). */
+  target: z.union([z.strictObject({ instrumentId: RecordId }), z.strictObject({ benchmarkId: RecordId })]),
+  /** Whose signed instrument-price (and instrument-benchmark) records it reads: one publisher, so every day compares like with like. */
+  publisherId: RecordId,
+  /** yield: the yield to maturity computed from the end-of-day price, in percent. price: the end-of-day price, per 100 of face. */
+  measure: z.enum(["yield", "price"]),
+  level: z.number(),
+  /** Fires when the figure moves from one side of the level to at or past it: from below to at or above, or from above to at or below. */
+  direction: z.enum(["crosses_above", "crosses_below"]),
+});
+export type InstrumentWatchTarget = z.infer<typeof InstrumentWatchTarget>;
+
 export const RateWatch = z.object({
   id: RecordId,
   schemaVersion: SchemaVersion,
-  scenario: Scenario,                                   // anonymous; what's priced or screened
+  /** Anonymous; what's priced or screened. Every watch has one but an instrument watch (0.114.0), which has none. */
+  scenario: Scenario.optional(),
   watch: z.discriminatedUnion("kind", [
     z.object({ kind: z.literal("threshold"), metric: z.enum(Object.keys(WATCH_METRICS) as [WatchMetric, ...WatchMetric[]]), direction: z.enum(["below", "above"]), threshold: z.number(),
       /** Narrow it: particular products, providers, or a program label as observations name it (e.g. "30-year fixed", "12-month CD"). */
@@ -30,6 +46,11 @@ export const RateWatch = z.object({
      * family's usual figure when absent: note rate, APY or premium). It keeps going until it expires or is stopped.
      */
     z.object({ kind: z.literal("digest"), metric: z.enum(Object.keys(WATCH_METRICS) as [WatchMetric, ...WatchMetric[]]).optional() }),
+    /**
+     * 0.114.0: an instrument's official end-of-day yield or price crossing a level, from one publisher's signed
+     * instrument-price records: a Treasury today, any instrument with signed prices later. It fires once per crossing.
+     */
+    InstrumentWatchTarget,
   ]),
   channels: z.array(ShopperChannel).min(1),
   /** immediate: when it happens (texts still respect quiet hours and STOP). daily, weekly (0.103.0), monthly (0.103.0): one digest each period with the best seen. */
@@ -42,10 +63,16 @@ export const RateWatch = z.object({
   expiresAt: IsoDateTime,
   status: z.enum(["active", "paused", "triggered", "expired", "cancelled"]).default("active"),
 }).superRefine((w, ctx) => {
+  // 0.114.0: an instrument watch has no scenario (it watches a market figure, not a product priced for someone); every other watch has one
+  if (w.watch.kind === "instrument") {
+    if (w.scenario) ctx.addIssue({ code: "custom", path: ["scenario"], message: "an instrument watch has no scenario" });
+    if (w.frequency !== "immediate") ctx.addIssue({ code: "custom", path: ["frequency"], message: "an instrument watch fires when a day's figure crosses its level (immediate)" });
+    if (w.watch.measure === "price" && !(w.watch.level > 0)) ctx.addIssue({ code: "custom", path: ["watch", "level"], message: "a price level is above 0" });
+  } else if (!w.scenario) ctx.addIssue({ code: "custom", path: ["scenario"], message: "a watch on products has a scenario" });
   if (w.watch.kind === "threshold" && WATCH_METRICS[w.watch.metric] !== w.watch.direction)
     ctx.addIssue({ code: "custom", path: ["watch", "direction"], message: `${w.watch.metric} is watched ${WATCH_METRICS[w.watch.metric]} a threshold` });
   if (w.watch.kind === "digest" && w.frequency === "immediate") ctx.addIssue({ code: "custom", path: ["frequency"], message: "a digest comes daily, weekly or monthly" });
-  if ((w.watch.kind === "threshold" || w.watch.kind === "digest") && w.watch.metric) {
+  if ((w.watch.kind === "threshold" || w.watch.kind === "digest") && w.watch.metric && w.scenario) {
     const family = w.scenario.family, m = w.watch.metric;
     const fits = family === "deposit" ? m === "apy" : family === "insurance" ? m === "premium_cents" : !["apy", "premium_cents"].includes(m);
     if (fits && ["monthly_savings_cents", "upfront_cost_cents"].includes(m) && w.scenario.family !== "financing") ctx.addIssue({ code: "custom", path: ["watch", "metric"], message: `${m} is a financing metric` });
@@ -80,3 +107,33 @@ export const RateObservation = z.object({
 });
 export type RateObservation = z.infer<typeof RateObservation>;
 export type RateObservationT = z.infer<typeof RateObservation>;
+
+/**
+ * 0.114.0: an instrument watch's crossing: the day's official end-of-day figure that crossed the level, and the day
+ * before it on the other side, each with the id of the publisher's signed instrument-price record it came from, so a
+ * receiver can check both against the publisher's records (instrumentCrossingIssues).
+ */
+const CrossingDay = z.object({ asOf: IsoDate, instrumentId: RecordId, priceRecordId: RecordId, value: z.number() });
+export const InstrumentCrossing = z.object({
+  watchIds: z.array(RecordId).min(1),
+  publisherId: RecordId,
+  benchmarkId: RecordId.optional(),
+  measure: z.enum(["yield", "price"]),
+  level: z.number(),
+  direction: z.enum(["crosses_above", "crosses_below"]),
+  /** The day the figure crossed. */
+  current: CrossingDay,
+  /** The last day before it, on the other side of the level. */
+  previous: CrossingDay,
+}).superRefine((c, ctx) => {
+  const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
+  if (!(c.previous.asOf < c.current.asOf)) issue(["previous", "asOf"], "the day before comes before the day it crossed");
+  if (!crossed(c.direction, c.level, c.previous.value, c.current.value)) issue(["current", "value"], `the figure didn't cross ${c.level} ${c.direction === "crosses_above" ? "upward" : "downward"}`);
+  if (!c.benchmarkId && c.previous.instrumentId !== c.current.instrumentId) issue(["previous", "instrumentId"], "without a benchmark, both days are the same instrument");
+  if (c.measure === "price" && c.previous.instrumentId !== c.current.instrumentId) issue(["previous", "instrumentId"], "prices of two instruments aren't compared: a benchmark's roll starts the price over");
+});
+export type InstrumentCrossing = z.infer<typeof InstrumentCrossing>;
+
+/** Whether a figure moved from one side of a level to at or past it, the way a direction says. */
+export const crossed = (direction: "crosses_above" | "crosses_below", level: number, previous: number, current: number) =>
+  direction === "crosses_above" ? previous < level && current >= level : previous > level && current <= level;

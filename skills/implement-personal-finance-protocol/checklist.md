@@ -1,7 +1,7 @@
-# Requirements checklist (v0.113)
+# Requirements checklist (v0.114)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 382 statements:
-2 SHOULD NOT, 138 MUST NOT, 63 MUST, 12 SHOULD, 45 REFUSED, 73 ONLY, 49 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 385 statements:
+2 SHOULD NOT, 140 MUST NOT, 63 MUST, 12 SHOULD, 45 REFUSED, 74 ONLY, 49 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-561bff`: A patch release (0.113.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-49164b`: A patch release (0.114.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -264,6 +264,9 @@ the section as well. Each id is stable while the sentence's wording is.
 
 - [ ] **ONLY** `pfp-9-0e9732`: A threshold watch names a metric and its direction, each only for its product family:
 - [ ] **MUST NOT** `pfp-9-95cc51`: The changed watch is checked as a new one is, so an edit can't add a text channel without consent or stretch a watch past a year.
+- [ ] **MUST NOT** `pfp-9-876eac`: A yield computed from the bid or offer isn't the official end-of-day figure and is never read;
+- [ ] **MUST NOT** `pfp-9-4ac45f`: The protocol never suggests a level.
+- [ ] **ONLY** `pfp-9-628581`: A watch that keeps going (`once: false`) fires again only after the figure goes back and crosses again.
 
 ## [9. Quote requests and responses › Finding providers and products](https://personalfinanceprotocol.org/spec/#finding-providers-and-products)
 

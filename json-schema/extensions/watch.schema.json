@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.113/watch.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.114/watch.schema.json",
   "title": "Watch",
   "description": "Experimental. A shopper's watch on an anonymous scenario, for any product family: a threshold on a rate, APR, payment or points (below), APY (above), or premium (below), optionally narrowed to products, providers, or a program; or eligibility, when a product stops ruling the scenario out. Channels, immediate or daily, once or ongoing, quiet hours, and expiry within a year.",
   "x-stability": "experimental",
@@ -1329,7 +1329,7 @@
         "geo"
       ],
       "additionalProperties": false,
-      "description": "The anonymous scenario to price or screen."
+      "description": "The anonymous scenario to price or screen. An instrument watch (0.114.0) has none."
     },
     "watch": {
       "oneOf": [
@@ -1425,9 +1425,77 @@
           "required": [
             "kind"
           ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "instrument"
+            },
+            "target": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "instrumentId": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+                    }
+                  },
+                  "required": [
+                    "instrumentId"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "benchmarkId": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+                    }
+                  },
+                  "required": [
+                    "benchmarkId"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "publisherId": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+            },
+            "measure": {
+              "type": "string",
+              "enum": [
+                "yield",
+                "price"
+              ]
+            },
+            "level": {
+              "type": "number"
+            },
+            "direction": {
+              "type": "string",
+              "enum": [
+                "crosses_above",
+                "crosses_below"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "target",
+            "publisherId",
+            "measure",
+            "level",
+            "direction"
+          ]
         }
       ],
-      "description": "What to watch for: a metric crossing a threshold, optionally narrowed to products, providers, or a program; or newly qualifying."
+      "description": "What to watch for: a metric crossing a threshold, optionally narrowed to products, providers, or a program; newly qualifying; a digest; or (0.114.0) an instrument's end-of-day yield or price crossing the person's own level."
     },
     "channels": {
       "minItems": 1,
@@ -1562,7 +1630,6 @@
   },
   "required": [
     "id",
-    "scenario",
     "watch",
     "channels",
     "createdAt",

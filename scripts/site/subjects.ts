@@ -9,13 +9,13 @@
 export type Subject = { id: string; title: string; records: string[] };
 
 export const SUBJECTS: Subject[] = [
-  { id: "products", title: "Products", records: ["financing-product", "deposit-product", "insurance-product", "investment-product", "instrument", "instrument-price", "down-payment-assistance"] },
+  { id: "products", title: "Products", records: ["financing-product", "deposit-product", "insurance-product", "investment-product", "instrument", "instrument-price", "instrument-benchmark", "down-payment-assistance"] },
   { id: "providers", title: "Providers", records: ["institution", "license", "provider-profile", "person-profile", "relationship", "public-record", "service-reach", "rating", "rating-methodology", "promptness-attestation"] },
   { id: "shopper", title: "The shopper", records: ["scenario", "household", "holding", "transaction", "application", "deidentified-application", "condo-project", "identity-check", "handover-package"] },
   { id: "quotes", title: "Quotes", records: ["quote-request", "quote-response", "quote", "info-request", "forwarded-quote", "competing-offer-request", "competing-offer-response", "attribution", "shopper-notifications"] },
   { id: "consent", title: "Consent and signatures", records: ["mandate", "signed-mandate", "poppy-mandate", "person-key-binding", "contact-release", "signature-request", "signature-evidence"] },
   { id: "closing", title: "From prequalification to closing", records: ["prequalification", "prequal-letter", "purchase-transaction", "credit-report", "verification", "property-facts", "underwriting-findings", "appraisal", "rate-lock", "changed-circumstance", "closing-disclosure", "closing", "wire-instructions"] },
-  { id: "rates", title: "Rates and reference data", records: ["reference-index", "observation", "watch", "price-observation", "metric", "guideline", "limit-table", "question-set", "attribute"] },
+  { id: "rates", title: "Rates and reference data", records: ["reference-index", "observation", "watch", "price-observation", "instrument-crossing", "metric", "guideline", "limit-table", "question-set", "attribute"] },
   { id: "protocol", title: "The protocol itself", records: ["protocol-manifest", "message", "protocol-error", "event", "action", "change-event", "publication-event", "published-record", "hosted-record-index", "signed-page", "document", "audit-entry", "exam-package"] },
 ];
 
