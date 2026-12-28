@@ -54,6 +54,15 @@ const refusals: [string, (p: Record<string, unknown> & typeof base) => void, str
   ["a path climbing out of the package", (p) => { p.documents = [{ ...p.documents[0], path: "../etc/passwd" }]; }, "a relative path inside the package"],
   ["a document for an application not in the package", (p) => { p.documents = [{ ...p.documents[0], applicationIds: ["example:app_other"] }]; }, "no application example:app_other in the package"],
 ];
+// 0.112.1: paths that some extractor could put outside the package, and mandate references with one unreadable mandate
+for (const bad of ["./a.pdf", "documents//a.pdf", "documents/./a.pdf", "C:/a.pdf", "documents/a:b.pdf", "documents\\a.pdf", "/a.pdf", "documents/"])
+  refusals.push([`the path ${bad}`, (p) => { p.documents = [{ ...p.documents[0], path: bad }]; }, "a relative path inside the package"]);
+const garbled = { format: "jws", token: "not.a-token" };
+refusals.push(["two missing mandates with only one unreadable", (p) => { p.mandates = [garbled] as never; }, "the mandate example:m_ana isn't in the package"]);
+{ const p = structuredClone(base); p.mandates = [p.mandates[0], garbled] as never;
+  report(HandoverPackage.safeParse(p).success, "schema: one unreadable mandate may be the one missing id (not refused)"); }
+{ const p = structuredClone(base); p.mandates = [mandate("example:m_other"), garbled, p.mandates[0]] as never;
+  report(HandoverPackage.safeParse(p).success, "schema: an unrelated mandate beside an unreadable one doesn't hide the check, and passes when ids are present"); }
 for (const [label, mutate, expect] of refusals) {
   const p = structuredClone(base) as typeof base & Record<string, unknown>; mutate(p);
   const r = HandoverPackage.safeParse(p);

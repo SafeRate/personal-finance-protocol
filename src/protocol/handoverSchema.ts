@@ -23,11 +23,17 @@ export const HANDOVER_TYP = "pf-handover+jwt";
 /** A compact JWS, as protocol/jws.ts's Jws. */
 const HandoverJws = z.object({ format: z.literal("jws"), token: z.string().min(1) });
 
+/** Whether a document path stays inside the package on every system (0.112.1: also no empty or `.` segment, no colon). */
+export const safePath = (p: string) => !p.includes("\\") && !p.includes(":") && p.split("/").every((seg) => seg !== "" && seg !== "." && seg !== "..");
+
 /** One document in the package: where its bytes are, what it is, and its exact size and SHA-256. */
 export const HandoverDocument = z.strictObject({
   id: RecordId,
-  /** Where the bytes are, relative to the package: no leading slash, no `..`, no backslash. */
-  path: PlainText(500, 1).refine((p) => !p.startsWith("/") && !p.split("/").includes("..") && !p.includes("\\"), "a relative path inside the package"),
+  /**
+   * Where the bytes are, relative to the package, as segments joined by "/": no leading slash, no empty, `.` or `..`
+   * segment, and no backslash or colon (0.112.1), so no extractor on any system puts a file outside the package.
+   */
+  path: PlainText(500, 1).refine(safePath, "a relative path inside the package: segments joined by /, none empty, . or .., no backslash or colon"),
   mediaType: z.string().regex(/^[a-z]+\/[a-z0-9.+-]+$/i, "a media type, e.g. application/pdf"),
   bytes: z.number().int().min(0),
   sha256: z.string().regex(/^[0-9a-f]{64}$/, "the SHA-256 of the bytes, 64 lowercase hex digits"),
@@ -91,14 +97,13 @@ export const HandoverPackage = z.object({
     (d.people ?? []).forEach((x) => { if (!people.has(x)) issue(["documents", i, "people"], `${x} isn't in the household`); });
     (d.applicationIds ?? []).forEach((x) => { if (!apps.has(x)) issue(["documents", i, "applicationIds"], `no application ${x} in the package`); });
   });
-  // an application's consent names its signed mandates: each is in the package (when every mandate's id can be read)
-  const ids = p.mandates.map(mandateIdOf);
-  if (ids.every((x) => x !== undefined)) {
-    const have = new Set(ids);
-    p.applications.forEach((a, i) => {
-      for (const m of [a.consent?.mandateId, ...(a.consent?.mandateIds ?? [])]) if (m && !have.has(m)) issue(["applications", i, "consent"], `the mandate ${m} isn't in the package`);
-    });
-  }
+  // an application's consent names its signed mandates: each is in the package. 0.112.1: checked against every id
+  // that can be read; a mandate whose id can't be read could be any one missing id, so only more missing ids than
+  // unreadable mandates are refused (each missing one named)
+  const ids = p.mandates.map(mandateIdOf), have = new Set(ids.filter((x): x is string => x !== undefined)), unreadable = ids.length - have.size;
+  const missing: [number, string][] = [];
+  p.applications.forEach((a, i) => { for (const m of new Set([a.consent?.mandateId, ...(a.consent?.mandateIds ?? [])])) if (m && !have.has(m)) missing.push([i, m]); });
+  if (new Set(missing.map(([, m]) => m)).size > unreadable) for (const [i, m] of missing) issue(["applications", i, "consent"], `the mandate ${m} isn't in the package`);
 });
 export type HandoverPackage = z.infer<typeof HandoverPackage>;
 export type HandoverPackageInput = Omit<z.input<typeof HandoverPackage>, "signature" | "cosignatures">;

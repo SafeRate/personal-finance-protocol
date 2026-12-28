@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.112.1 — Handover paths that stay inside the package
+
+Published 2026-12-27. Patch: two handover-package rules, as the auditor suggested. No JSON Schema changes. `bun add personal-finance-protocol@^0.112.1`.
+
+- **A document's path is refused if any extractor could put it outside the package.** That means an empty segment (`documents//a.pdf`, or a trailing slash), a `.` segment, or a colon (`C:/a.pdf`, `a:b.pdf`), besides the leading slash, `..` and backslash refused before. The check is exported as `safePath`.
+- **Consent references are checked even when a mandate can't be read.** 0.112.0 skipped the check that each application's consent mandates are in the package whenever any mandate's id was unreadable. Now each reference is checked against every id that can be read. A mandate that can't be read could be any one missing id, so a package is refused only when more ids are missing than there are unreadable mandates.
+- Both rules apply whatever version a package states: handover packages are hours old, and a path that escapes is never safe.
+
 ## 0.112.0 — Moving to another custodian, in one signed package
 
 Published 2026-12-27. Minor: a new record kind and the functions to sign and check it. Every record valid before is still valid. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.112.0`.
