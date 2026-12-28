@@ -1,7 +1,7 @@
-# Requirements checklist (v0.110)
+# Requirements checklist (v0.111)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 375 statements:
-2 SHOULD NOT, 135 MUST NOT, 63 MUST, 12 SHOULD, 43 REFUSED, 72 ONLY, 48 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 380 statements:
+2 SHOULD NOT, 137 MUST NOT, 63 MUST, 12 SHOULD, 45 REFUSED, 73 ONLY, 48 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-2c4cf3`: A patch release (0.110.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-4e2de5`: A patch release (0.111.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -295,6 +295,11 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **ONLY** `pfp-9-4efdf8`: Screening decides a rule only when the whole band is on one side of it.
 - [ ] **MUST NOT** `pfp-9-d7512b`: The rounded figures never override either.
 - [ ] **ONLY** `pfp-9-91008c`: A data-sharing consent shares each only when it says so (`dateOfBirth`, `governmentMonitoring`), and only with the person present, as for the SSN.
+- [ ] **MUST NOT** `pfp-9-a61b8d`: Two blocks only an application carries, never a scenario or household: `identities` (each applicant's SSN or ITIN and date of birth, each refused unless the consent says `ssn` or `dateOfBirth`) and `governmentMonitoring.applicants` (each applicant's ethnicity, race and sex with their detail and "I do not wish to provide", and how they were taken).
+- [ ] **REFUSED** `pfp-9-0e0817`: The answers are refused without a `mortgage` block and a consent saying `governmentMonitoring`.
+- [ ] **REFUSED** `pfp-9-9c766e`: A lender's record that it noted them by visual observation or surname is refused unless the application was taken face to face (Regulation C, 12 CFR 1003.4(a)(10)(i) and appendix B).
+- [ ] **ONLY** `pfp-9-086288`: Alimony, child support and separate maintenance count as income only if the person lists them (12 CFR 1002.5(d)(2)).
+- [ ] **MUST NOT** `pfp-9-e38d36`: Every rule on these fields holds whatever version a record states: no earlier record could carry them, and the sensitive checks can't be skipped by leaving a version out.
 - [ ] **MUST NOT** `pfp-9-4636ea`: Adding a document always needs a new consent with the person present (`share_documents`), so an agent can't quietly attach more.
 
 ## [9. Quote requests and responses › Custody](https://personalfinanceprotocol.org/spec/#custody)

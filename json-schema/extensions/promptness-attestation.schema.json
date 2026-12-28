@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.110/promptness-attestation.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.111/promptness-attestation.schema.json",
   "title": "Promptness attestation",
   "description": "Experimental. From 0.103.0, a publisher's honest accounting of how a provider it routed requests to answered them over a period: counts with their denominators, minutes as mean, median and 90th percentile, against the provider's own published commitments. No minimum sample and no grade. Only about providers that joined the protocol.",
   "x-stability": "experimental",

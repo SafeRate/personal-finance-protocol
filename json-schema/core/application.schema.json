@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.110/application.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.111/application.schema.json",
   "title": "Application",
   "description": "What a shopper shares with one provider under consent, its status history, and the provider's decision.",
   "x-stability": "stable",
@@ -510,12 +510,939 @@
       "properties": {
         "collected": {
           "type": "boolean"
+        },
+        "applicants": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "personId": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+              },
+              "ethnicity": {
+                "type": "object",
+                "properties": {
+                  "values": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "hispanic_or_latino",
+                        "not_hispanic_or_latino",
+                        "not_provided"
+                      ]
+                    }
+                  },
+                  "hispanicOrigins": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "mexican",
+                        "puerto_rican",
+                        "cuban",
+                        "other_hispanic_or_latino"
+                      ]
+                    }
+                  },
+                  "otherHispanicOrigin": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "values"
+                ],
+                "additionalProperties": false
+              },
+              "race": {
+                "type": "object",
+                "properties": {
+                  "values": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "american_indian_or_alaska_native",
+                        "asian",
+                        "black_or_african_american",
+                        "native_hawaiian_or_other_pacific_islander",
+                        "white",
+                        "not_provided"
+                      ]
+                    }
+                  },
+                  "americanIndianTribe": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "asian": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "asian_indian",
+                        "chinese",
+                        "filipino",
+                        "japanese",
+                        "korean",
+                        "vietnamese",
+                        "other_asian"
+                      ]
+                    }
+                  },
+                  "otherAsian": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "pacificIslander": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "native_hawaiian",
+                        "guamanian_or_chamorro",
+                        "samoan",
+                        "other_pacific_islander"
+                      ]
+                    }
+                  },
+                  "otherPacificIslander": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "values"
+                ],
+                "additionalProperties": false
+              },
+              "sex": {
+                "type": "object",
+                "properties": {
+                  "values": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "female",
+                        "male",
+                        "not_provided"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "values"
+                ],
+                "additionalProperties": false
+              },
+              "collection": {
+                "type": "string",
+                "enum": [
+                  "face_to_face",
+                  "telephone",
+                  "fax_or_mail",
+                  "email_or_internet"
+                ]
+              },
+              "observed": {
+                "type": "object",
+                "properties": {
+                  "ethnicity": {
+                    "type": "boolean"
+                  },
+                  "race": {
+                    "type": "boolean"
+                  },
+                  "sex": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "ethnicity",
+                  "race",
+                  "sex"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "personId",
+              "ethnicity",
+              "race",
+              "sex"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
         "collected"
       ],
-      "description": "Whether HMDA demographic data was collected; export only, never a quote field.",
+      "description": "Whether HMDA demographic data was collected and, from 0.111.0, each applicant's answers and how they were taken, for a dwelling-secured loan under the person's consent; export only, never a quote field.",
+      "x-sensitivity": "sensitive"
+    },
+    "identities": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+          },
+          "taxpayerId": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "ssn",
+                  "itin"
+                ]
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          }
+        },
+        "required": [
+          "personId"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Each applicant's taxpayer id (SSN or ITIN) and date of birth, each only under a consent saying so; never in a scenario or household (0.111.0).",
+      "x-sensitivity": "sensitive"
+    },
+    "mortgage": {
+      "type": "object",
+      "properties": {
+        "mortgageType": {
+          "type": "string",
+          "enum": [
+            "conventional",
+            "fha",
+            "va",
+            "usda_rural_development",
+            "other"
+          ]
+        },
+        "lienPosition": {
+          "type": "string",
+          "enum": [
+            "first",
+            "subordinate"
+          ]
+        },
+        "borrowers": {
+          "minItems": 1,
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "personId": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+              },
+              "maritalStatus": {
+                "type": "string",
+                "enum": [
+                  "married",
+                  "separated",
+                  "unmarried"
+                ]
+              },
+              "unmarriedAddendum": {
+                "type": "object",
+                "properties": {
+                  "relationshipWithPropertyRights": {
+                    "type": "boolean"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "civil_union",
+                      "domestic_partnership",
+                      "registered_reciprocal_beneficiary",
+                      "other"
+                    ]
+                  },
+                  "otherType": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "state": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{2}$"
+                  }
+                },
+                "required": [
+                  "relationshipWithPropertyRights"
+                ],
+                "additionalProperties": false
+              },
+              "dependents": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 30
+                  },
+                  "ages": {
+                    "maxItems": 30,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 120
+                    }
+                  }
+                },
+                "required": [
+                  "count"
+                ],
+                "additionalProperties": false
+              },
+              "homeownershipEducation": {
+                "type": "object",
+                "properties": {
+                  "completed": {
+                    "type": "boolean"
+                  },
+                  "completedOn": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "face_to_face",
+                      "internet",
+                      "telephone",
+                      "hybrid"
+                    ]
+                  },
+                  "agencyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20
+                  }
+                },
+                "required": [
+                  "completed"
+                ],
+                "additionalProperties": false
+              },
+              "housingCounseling": {
+                "type": "object",
+                "properties": {
+                  "completed": {
+                    "type": "boolean"
+                  },
+                  "completedOn": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "face_to_face",
+                      "internet",
+                      "telephone",
+                      "hybrid"
+                    ]
+                  },
+                  "agencyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20
+                  }
+                },
+                "required": [
+                  "completed"
+                ],
+                "additionalProperties": false
+              },
+              "declarations": {
+                "type": "object",
+                "properties": {
+                  "occupyAsPrimaryResidence": {
+                    "type": "boolean"
+                  },
+                  "ownedPropertyInPast3Years": {
+                    "type": "boolean"
+                  },
+                  "priorPropertyUse": {
+                    "type": "string",
+                    "enum": [
+                      "primary_residence",
+                      "fha_secondary_residence",
+                      "second_home",
+                      "investment"
+                    ]
+                  },
+                  "priorPropertyTitle": {
+                    "type": "string",
+                    "enum": [
+                      "sole",
+                      "joint_with_spouse",
+                      "joint_with_other"
+                    ]
+                  },
+                  "relationshipWithSeller": {
+                    "type": "boolean"
+                  },
+                  "relationshipWithSellerDescription": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "undisclosedBorrowedFunds": {
+                    "type": "boolean"
+                  },
+                  "undisclosedBorrowedFundsCents": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "otherMortgageApplicationPending": {
+                    "type": "boolean"
+                  },
+                  "newCreditPending": {
+                    "type": "boolean"
+                  },
+                  "priorityLienPending": {
+                    "type": "boolean"
+                  },
+                  "undisclosedCosignedDebt": {
+                    "type": "boolean"
+                  },
+                  "outstandingJudgments": {
+                    "type": "boolean"
+                  },
+                  "delinquentFederalDebt": {
+                    "type": "boolean"
+                  },
+                  "partyToLawsuit": {
+                    "type": "boolean"
+                  },
+                  "deedInLieuPast7Years": {
+                    "type": "boolean"
+                  },
+                  "shortSalePast7Years": {
+                    "type": "boolean"
+                  },
+                  "foreclosurePast7Years": {
+                    "type": "boolean"
+                  },
+                  "bankruptcyPast7Years": {
+                    "type": "boolean"
+                  },
+                  "bankruptcyChapters": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "7",
+                        "11",
+                        "12",
+                        "13"
+                      ]
+                    }
+                  },
+                  "bankruptcyEndedOn": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "foreclosureCompletedOn": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "deedInLieuCompletedOn": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "shortSaleCompletedOn": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "rentHistory12Months": {
+                "type": "string",
+                "enum": [
+                  "on_time",
+                  "late",
+                  "not_renting"
+                ]
+              },
+              "yearsOfSchool": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 30
+              }
+            },
+            "required": [
+              "personId"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "property": {
+          "type": "object",
+          "properties": {
+            "address": {
+              "type": "object",
+              "properties": {
+                "line1": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "line2": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "city": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "state": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{2}$"
+                },
+                "region": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "postalCode": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 20
+                },
+                "country": {
+                  "default": "US",
+                  "type": "string",
+                  "pattern": "^[A-Z]{2}$"
+                }
+              },
+              "required": [
+                "line1",
+                "city",
+                "postalCode"
+              ],
+              "additionalProperties": false
+            },
+            "toBeDetermined": {
+              "type": "boolean"
+            },
+            "yearBuilt": {
+              "type": "integer",
+              "minimum": 1600,
+              "maximum": 2100
+            },
+            "mixedUse": {
+              "type": "boolean"
+            },
+            "construction": {
+              "type": "string",
+              "enum": [
+                "site_built",
+                "manufactured",
+                "other"
+              ]
+            },
+            "attachment": {
+              "type": "string",
+              "enum": [
+                "detached",
+                "attached",
+                "attached_end_unit",
+                "attached_interior_unit"
+              ]
+            },
+            "project": {
+              "type": "string",
+              "enum": [
+                "condominium",
+                "cooperative",
+                "planned_unit_development",
+                "none"
+              ]
+            },
+            "projectName": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "legalDescription": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            },
+            "estate": {
+              "type": "string",
+              "enum": [
+                "fee_simple",
+                "leasehold"
+              ]
+            },
+            "leaseholdExpiresOn": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            },
+            "titleHeldIn": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "mannerOfTitle": {
+              "type": "string",
+              "enum": [
+                "sole_ownership",
+                "joint_tenancy_with_right_of_survivorship",
+                "tenancy_in_common",
+                "tenancy_by_the_entirety",
+                "life_estate",
+                "other"
+              ]
+            },
+            "trust": {
+              "type": "string",
+              "enum": [
+                "inter_vivos",
+                "land_trust"
+              ]
+            },
+            "trustName": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "trustRevocable": {
+              "type": "boolean"
+            },
+            "association": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "duesCents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "frequency": {
+                  "type": "string",
+                  "enum": [
+                    "monthly",
+                    "quarterly",
+                    "semiannually",
+                    "annually"
+                  ]
+                }
+              },
+              "required": [
+                "duesCents",
+                "frequency"
+              ],
+              "additionalProperties": false
+            },
+            "manufacturedHome": {
+              "type": "object",
+              "properties": {
+                "sections": {
+                  "type": "string",
+                  "enum": [
+                    "single",
+                    "multi"
+                  ]
+                },
+                "widthFt": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "lengthFt": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "make": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "model": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "year": {
+                  "type": "integer",
+                  "minimum": 1950,
+                  "maximum": 2100
+                }
+              },
+              "additionalProperties": false
+            },
+            "existingEnergyLien": {
+              "type": "string",
+              "enum": [
+                "none",
+                "remains",
+                "paid_off_by_this_loan"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "refinance": {
+          "type": "object",
+          "properties": {
+            "refinanceType": {
+              "type": "string",
+              "enum": [
+                "no_cash_out",
+                "limited_cash_out",
+                "cash_out"
+              ]
+            },
+            "program": {
+              "type": "string",
+              "enum": [
+                "full_documentation",
+                "interest_rate_reduction",
+                "streamlined_without_appraisal",
+                "other"
+              ]
+            },
+            "cashOutPurpose": {
+              "type": "string",
+              "enum": [
+                "debt_consolidation",
+                "home_improvement",
+                "other_real_estate",
+                "personal_use",
+                "other"
+              ]
+            },
+            "cashOutPurposeDescription": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "yearAcquired": {
+              "type": "integer",
+              "minimum": 1800,
+              "maximum": 2100
+            },
+            "originalCostCents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "existingLiensCents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "existingLoanAccountId": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+            },
+            "improvements": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "made",
+                    "to_be_made"
+                  ]
+                },
+                "costCents": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                }
+              },
+              "required": [
+                "status"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "otherNewMortgages": {
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "creditorName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "lienPosition": {
+                "type": "string",
+                "enum": [
+                  "first",
+                  "subordinate"
+                ]
+              },
+              "monthlyPaymentCents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "amountCents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "creditLimitCents": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "lienPosition",
+              "monthlyPaymentCents",
+              "amountCents"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "rentalIncome": {
+          "type": "object",
+          "properties": {
+            "expectedMonthlyCents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "netMonthlyCents": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "expectedMonthlyCents"
+          ],
+          "additionalProperties": false
+        },
+        "gifts": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "personId": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "cash_gift",
+                  "gift_of_equity",
+                  "grant",
+                  "other"
+                ]
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "relative",
+                  "unmarried_partner",
+                  "employer",
+                  "religious_nonprofit",
+                  "community_nonprofit",
+                  "federal_agency",
+                  "state_agency",
+                  "local_agency",
+                  "lender",
+                  "other"
+                ]
+              },
+              "donorRelationship": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "deposited": {
+                "type": "boolean"
+              },
+              "valueCents": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "type",
+              "valueCents"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "borrowers"
+      ],
+      "additionalProperties": false,
+      "description": "A dwelling-secured loan's own data: per borrower, marital status (Regulation B's three values), dependents, declarations, homeownership education, housing counseling and rent history; the subject property, refinance details, other new mortgages, expected rent and gifts (0.111.0).",
       "x-sensitivity": "sensitive"
     },
     "export": {

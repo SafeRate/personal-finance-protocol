@@ -9,10 +9,11 @@ import { writtenFor, SINCE_0_50, SINCE_0_59, idCarriesData, UNSAFE_TEXT, digests
 import { z } from "zod";
 import { InfoRequest } from "./infoRequests";
 import { Attribution } from "./attribution";
-import { CityName, UsState, CountyFips, Zip5, TractGeoid, AttributeValue, Bureau, CreditModel, creditScoreScale, scoreOnModel, Cents, Country, Currency, fact, FactSource, IsoDate, IsoDateTime, LanguageTag, Pct, Residency, SchemaVersion, RecordId, CREDIT_EVENTS } from "./primitives";
+import { CityName, UsState, CountyFips, Zip5, TractGeoid, AttributeValue, Bureau, CreditModel, creditScoreScale, scoreOnModel, Cents, Country, Currency, fact, FactSource, IsoDate, IsoDateTime, LanguageTag, Pct, Residency, SchemaVersion, RecordId, CREDIT_EVENTS, PlainText } from "./primitives";
 import { CareerStage, NonWarrantableReason, Profession, SBA_504_GOALS } from "./financingProduct";
 import { COMMERCIAL_PROPERTY_TYPES, CONDO_LITIGATION_TYPES } from "./fields";
 import { DwellingValuation, Peril } from "./propertyInsurance";
+import { AlternateName, ApplicantIdentity, GovernmentMonitoringAnswers, MortgageApplication, PostalAddress } from "./mortgageApplication";
 
 // ---------------------------------------------------------------- valuations and assets
 
@@ -25,7 +26,7 @@ export const Valuation = z.object({
   effectiveDate: IsoDate,
   method: z.enum([
     ...APPRAISAL_METHODS, "automated_valuation_model", "broker_price_opinion", "prior_appraisal_used", "tax_valuation",
-    "pricing_guide", "survey", "statement", "invoice", "other",
+    "pricing_guide", "survey", "statement", "invoice", "owner_estimate", "other",   // owner_estimate: 0.111.0, the owner's own figure
   ]),
   provider: z.string().optional(),            // appraiser, AVM vendor, or guide (jd_power, kbb, black_book...)
   formType: z.string().optional(),            // e.g. the uniform residential or condo unit appraisal report
@@ -35,7 +36,9 @@ export const Valuation = z.object({
 export const Account = z.object({
   id: RecordId,
   holderIds: z.array(z.string()).min(1),
-  institutionId: z.string(),
+  /** The institution's record id; or, for an account the shopper typed in, institutionName (0.111.0). One or both. */
+  institutionId: z.string().optional(),
+  institutionName: PlainText(200, 1).optional(),
   family: z.enum(["deposit", "investment", "financing", "insurance"]),
   wrapper: z.enum([
     "checking", "savings", "money_market", "cd",
@@ -43,6 +46,7 @@ export const Account = z.object({
     "401k", "roth_401k", "403b", "457b", "tsp", "hsa", "529",
     "mortgage", "heloc", "auto_loan", "boat_loan", "student_loan", "personal_loan", "card", "sba_loan",
     "homeowners", "auto_policy", "boat_policy", "annuity",
+    "installment", "lease", "charge_card", "other_liability",   // 0.111.0: any other installment loan, a lease, an open 30-day account, any other debt (URLA 2c)
   ]),
   productId: z.string().optional(),               // the product it was opened from, when known
   custodianId: z.string().optional(),             // who actually holds the assets, when not the institution (e.g. the clearing firm)
@@ -57,13 +61,35 @@ export const Account = z.object({
     renewsOn: IsoDate.optional(),                 // policy
     pmiRemovalLtv: z.number().optional(),         // automatic termination point
   }).optional(),
-  sync: z.object({ source: z.enum(["plaid", "snaptrade", "manual", "provider"]), lastSyncedAt: IsoDateTime }),
+  /** How it is kept current. 0.111.0: optional, for an account the shopper typed in and never linked. */
+  sync: z.object({ source: z.enum(["plaid", "snaptrade", "manual", "provider"]), lastSyncedAt: IsoDateTime }).optional(),
+  /** 0.111.0: the account number's last four digits, enough to tell accounts apart. */
+  accountNumberLast4: z.string().regex(/^\d{4}$/).optional(),
+  /** 0.111.0: the full account or loan number. Sensitive: it leaves the household only in a consented application export. */
+  accountNumber: z.string().regex(/^[0-9A-Za-z-]{4,34}$/).optional(),
+  /** 0.111.0, for a liability (URLA 2c): the monthly payment, months left, and whether it is paid off at or before closing. */
+  monthlyPaymentCents: Cents.nonnegative().optional(),
+  monthsRemaining: z.number().int().min(0).max(600).optional(),
+  paidOffAtClosing: z.boolean().optional(),
+  /** 0.111.0: a co-owner who isn't applying, by name as the shopper gave it. */
+  nonBorrowerOwnerName: PlainText(200, 1).optional(),
 });
 
 const PropertyAsset = z.object({
   kind: z.literal("property"),
   propertyId: z.string(),
-  address: z.string(), apn: z.string().optional(), fips: CountyFips,
+  address: z.string().optional(),             // 0.111.0: optional when postalAddress is given (one or both)
+  apn: z.string().optional(),
+  fips: CountyFips.optional(),                // 0.111.0: optional, since a shopper rarely knows the county's FIPS code
+  postalAddress: PostalAddress.optional(),    // 0.111.0: the address in parts, beside address
+  /** 0.111.0, real estate owned (URLA 3): whose it is, kept, being sold or sold, how it will be used, and what it earns and costs a month. */
+  holderIds: z.array(z.string()).optional(),
+  ownershipPct: Pct.optional(),               // the holders' share, when they own only part
+  status: z.enum(["retained", "pending_sale", "sold"]).optional(),
+  intendedOccupancy: z.enum(["primary", "second_home", "investment", "other"]).optional(),
+  monthlyInsuranceTaxesDuesCents: Cents.nonnegative().optional(),
+  monthlyRentalIncomeCents: Cents.nonnegative().optional(),
+  netMonthlyRentalIncomeCents: Cents.optional(),   // the lender's figure; may be a loss
   propertyType: z.string(), units: z.number().int().optional(),
   condoProjectId: z.string().optional(),
   purchasePriceCents: Cents.optional(),       // the contract price, when being purchased
@@ -106,10 +132,26 @@ const BusinessOnlyAsset = z.object({
   description: z.string(), valueCents: fact(Cents),
 });
 
+/**
+ * 0.111.0: an asset or credit that isn't an account the household holds (URLA 2a and 2b): earnest money, a trust
+ * account, stock options, sale proceeds, borrowed funds, and the like.
+ */
+export const OTHER_ASSET_TYPES = [
+  "stock_options", "individual_development_account", "trust_account", "cash_value_life_insurance", "bridge_loan_proceeds",
+  "proceeds_from_real_estate_sale", "proceeds_from_non_real_estate_sale", "secured_borrowed_funds", "unsecured_borrowed_funds",
+  "earnest_money", "employer_assistance", "lot_equity", "relocation_funds", "rent_credit", "sweat_equity", "trade_equity",
+  "tax_refund", "inheritance", "digital_assets", "other",   // digital_assets: a balance typed in, with no holding to point at
+] as const;
+const OtherAsset = z.object({
+  kind: z.literal("other_asset"), type: z.enum(OTHER_ASSET_TYPES), holderIds: z.array(z.string()).min(1),
+  valueCents: fact(Cents), description: PlainText(300, 1).optional(), nonBorrowerOwnerName: PlainText(200, 1).optional(),
+});
+
 const id = { id: RecordId, attributes: z.array(AttributeValue).default([]) };   // registered risk attributes
 export const Asset = z.union([
   PropertyAsset.extend(id), VehicleAsset.extend(id), VesselAsset.extend(id), ManufacturedHomeAsset.extend(id),
   AccountAsset.extend(id), DigitalAsset.extend(id), BusinessInterest.extend(id), BusinessOnlyAsset.extend(id),
+  OtherAsset.extend(id),
 ]);
 
 /**
@@ -146,11 +188,63 @@ export const AssetDescription = z.discriminatedUnion("kind", [
 
 // ---------------------------------------------------------------- income and businesses
 
+/**
+ * 0.111.0: income by the URLA's own types (1b to 1e). Alimony, child support and separate maintenance needn't be
+ * listed unless the person wants them counted (Regulation B, 12 CFR 1002.5(d)(2)).
+ */
+export const INCOME_SUBTYPES = [
+  "base", "overtime", "bonus", "commission", "military_entitlements", "other_employment",
+  "alimony", "automobile_allowance", "boarder_income", "capital_gains", "child_support", "disability", "foster_care", "housing_or_parsonage",
+  "interest_and_dividends", "mortgage_credit_certificate", "mortgage_differential_payments", "notes_receivable", "public_assistance", "retirement",
+  "royalty_payments", "separate_maintenance", "social_security", "trust", "unemployment_benefits", "va_compensation", "other",
+] as const;
+
 export const Income = z.object({
+  id: RecordId.optional(),                     // 0.111.0
   personId: z.string(),
   kind: z.enum(["wage", "self_employment", "rental", "retirement", "social_security", "investment", "other"]),
   monthlyCents: fact(Cents),
   businessId: z.string().optional(),
+  employmentId: z.string().optional(),          // 0.111.0: the job it comes from
+  subtype: z.enum(INCOME_SUBTYPES).optional(),  // 0.111.0
+  description: PlainText(300, 1).optional(),    // 0.111.0
+  /** 0.111.0: the amount as the person stated it, before it was made monthly, and since when it has been received. */
+  stated: z.object({ amountCents: Cents, frequency: z.enum(["weekly", "biweekly", "semimonthly", "monthly", "every_two_months", "quarterly", "semiannually", "annually"]) }).optional(),
+  since: IsoDate.optional(),
+});
+
+/** 0.111.0: a job, current or former (URLA 1b to 1d). Two years of history is what a mortgage lender usually asks. */
+export const Employment = z.object({
+  id: RecordId,
+  personId: z.string(),
+  employerName: PlainText(200, 1),
+  position: PlainText(200, 1).optional(),
+  address: PostalAddress.optional(),
+  phone: z.string().regex(/^\+[1-9]\d{6,14}$/, "an E.164 phone number, e.g. +13125550100").optional(),
+  current: z.boolean(),
+  startDate: IsoDate.optional(),
+  endDate: IsoDate.optional(),
+  /** Months in this line of work, at this employer or before. */
+  lineOfWorkMonths: z.number().int().min(0).max(900).optional(),
+  /** Months at this employer, when the start date isn't known. */
+  monthsAtEmployer: z.number().int().min(0).max(900).optional(),
+  /** Employed by a family member, the property's seller, a real estate agent or another party to the transaction. */
+  employedByPartyToTransaction: z.boolean().optional(),
+  /** A business owner or self-employed: their share, and the business when the household has it. */
+  selfEmployed: z.object({ ownershipShare: z.enum(["under_25_pct", "25_pct_or_more"]), ownershipPct: Pct.optional(),
+    businessType: z.enum(["sole_prop", "partnership", "llc", "corporation", "s_corp", "c_corp", "other"]).optional(), businessName: PlainText(200, 1).optional(),
+    businessStartedOn: IsoDate.optional(), monthsInBusiness: z.number().int().min(0).max(1200).optional(), monthlyIncomeOrLossCents: Cents.optional() }).optional(),
+  businessId: z.string().optional(),
+});
+
+/** 0.111.0: a monthly obligation that isn't an account (URLA 2d). */
+export const Obligation = z.object({
+  id: RecordId,
+  personId: z.string(),
+  type: z.enum(["alimony", "child_support", "separate_maintenance", "job_related_expenses", "other"]),
+  monthlyPaymentCents: Cents.positive(),
+  monthsRemaining: z.number().int().min(0).max(600).optional(),
+  description: PlainText(300, 1).optional(),
 });
 
 export const FinancialStatement = z.object({
@@ -274,6 +368,32 @@ export const Person = z.object({
   firstTimeBuyer: fact(z.boolean()).optional(),
   militaryCovered: fact(z.boolean()).optional(),  // Military Lending Act
   attributes: z.array(AttributeValue).default([]),// e.g. years_licensed, violations_3y for drivers
+  /** 0.111.0: names used before, for finding the person's credit. Personal data, never read by a rule. */
+  alternateNames: z.array(AlternateName).max(10).optional(),
+  /** 0.111.0: languages the person prefers, most preferred first. Answering is optional, and no rule reads it. */
+  languagePreferences: z.array(LanguageTag).min(1).max(5).optional(),
+  /**
+   * 0.111.0: military service (URLA 7): whether the person (or a deceased spouse) served, how, and for one on active
+   * duty, when that service is projected to end.
+   */
+  militaryService: z.object({
+    served: z.boolean(),
+    statuses: z.array(z.enum(["active_duty", "retired_discharged_or_separated", "reserve_or_national_guard_never_activated", "surviving_spouse"])).optional(),
+    activeDutyEndsOn: IsoDate.optional(),
+    servedFrom: IsoDate.optional(),
+    servedTo: IsoDate.optional(),
+  }).optional(),
+  /** 0.111.0: where the person lives, has lived (two years is what a mortgage lender usually asks) and gets mail. */
+  residences: z.array(z.object({
+    kind: z.enum(["current", "former", "mailing"]),
+    address: PostalAddress,
+    housing: z.enum(["own", "rent", "no_primary_housing_expense"]).optional(),
+    /** The monthly rent (URLA asks it of a renter), or an owner's housing payment when it isn't kept as an account. */
+    monthlyHousingCents: Cents.positive().optional(),
+    months: z.number().int().min(0).max(1200).optional(),
+    from: IsoDate.optional(),
+    to: IsoDate.optional(),
+  })).max(20).optional(),
 });
 
 export const Household = z.object({
@@ -288,6 +408,8 @@ export const Household = z.object({
   holdings: z.array(Holding).default([]),
   transactions: z.array(Transaction).default([]),
   businesses: z.array(Business).optional(),
+  employment: z.array(Employment).optional(),     // 0.111.0
+  obligations: z.array(Obligation).optional(),    // 0.111.0
 }).superRefine((h, ctx) => {
   // 0.50.0: reference fields hold record ids (records written for an earlier version keep its rules)
   if (writtenFor(h.schemaVersion, SINCE_0_50)) referenceShapeIssues(h, ["accounts[].institutionId"], (path, message) => ctx.addIssue({ code: "custom", path, message }));
@@ -300,6 +422,50 @@ export const Household = z.object({
   const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
   const ids = (xs: { id: string }[] | undefined) => new Set((xs ?? []).map((x) => x.id));
   const people = ids(h.people), assets = ids(h.assets), accounts = ids(h.accounts), businesses = ids(h.businesses);
+  const need = (set: Set<string>, id: string | undefined, path: (string | number)[], what: string) => { if (id && !set.has(id)) issue(path, `no ${what} ${id} in this household`); };
+  // 0.111.0: these fields are new, so their rules hold whatever version a household states
+  h.accounts.forEach((a, i) => {
+    if (!a.institutionId && !a.institutionName) issue(["accounts", i, "institutionId"], "an account names its institution, by record id or by name");
+    if (a.accountNumber && a.accountNumberLast4 && !a.accountNumber.endsWith(a.accountNumberLast4)) issue(["accounts", i, "accountNumberLast4"], "the last four digits match the account number");
+  });
+  h.people.forEach((p, i) => {
+    const m = p.militaryService;
+    if (m && !m.served && m.statuses?.length) issue(["people", i, "militaryService", "statuses"], "statuses go with served: true");
+    if (m?.served && !m.statuses?.length) issue(["people", i, "militaryService", "statuses"], "a person who served says how");
+    if (m?.activeDutyEndsOn && !m.statuses?.includes("active_duty")) issue(["people", i, "militaryService", "activeDutyEndsOn"], "an end of service goes with active_duty");
+    const rs = p.residences ?? [];
+    for (const kind of ["current", "mailing"] as const) if (rs.filter((r) => r.kind === kind).length > 1) issue(["people", i, "residences"], `at most one ${kind} address`);
+    rs.forEach((r, j) => {
+      if (r.kind === "mailing" && (r.housing || r.monthlyHousingCents !== undefined)) issue(["people", i, "residences", j, "housing"], "a mailing address has no housing");
+      if (r.monthlyHousingCents !== undefined && r.housing !== "rent" && r.housing !== "own") issue(["people", i, "residences", j, "monthlyHousingCents"], "a housing payment goes with housing: rent or own");
+      if (r.kind === "current" && r.to) issue(["people", i, "residences", j, "to"], "a current address has no end date");
+      if (r.from && r.to && r.to < r.from) issue(["people", i, "residences", j, "to"], "a residence ends after it starts");
+    });
+  });
+  const jobs = new Map((h.employment ?? []).map((e) => [e.id, e]));
+  (h.employment ?? []).forEach((e, i) => {
+    need(people, e.personId, ["employment", i, "personId"], "person");
+    need(businesses, e.businessId, ["employment", i, "businessId"], "business");
+    if (e.current && e.endDate) issue(["employment", i, "endDate"], "a current job has no end date");
+    if (e.startDate && e.endDate && e.endDate < e.startDate) issue(["employment", i, "endDate"], "a job ends after it starts");
+    if (e.businessId && !e.selfEmployed) issue(["employment", i, "selfEmployed"], "a job at the person's own business says their share");
+    const se = e.selfEmployed;
+    if (se?.ownershipPct !== undefined && (se.ownershipPct >= 25) !== (se.ownershipShare === "25_pct_or_more")) issue(["employment", i, "selfEmployed", "ownershipShare"], "the share agrees with ownershipPct");
+    if (e.current && e.monthsAtEmployer !== undefined && e.startDate) issue(["employment", i, "monthsAtEmployer"], "months at the employer, or a start date, not both");
+  });
+  h.income.forEach((x, i) => {
+    if (!x.employmentId) return;
+    const job = jobs.get(x.employmentId);
+    if (!job) issue(["income", i, "employmentId"], `no employment ${x.employmentId} in this household`);
+    else if (job.personId !== x.personId) issue(["income", i, "employmentId"], "income from a job is the job holder's");
+  });
+  (h.obligations ?? []).forEach((o, i) => need(people, o.personId, ["obligations", i, "personId"], "person"));
+  h.assets.forEach((a, i) => {
+    const holders = (a as { holderIds?: string[] }).holderIds;
+    (holders ?? []).forEach((p) => need(people, p, ["assets", i, "holderIds"], "person"));
+    if (a.kind === "property" && !a.address && !a.postalAddress) issue(["assets", i, "address"], "a property has an address, as text or in parts");
+    if (a.kind === "property" && a.netMonthlyRentalIncomeCents !== undefined && a.intendedOccupancy === "primary") issue(["assets", i, "netMonthlyRentalIncomeCents"], "rental income is for a property that isn't the person's home");
+  });
   h.people.forEach((p, i) => {
     const cids = p.contacts.map((c) => c.id);
     if (new Set(cids).size !== cids.length) issue(["people", i, "contacts"], "each contact has its own id");
@@ -307,13 +473,13 @@ export const Household = z.object({
   });
   // one pass over every id (a household can hold tens of thousands of transactions), each repeat reported where it is
   const seenIds = new Map<string, string>();
-  for (const [list, items] of [["people", h.people], ["assets", h.assets], ["accounts", h.accounts], ["holdings", h.holdings], ["transactions", h.transactions], ["businesses", h.businesses ?? []]] as const)
+  for (const [list, items] of [["people", h.people], ["assets", h.assets], ["accounts", h.accounts], ["holdings", h.holdings], ["transactions", h.transactions], ["businesses", h.businesses ?? []],
+    ["income", h.income.filter((x) => x.id)], ["employment", h.employment ?? []], ["obligations", h.obligations ?? []]] as const)
     (items as { id: string }[]).forEach((x, i) => {
       const first = seenIds.get(x.id);
       if (first) issue([list, i, "id"], `the id ${x.id} is already used at ${first}`);
       else seenIds.set(x.id, `${list}[${i}]`);
     });
-  const need = (set: Set<string>, id: string | undefined, path: (string | number)[], what: string) => { if (id && !set.has(id)) issue(path, `no ${what} ${id} in this household`); };
   h.accounts.forEach((a, i) => {
     a.holderIds.forEach((p) => need(people, p, ["accounts", i, "holderIds"], "person"));
     (a.securesAssetIds ?? []).forEach((x) => need(assets, x, ["accounts", i, "securesAssetIds"], "asset"));
@@ -585,7 +751,15 @@ export const Application = z.object({
    * signature can still be checked (propertyFactsIssues). Only on an application, under consent: never in a scenario.
    */
   propertyFacts: z.array(z.record(z.string(), z.unknown())).optional(),
-  governmentMonitoring: z.object({ collected: z.boolean() }).optional(),   // HMDA data: export only, never a quote field
+  governmentMonitoring: z.object({
+    collected: z.boolean(),
+    /** 0.111.0: each applicant's answers (URLA 8), for a dwelling-secured loan only, under that person's consent. */
+    applicants: z.array(GovernmentMonitoringAnswers).min(1).optional(),
+  }).optional(),   // HMDA data: export only, never a quote field
+  /** 0.111.0: each applicant's taxpayer id and date of birth, each only when their consent says so. Never in a scenario or household. */
+  identities: z.array(ApplicantIdentity).min(1).optional(),
+  /** 0.111.0: a dwelling-secured loan's own data (the rest of the URLA): marital status, dependents, declarations, the subject property, gifts. */
+  mortgage: MortgageApplication.optional(),
   export: z.object({ format: z.enum(["mismo_3_4", "mismo_3_6", "openids", "pdf", "package"]), documentRef: z.string() }).optional(),   // package: 0.103.0, an archive of the application and its documents; required once delivered; MISMO converters are implementers' own (MISMO's license)
   deliveredAt: IsoDateTime.optional(),
   status: ApplicationStatus,
@@ -639,6 +813,31 @@ export const Application = z.object({
     // relied on a consumer report, such as a deposit-account screening report (PROTOCOL.md, account opening)
     const needsNotice = a.kind !== "account_opening" || a.outcome.usedConsumerReport !== false;
     if (needsNotice && !a.outcome.adverseActionNoticeId) issue(["outcome", "adverseActionNoticeId"], "denials reference the adverse action notice");
+  }
+  // 0.111.0: the URLA blocks are new, so their rules hold whatever version an application states
+  const applying = a.applicants ? new Set(a.applicants.map((x) => x.personId)) : undefined;
+  const isApplicant = (path: (string | number)[], personId: string) => { if (applying && !applying.has(personId)) ctx.addIssue({ code: "custom", path, message: `${personId} isn't one of this application's applicants` }); };
+  const once = (path: string[], xs: { personId: string }[]) => { const ids = xs.map((x) => x.personId);
+    for (const p of new Set(ids.filter((x, i) => ids.indexOf(x) !== i))) issue(path, `${p} is listed twice`); };
+  if (a.mortgage) {
+    if (a.kind !== "loan") issue(["mortgage"], "only a loan application carries a mortgage block");
+    a.mortgage.borrowers.forEach((b, i) => isApplicant(["mortgage", "borrowers", i, "personId"], b.personId));
+  }
+  if (a.identities) {
+    once(["identities"], a.identities);
+    a.identities.forEach((x, i) => {
+      isApplicant(["identities", i, "personId"], x.personId);
+      if (x.taxpayerId && a.consent?.ssn !== true) ctx.addIssue({ code: "custom", path: ["identities", i, "taxpayerId"], message: "a taxpayer id goes only under a consent with ssn: true" });
+      if (x.dateOfBirth && a.consent?.dateOfBirth !== true) ctx.addIssue({ code: "custom", path: ["identities", i, "dateOfBirth"], message: "a date of birth goes only under a consent with dateOfBirth: true" });
+    });
+  }
+  const gm = a.governmentMonitoring?.applicants;
+  if (gm) {
+    if (!a.governmentMonitoring!.collected) issue(["governmentMonitoring", "collected"], "answers go with collected: true");
+    if (!a.mortgage) issue(["governmentMonitoring", "applicants"], "government monitoring answers are for a dwelling-secured loan, with a mortgage block");
+    if (a.consent?.governmentMonitoring !== true) issue(["governmentMonitoring", "applicants"], "government monitoring answers go only under a consent with governmentMonitoring: true");
+    once(["governmentMonitoring", "applicants"], gm);
+    gm.forEach((x, i) => isApplicant(["governmentMonitoring", "applicants", i, "personId"], x.personId));
   }
   if (a.outcome?.decision === "counteroffered" && !a.outcome.counterofferQuoteId) issue(["outcome", "counterofferQuoteId"], "counteroffers reference the offered quote");
   // after an approval, the loan goes on to the closing milestones (PROTOCOL.md, statuses); otherwise the status is the decision
@@ -703,3 +902,5 @@ export type ApplicationStatus = z.infer<typeof ApplicationStatus>;
 export type AccountOpening = z.infer<typeof AccountOpening>;
 export type ApplicationInput = z.input<typeof Application>;
 export type CondoProjectInput = z.input<typeof CondoProject>;
+export type Employment = z.infer<typeof Employment>;
+export type Obligation = z.infer<typeof Obligation>;

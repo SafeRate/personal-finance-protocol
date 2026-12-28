@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.111.0 — A mortgage application, natively
+
+Published 2026-12-27. Minor: new optional fields and blocks on the household and application, and three looser fields. Every record valid before is still valid. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.111.0`.
+
+The owner reversed the 0.103.0 decision against a structured URLA (2026-12-27): every question on the Uniform Residential Loan Application now has a home in PFP, so a shopper's custodian can hand over or deliver a full mortgage application in this protocol's own formats, with no JSON of its own. The names are this protocol's; no MISMO mapping is published. PROTOCOL section 9, "What a shopper can share", has the layers.
+
+- **Household** (any product can use these):
+  - `PostalAddress`: an address in parts, US (state and ZIP code) or foreign (region and postal code).
+  - On a person: `residences` (current, former and mailing, with housing, monthly payment and how long), `alternateNames`, `languagePreferences`, `militaryService` (served, statuses, dates, when active duty ends).
+  - `employment`: current and former jobs, with employer, position, address, phone, dates, months in the line of work or at the employer, whether employed by a party to the transaction, and self-employment (ownership share and percent, business type, name and age).
+  - Income gains `id`, `employmentId`, the URLA's `subtype`s (base, overtime, bonus, commission, military entitlements and the 21 other-income types), `stated` (the amount and how often, as given), `since` and `description`.
+  - `obligations`: alimony, child support, separate maintenance, job-related expenses.
+  - An `other_asset` asset for what isn't an account: earnest money, stock options, a trust account, sale proceeds, borrowed funds, credits such as sweat or trade equity, and more.
+  - Real estate owned: `postalAddress`, `holderIds`, `ownershipPct`, `status` (retained, pending sale, sold), `intendedOccupancy`, monthly insurance, taxes and dues, gross and net rent. A valuation may be the `owner_estimate`.
+  - Accounts: `institutionName` for one typed in by hand, `accountNumberLast4`, `accountNumber` (sensitive), `monthlyPaymentCents`, `monthsRemaining`, `paidOffAtClosing`, `nonBorrowerOwnerName`; wrappers `installment`, `lease`, `charge_card`, `other_liability`.
+  - **Looser:** an account's `institutionId` and `sync` are optional (one of `institutionId` and `institutionName` is required), and a property's `fips` and text `address` are optional (one of `address` and `postalAddress` is required).
+- **An application's `mortgage` block**, for a loan only: per borrower, marital status in Regulation B's three values and the unmarried addendum, dependents and their ages, homeownership education and housing counseling (completed or not, date, format, agency), 12 months of rent, years of school, and the declarations (5a and 5b) with their follow-ups and dates. Then the mortgage type, lien position, the subject property (address or to be determined, year built, mixed use, construction, attachment, project, legal description, estate, title, trust, association dues, manufactured home details, an existing clean energy lien), refinance details, other new mortgages, expected rent, and gifts and grants.
+- **`identities`** on an application: each applicant's SSN or ITIN and date of birth, refused unless the consent says `ssn` or `dateOfBirth`. Shapes only: an SSN that was never issuable and an ITIN outside the IRS's ranges are refused.
+- **`governmentMonitoring.applicants`**: each applicant's ethnicity, race and sex, with Hispanic origin, Asian and Pacific Islander detail, tribe, "I do not wish to provide", and how they were taken. Refused without a `mortgage` block and a consent saying `governmentMonitoring`; a visual-observation record is refused unless the application was taken face to face. `{ collected }` alone stays valid.
+- **Fair lending:** none of these is in the field dictionary, so no rule reads marital status, dependents, age, language, prior names or demographics. A test checks it.
+- These rules hold whatever version a record states, since no earlier record could carry the fields.
+- Not verified: the lists were written from the form as known on 2026-12-27; Fannie Mae's site refused an automated fetch of the printed form that day.
+- Fixtures: `urlaHousehold` and seven invalid households; `urlaMortgageApplication` and thirteen invalid applications. New test suite: `test/urla.test.ts`.
+
 ## 0.110.1 — A large page checks in milliseconds
 
 Published 2026-12-27. Patch: the package's page check and the registry Worker. No schema or rule changes. `bun add personal-finance-protocol@^0.110.1`.
