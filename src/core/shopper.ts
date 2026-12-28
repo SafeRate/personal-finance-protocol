@@ -464,7 +464,6 @@ export const Household = z.object({
     const holders = (a as { holderIds?: string[] }).holderIds;
     (holders ?? []).forEach((p) => need(people, p, ["assets", i, "holderIds"], "person"));
     if (a.kind === "property" && !a.address && !a.postalAddress) issue(["assets", i, "address"], "a property has an address, as text or in parts");
-    if (a.kind === "property" && a.netMonthlyRentalIncomeCents !== undefined && a.intendedOccupancy === "primary") issue(["assets", i, "netMonthlyRentalIncomeCents"], "rental income is for a property that isn't the person's home");
   });
   h.people.forEach((p, i) => {
     const cids = p.contacts.map((c) => c.id);

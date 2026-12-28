@@ -9,6 +9,7 @@ export * from "./core/depositProduct";
 export * from "./core/downPaymentAssistance";
 export * from "./core/instrument";
 export * from "./core/shopper";
+export * from "./core/mortgageApplication";
 export * from "./core/quote";
 export * from "./core/propertyInsurance";
 export * as extensions from "./extensions/index";

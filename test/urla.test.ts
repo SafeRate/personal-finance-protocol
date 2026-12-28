@@ -43,6 +43,15 @@ report(!PostalAddress.safeParse({ line1: "1 Example Rd", city: "Springfield", po
 report(GovernmentMonitoringAnswers.safeParse({ personId: "example:p", ethnicity: { values: ["not_provided"] }, race: { values: ["white"] }, sex: { values: ["female", "male"] }, collection: "face_to_face",
   observed: { ethnicity: true, race: false, sex: false } }).success, "hmda: observation recorded for a face-to-face application; both sexes may be selected");
 
+// ---- 0.111.1: exported from the package, and an owner-occupied two-to-four unit property can carry rent
+const pkg = await import("../src/index"), schemasEntry = await import("../src/schemas");
+const names = ["MortgageApplication", "MortgageBorrower", "Declarations", "SubjectProperty", "RefinanceDetails", "GiftOrGrant", "OtherNewMortgage", "PostalAddress", "ApplicantIdentity", "GovernmentMonitoringAnswers", "HMDA_RACES", "ssnShapeOk", "itinShapeOk"];
+const missing = names.filter((k) => !(k in pkg) || !(k in schemasEntry));
+report(!missing.length, "package: the mortgage application's schemas are exported from the main and schemas entries", missing.join(", "));
+const duplex = structuredClone(hh) as { assets: Record<string, unknown>[] };
+Object.assign(duplex.assets[2], { intendedOccupancy: "primary", netMonthlyRentalIncomeCents: 90000 });
+report(Household.safeParse(duplex).success, "urla 3: an owner-occupied two-to-four unit home carries rental income");
+
 // ---- the sensitive blocks never reach a scenario or a household
 const scenarioKeys = Object.keys((Scenario as unknown as { shape?: Record<string, unknown> }).shape ?? (Scenario as unknown as { _def: { schema: { shape: Record<string, unknown> } } })._def.schema?.shape ?? {});
 report(scenarioKeys.length > 0 && !["identities", "governmentMonitoring", "mortgage", "residences", "employment"].some((k) => scenarioKeys.includes(k)), "privacy: a scenario has no identity, HMDA, mortgage, residence or employment field");

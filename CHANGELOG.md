@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.111.1 — The mortgage application, exported
+
+Published 2026-12-27. Patch: the package's exports and one rule loosened. 0.111.0 was never published to npm; install this. `bun add personal-finance-protocol@^0.111.1`.
+
+- **The mortgage application's schemas are exported** from the main and `schemas` entries: `MortgageApplication`, `MortgageBorrower`, `Declarations`, `SubjectProperty`, `RefinanceDetails`, `GiftOrGrant`, `OtherNewMortgage`, `PostalAddress`, `ApplicantIdentity`, `GovernmentMonitoringAnswers`, the `HMDA_*` lists, `ssnShapeOk` and `itinShapeOk`. 0.111.0 defined them but left them out of the package's entries.
+- **A home the owner lives in may carry net rental income.** 0.111.0 refused `netMonthlyRentalIncomeCents` on real estate owned whose intended occupancy is primary, but a two-to-four unit home the owner lives in, or one with an accessory dwelling unit, earns rent.
+- "I do not wish to provide" may still be selected beside an ethnicity, race or sex: the record keeps what the applicant checked, and Regulation C has the lender report what was selected. (Checked from memory: the regulation's text couldn't be fetched on 2026-12-27.)
+
 ## 0.111.0 — A mortgage application, natively
 
 Published 2026-12-27. Minor: new optional fields and blocks on the household and application, and three looser fields. Every record valid before is still valid. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.111.0`.
