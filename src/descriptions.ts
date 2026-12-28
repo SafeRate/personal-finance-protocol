@@ -719,6 +719,15 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       refs: "Ids, hashes, statuses, and dates. Never names, contact details, or figures from the application.",
       prevHash: "The previous entry's hash.", hash: "This entry's hash, over everything but itself.",
     } },
+  "handover-package": { title: "Handover package", description: "Experimental. What a custodian hands the custodian a person moves to (0.112.0): the household, every application, the signed mandates as received, and each document's path, size and SHA-256, signed by the exporting custodian. Never published.", fields: {
+      id: common.id, schemaVersion: common.schemaVersion,
+      custodian: "The exporting custodian, whose manifest keys sign the package.", recipient: "The receiving custodian, when the person named one.",
+      createdAt: "When it was made.", requestedBy: "The people who asked for the handover, each in the household.",
+      household: "The household, whole.", applications: "Every application for the household.",
+      mandates: "Every signed mandate held for these people, exactly as received, so each can still be verified.",
+      documents: "Each document: where its bytes are in the package, its media type, size in bytes and SHA-256, kind, whose data it holds and its applications.",
+      signature: "The exporting custodian's JWS over the package's canonical hash.", cosignatures: "The same claims signed by more of its keys, for a hybrid package." },
+    sensitivity: { household: "sensitive", applications: "sensitive", mandates: "sensitive", documents: "personal" } },
   "exam-package": { title: "Exam package", description: "Under review: not a compliance determination. What a lender gives an examiner who asks: every audit entry in a period, the trail's head, and who asked, signed with the lender's registry key so the examiner can check it and recompute the timelines.", fields: {
       id: common.id, schemaVersion: common.schemaVersion,
       providerId: "The lender whose trail it is.", request: "Who asked: the authority, its reference for the examination, and when.",

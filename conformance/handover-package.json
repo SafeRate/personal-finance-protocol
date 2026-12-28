@@ -1,0 +1,1239 @@
+{
+ "valid": [
+  {
+   "name": "householdApplicationAndConsents",
+   "record": {
+    "id": "example:handover-1",
+    "schemaVersion": "0.112.0",
+    "custodian": "example:custodian",
+    "recipient": "example:new-custodian",
+    "createdAt": "2026-12-27T18:00:00Z",
+    "requestedBy": [
+     "example:p_ana",
+     "example:p_ben"
+    ],
+    "household": {
+     "id": "example:hh_urla",
+     "schemaVersion": "0.111.0",
+     "people": [
+      {
+       "id": "example:p_ana",
+       "roles": [
+        "borrower"
+       ],
+       "name": {
+        "given": "Ana",
+        "family": "Example"
+       },
+       "alternateNames": [
+        {
+         "given": "Ana",
+         "family": "Sample"
+        }
+       ],
+       "languagePreferences": [
+        "es-US",
+        "en-US"
+       ],
+       "militaryService": {
+        "served": true,
+        "statuses": [
+         "retired_discharged_or_separated"
+        ],
+        "servedFrom": "2010-06-01",
+        "servedTo": "2016-05-31"
+       },
+       "residences": [
+        {
+         "kind": "current",
+         "address": {
+          "line1": "100 Example Ave",
+          "city": "Springfield",
+          "state": "IL",
+          "postalCode": "62701"
+         },
+         "housing": "rent",
+         "monthlyHousingCents": 165000,
+         "months": 18,
+         "from": "2025-06-01"
+        },
+        {
+         "kind": "former",
+         "address": {
+          "line1": "9 Sample St, Apt 2",
+          "city": "Springfield",
+          "state": "IL",
+          "postalCode": "62702"
+         },
+         "housing": "rent",
+         "months": 30,
+         "from": "2022-12-01",
+         "to": "2025-05-31"
+        },
+        {
+         "kind": "mailing",
+         "address": {
+          "line1": "PO Box 100",
+          "city": "Springfield",
+          "state": "IL",
+          "postalCode": "62705"
+         }
+        }
+       ]
+      },
+      {
+       "id": "example:p_ben",
+       "roles": [
+        "coborrower"
+       ],
+       "name": {
+        "given": "Ben",
+        "family": "Example"
+       },
+       "militaryService": {
+        "served": false
+       }
+      }
+     ],
+     "income": [
+      {
+       "id": "example:inc_base",
+       "personId": "example:p_ana",
+       "kind": "wage",
+       "subtype": "base",
+       "employmentId": "example:job_ana",
+       "monthlyCents": {
+        "value": 720000,
+        "asOf": "2026-12-20",
+        "recordedAt": "2026-12-27T12:00:00Z",
+        "source": {
+         "kind": "self_reported"
+        },
+        "verification": {
+         "status": "unverified"
+        }
+       },
+       "stated": {
+        "amountCents": 8640000,
+        "frequency": "annually"
+       }
+      },
+      {
+       "id": "example:inc_ot",
+       "personId": "example:p_ana",
+       "kind": "wage",
+       "subtype": "overtime",
+       "employmentId": "example:job_ana",
+       "monthlyCents": {
+        "value": 40000,
+        "asOf": "2026-12-20",
+        "recordedAt": "2026-12-27T12:00:00Z",
+        "source": {
+         "kind": "self_reported"
+        },
+        "verification": {
+         "status": "unverified"
+        }
+       }
+      },
+      {
+       "id": "example:inc_ben",
+       "personId": "example:p_ben",
+       "kind": "self_employment",
+       "employmentId": "example:job_ben",
+       "monthlyCents": {
+        "value": 510000,
+        "asOf": "2026-12-20",
+        "recordedAt": "2026-12-27T12:00:00Z",
+        "source": {
+         "kind": "self_reported"
+        },
+        "verification": {
+         "status": "unverified"
+        }
+       }
+      },
+      {
+       "personId": "example:p_ben",
+       "kind": "other",
+       "subtype": "va_compensation",
+       "monthlyCents": {
+        "value": 30000,
+        "asOf": "2026-12-20",
+        "recordedAt": "2026-12-27T12:00:00Z",
+        "source": {
+         "kind": "self_reported"
+        },
+        "verification": {
+         "status": "unverified"
+        }
+       },
+       "since": "2017-01-01"
+      }
+     ],
+     "employment": [
+      {
+       "id": "example:job_ana",
+       "personId": "example:p_ana",
+       "employerName": "Example Hospital",
+       "position": "Nurse",
+       "address": {
+        "line1": "1 Clinic Way",
+        "city": "Springfield",
+        "state": "IL",
+        "postalCode": "62703"
+       },
+       "phone": "+12175550100",
+       "current": true,
+       "startDate": "2021-03-01",
+       "lineOfWorkMonths": 96,
+       "employedByPartyToTransaction": false
+      },
+      {
+       "id": "example:job_ana_prior",
+       "personId": "example:p_ana",
+       "employerName": "Sample Clinic",
+       "current": false,
+       "startDate": "2016-07-01",
+       "endDate": "2021-02-15"
+      },
+      {
+       "id": "example:job_ben",
+       "personId": "example:p_ben",
+       "employerName": "Ben Example Carpentry",
+       "current": true,
+       "monthsAtEmployer": 52,
+       "selfEmployed": {
+        "ownershipShare": "25_pct_or_more",
+        "ownershipPct": 100,
+        "businessType": "sole_prop",
+        "monthsInBusiness": 52
+       }
+      }
+     ],
+     "obligations": [
+      {
+       "id": "example:ob_cs",
+       "personId": "example:p_ben",
+       "type": "child_support",
+       "monthlyPaymentCents": 45000,
+       "monthsRemaining": 40
+      }
+     ],
+     "assets": [
+      {
+       "id": "example:a_chk",
+       "kind": "account",
+       "accountId": "example:acct_chk"
+      },
+      {
+       "id": "example:a_em",
+       "kind": "other_asset",
+       "type": "earnest_money",
+       "holderIds": [
+        "example:p_ana",
+        "example:p_ben"
+       ],
+       "valueCents": {
+        "value": 500000,
+        "asOf": "2026-12-20",
+        "recordedAt": "2026-12-27T12:00:00Z",
+        "source": {
+         "kind": "self_reported"
+        },
+        "verification": {
+         "status": "unverified"
+        }
+       }
+      },
+      {
+       "id": "example:a_rental",
+       "kind": "property",
+       "propertyId": "example:prop_rental",
+       "postalAddress": {
+        "line1": "22 Sample Rd",
+        "city": "Springfield",
+        "state": "IL",
+        "postalCode": "62704"
+       },
+       "propertyType": "two_to_four_unit",
+       "units": 2,
+       "valuations": [
+        {
+         "valueCents": 31000000,
+         "effectiveDate": "2026-12-01",
+         "method": "owner_estimate"
+        }
+       ],
+       "holderIds": [
+        "example:p_ben"
+       ],
+       "ownershipPct": 50,
+       "status": "retained",
+       "intendedOccupancy": "investment",
+       "monthlyInsuranceTaxesDuesCents": 52000,
+       "monthlyRentalIncomeCents": 240000
+      }
+     ],
+     "accounts": [
+      {
+       "id": "example:acct_chk",
+       "holderIds": [
+        "example:p_ana"
+       ],
+       "institutionName": "Example Community Bank",
+       "family": "deposit",
+       "wrapper": "checking",
+       "balanceCents": {
+        "value": 4200000,
+        "asOf": "2026-12-20",
+        "recordedAt": "2026-12-27T12:00:00Z",
+        "source": {
+         "kind": "self_reported"
+        },
+        "verification": {
+         "status": "unverified"
+        }
+       },
+       "accountNumberLast4": "0001"
+      },
+      {
+       "id": "example:acct_card",
+       "holderIds": [
+        "example:p_ana"
+       ],
+       "institutionName": "Sample Card Co",
+       "family": "financing",
+       "wrapper": "card",
+       "balanceCents": {
+        "value": 120000,
+        "asOf": "2026-12-20",
+        "recordedAt": "2026-12-27T12:00:00Z",
+        "source": {
+         "kind": "self_reported"
+        },
+        "verification": {
+         "status": "unverified"
+        }
+       },
+       "monthlyPaymentCents": 4000,
+       "paidOffAtClosing": true
+      },
+      {
+       "id": "example:acct_auto",
+       "holderIds": [
+        "example:p_ben"
+       ],
+       "institutionName": "Example Auto Finance",
+       "family": "financing",
+       "wrapper": "installment",
+       "balanceCents": {
+        "value": 300000,
+        "asOf": "2026-12-20",
+        "recordedAt": "2026-12-27T12:00:00Z",
+        "source": {
+         "kind": "self_reported"
+        },
+        "verification": {
+         "status": "unverified"
+        }
+       },
+       "monthlyPaymentCents": 35000,
+       "monthsRemaining": 8,
+       "nonBorrowerOwnerName": "Cam Example"
+      },
+      {
+       "id": "example:acct_rental_mtg",
+       "holderIds": [
+        "example:p_ben"
+       ],
+       "institutionName": "Example Mortgage Servicer",
+       "family": "financing",
+       "wrapper": "mortgage",
+       "balanceCents": {
+        "value": 18000000,
+        "asOf": "2026-12-20",
+        "recordedAt": "2026-12-27T12:00:00Z",
+        "source": {
+         "kind": "self_reported"
+        },
+        "verification": {
+         "status": "unverified"
+        }
+       },
+       "monthlyPaymentCents": 140000,
+       "securesAssetIds": [
+        "example:a_rental"
+       ]
+      }
+     ]
+    },
+    "applications": [
+     {
+      "id": "example:app_urla",
+      "schemaVersion": "0.111.0",
+      "kind": "loan",
+      "householdRef": "example:hh_urla",
+      "scenarioRef": "example:sc_urla",
+      "providerId": "example:inst_wholesale",
+      "applicants": [
+       {
+        "personId": "example:p_ana",
+        "role": "primary"
+       },
+       {
+        "personId": "example:p_ben",
+        "role": "coborrower"
+       }
+      ],
+      "consent": {
+       "fields": [
+        "income",
+        "assets",
+        "employment",
+        "declarations"
+       ],
+       "grantedAt": "2026-12-27T15:00:00Z",
+       "ssn": true,
+       "dateOfBirth": true,
+       "governmentMonitoring": true,
+       "mandateIds": [
+        "example:m_ana",
+        "example:m_ben"
+       ]
+      },
+      "identities": [
+       {
+        "personId": "example:p_ana",
+        "taxpayerId": {
+         "kind": "ssn",
+         "value": "123456789"
+        },
+        "dateOfBirth": "1988-04-02"
+       },
+       {
+        "personId": "example:p_ben",
+        "taxpayerId": {
+         "kind": "itin",
+         "value": "912701234"
+        },
+        "dateOfBirth": "1986-09-15"
+       }
+      ],
+      "governmentMonitoring": {
+       "collected": true,
+       "applicants": [
+        {
+         "personId": "example:p_ana",
+         "ethnicity": {
+          "values": [
+           "hispanic_or_latino"
+          ],
+          "hispanicOrigins": [
+           "mexican",
+           "other_hispanic_or_latino"
+          ],
+          "otherHispanicOrigin": "Salvadoran"
+         },
+         "race": {
+          "values": [
+           "white"
+          ]
+         },
+         "sex": {
+          "values": [
+           "female"
+          ]
+         },
+         "collection": "email_or_internet"
+        },
+        {
+         "personId": "example:p_ben",
+         "ethnicity": {
+          "values": [
+           "not_provided"
+          ]
+         },
+         "race": {
+          "values": [
+           "asian",
+           "native_hawaiian_or_other_pacific_islander"
+          ],
+          "asian": [
+           "filipino"
+          ],
+          "pacificIslander": [
+           "guamanian_or_chamorro"
+          ]
+         },
+         "sex": {
+          "values": [
+           "not_provided"
+          ]
+         },
+         "collection": "email_or_internet"
+        }
+       ]
+      },
+      "mortgage": {
+       "mortgageType": "conventional",
+       "lienPosition": "first",
+       "borrowers": [
+        {
+         "personId": "example:p_ana",
+         "maritalStatus": "unmarried",
+         "unmarriedAddendum": {
+          "relationshipWithPropertyRights": true,
+          "type": "civil_union",
+          "state": "IL"
+         },
+         "dependents": {
+          "count": 1,
+          "ages": [
+           6
+          ]
+         },
+         "homeownershipEducation": {
+          "completed": true,
+          "completedOn": "2026-11-01",
+          "format": "internet",
+          "agencyId": "80000"
+         },
+         "housingCounseling": {
+          "completed": false
+         },
+         "rentHistory12Months": "on_time",
+         "declarations": {
+          "occupyAsPrimaryResidence": true,
+          "ownedPropertyInPast3Years": false,
+          "relationshipWithSeller": false,
+          "undisclosedBorrowedFunds": false,
+          "otherMortgageApplicationPending": false,
+          "newCreditPending": false,
+          "priorityLienPending": false,
+          "undisclosedCosignedDebt": false,
+          "outstandingJudgments": false,
+          "delinquentFederalDebt": false,
+          "partyToLawsuit": false,
+          "deedInLieuPast7Years": false,
+          "shortSalePast7Years": false,
+          "foreclosurePast7Years": false,
+          "bankruptcyPast7Years": true,
+          "bankruptcyChapters": [
+           "7"
+          ],
+          "bankruptcyEndedOn": "2021-08-10"
+         }
+        },
+        {
+         "personId": "example:p_ben",
+         "maritalStatus": "unmarried",
+         "declarations": {
+          "occupyAsPrimaryResidence": true,
+          "ownedPropertyInPast3Years": true,
+          "priorPropertyUse": "investment",
+          "priorPropertyTitle": "sole",
+          "relationshipWithSeller": false
+         }
+        }
+       ],
+       "property": {
+        "address": {
+         "line1": "500 Example Ln",
+         "city": "Springfield",
+         "state": "IL",
+         "postalCode": "62707"
+        },
+        "yearBuilt": 1998,
+        "mixedUse": false,
+        "construction": "site_built",
+        "attachment": "detached",
+        "project": "planned_unit_development",
+        "projectName": "Example Meadows",
+        "estate": "fee_simple",
+        "titleHeldIn": "Ana Example and Ben Example",
+        "mannerOfTitle": "joint_tenancy_with_right_of_survivorship",
+        "association": {
+         "name": "Example Meadows HOA",
+         "duesCents": 6000,
+         "frequency": "monthly"
+        },
+        "existingEnergyLien": "none"
+       },
+       "otherNewMortgages": [
+        {
+         "creditorName": "Example Housing Agency",
+         "lienPosition": "subordinate",
+         "monthlyPaymentCents": 0,
+         "amountCents": 1000000
+        }
+       ],
+       "gifts": [
+        {
+         "personId": "example:p_ana",
+         "type": "cash_gift",
+         "source": "relative",
+         "donorRelationship": "parent",
+         "deposited": true,
+         "valueCents": 1500000
+        }
+       ]
+      },
+      "status": "draft",
+      "events": [
+       {
+        "status": "draft",
+        "at": "2026-12-27T15:00:00Z",
+        "by": "shopper"
+       }
+      ]
+     }
+    ],
+    "mandates": [
+     {
+      "format": "jws",
+      "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6InBmLW1hbmRhdGUrand0Iiwia2lkIjoicGVyc29uLWtleSJ9.eyJpZCI6ImV4YW1wbGU6bV9hbmEiLCJ0eXBlIjoiZGF0YV9zaGFyaW5nX2NvbnNlbnQifQ.c2ln"
+     },
+     {
+      "format": "jws",
+      "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6InBmLW1hbmRhdGUrand0Iiwia2lkIjoicGVyc29uLWtleSJ9.eyJpZCI6ImV4YW1wbGU6bV9iZW4iLCJ0eXBlIjoiZGF0YV9zaGFyaW5nX2NvbnNlbnQifQ.c2ln"
+     }
+    ],
+    "documents": [
+     {
+      "id": "example:doc-1003",
+      "path": "documents/1003.pdf",
+      "mediaType": "application/pdf",
+      "bytes": 28,
+      "sha256": "4bcc1af80bd6ed7b5e3a50e9d561ce3416fc4fb25b36f8c975536afd3c3fc347",
+      "kind": "loan_application",
+      "people": [
+       "example:p_ana",
+       "example:p_ben"
+      ],
+      "applicationIds": [
+       "example:app_urla"
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "invalid": [
+  {
+   "name": "a consent whose mandate isn't in the package",
+   "expectIssue": "the mandate example:m_ben isn't in the package",
+   "record": {
+    "id": "example:handover-1",
+    "schemaVersion": "0.112.0",
+    "custodian": "example:custodian",
+    "recipient": "example:new-custodian",
+    "createdAt": "2026-12-27T18:00:00Z",
+    "requestedBy": [
+     "example:p_ana",
+     "example:p_ben"
+    ],
+    "household": {
+     "id": "example:hh_urla",
+     "schemaVersion": "0.111.0",
+     "people": [
+      {
+       "id": "example:p_ana",
+       "roles": [
+        "borrower"
+       ],
+       "name": {
+        "given": "Ana",
+        "family": "Example"
+       },
+       "alternateNames": [
+        {
+         "given": "Ana",
+         "family": "Sample"
+        }
+       ],
+       "languagePreferences": [
+        "es-US",
+        "en-US"
+       ],
+       "militaryService": {
+        "served": true,
+        "statuses": [
+         "retired_discharged_or_separated"
+        ],
+        "servedFrom": "2010-06-01",
+        "servedTo": "2016-05-31"
+       },
+       "residences": [
+        {
+         "kind": "current",
+         "address": {
+          "line1": "100 Example Ave",
+          "city": "Springfield",
+          "state": "IL",
+          "postalCode": "62701"
+         },
+         "housing": "rent",
+         "monthlyHousingCents": 165000,
+         "months": 18,
+         "from": "2025-06-01"
+        },
+        {
+         "kind": "former",
+         "address": {
+          "line1": "9 Sample St, Apt 2",
+          "city": "Springfield",
+          "state": "IL",
+          "postalCode": "62702"
+         },
+         "housing": "rent",
+         "months": 30,
+         "from": "2022-12-01",
+         "to": "2025-05-31"
+        },
+        {
+         "kind": "mailing",
+         "address": {
+          "line1": "PO Box 100",
+          "city": "Springfield",
+          "state": "IL",
+          "postalCode": "62705"
+         }
+        }
+       ]
+      },
+      {
+       "id": "example:p_ben",
+       "roles": [
+        "coborrower"
+       ],
+       "name": {
+        "given": "Ben",
+        "family": "Example"
+       },
+       "militaryService": {
+        "served": false
+       }
+      }
+     ],
+     "income": [
+      {
+       "id": "example:inc_base",
+       "personId": "example:p_ana",
+       "kind": "wage",
+       "subtype": "base",
+       "employmentId": "example:job_ana",
+       "monthlyCents": {
+        "value": 720000,
+        "asOf": "2026-12-20",
+        "recordedAt": "2026-12-27T12:00:00Z",
+        "source": {
+         "kind": "self_reported"
+        },
+        "verification": {
+         "status": "unverified"
+        }
+       },
+       "stated": {
+        "amountCents": 8640000,
+        "frequency": "annually"
+       }
+      },
+      {
+       "id": "example:inc_ot",
+       "personId": "example:p_ana",
+       "kind": "wage",
+       "subtype": "overtime",
+       "employmentId": "example:job_ana",
+       "monthlyCents": {
+        "value": 40000,
+        "asOf": "2026-12-20",
+        "recordedAt": "2026-12-27T12:00:00Z",
+        "source": {
+         "kind": "self_reported"
+        },
+        "verification": {
+         "status": "unverified"
+        }
+       }
+      },
+      {
+       "id": "example:inc_ben",
+       "personId": "example:p_ben",
+       "kind": "self_employment",
+       "employmentId": "example:job_ben",
+       "monthlyCents": {
+        "value": 510000,
+        "asOf": "2026-12-20",
+        "recordedAt": "2026-12-27T12:00:00Z",
+        "source": {
+         "kind": "self_reported"
+        },
+        "verification": {
+         "status": "unverified"
+        }
+       }
+      },
+      {
+       "personId": "example:p_ben",
+       "kind": "other",
+       "subtype": "va_compensation",
+       "monthlyCents": {
+        "value": 30000,
+        "asOf": "2026-12-20",
+        "recordedAt": "2026-12-27T12:00:00Z",
+        "source": {
+         "kind": "self_reported"
+        },
+        "verification": {
+         "status": "unverified"
+        }
+       },
+       "since": "2017-01-01"
+      }
+     ],
+     "employment": [
+      {
+       "id": "example:job_ana",
+       "personId": "example:p_ana",
+       "employerName": "Example Hospital",
+       "position": "Nurse",
+       "address": {
+        "line1": "1 Clinic Way",
+        "city": "Springfield",
+        "state": "IL",
+        "postalCode": "62703"
+       },
+       "phone": "+12175550100",
+       "current": true,
+       "startDate": "2021-03-01",
+       "lineOfWorkMonths": 96,
+       "employedByPartyToTransaction": false
+      },
+      {
+       "id": "example:job_ana_prior",
+       "personId": "example:p_ana",
+       "employerName": "Sample Clinic",
+       "current": false,
+       "startDate": "2016-07-01",
+       "endDate": "2021-02-15"
+      },
+      {
+       "id": "example:job_ben",
+       "personId": "example:p_ben",
+       "employerName": "Ben Example Carpentry",
+       "current": true,
+       "monthsAtEmployer": 52,
+       "selfEmployed": {
+        "ownershipShare": "25_pct_or_more",
+        "ownershipPct": 100,
+        "businessType": "sole_prop",
+        "monthsInBusiness": 52
+       }
+      }
+     ],
+     "obligations": [
+      {
+       "id": "example:ob_cs",
+       "personId": "example:p_ben",
+       "type": "child_support",
+       "monthlyPaymentCents": 45000,
+       "monthsRemaining": 40
+      }
+     ],
+     "assets": [
+      {
+       "id": "example:a_chk",
+       "kind": "account",
+       "accountId": "example:acct_chk"
+      },
+      {
+       "id": "example:a_em",
+       "kind": "other_asset",
+       "type": "earnest_money",
+       "holderIds": [
+        "example:p_ana",
+        "example:p_ben"
+       ],
+       "valueCents": {
+        "value": 500000,
+        "asOf": "2026-12-20",
+        "recordedAt": "2026-12-27T12:00:00Z",
+        "source": {
+         "kind": "self_reported"
+        },
+        "verification": {
+         "status": "unverified"
+        }
+       }
+      },
+      {
+       "id": "example:a_rental",
+       "kind": "property",
+       "propertyId": "example:prop_rental",
+       "postalAddress": {
+        "line1": "22 Sample Rd",
+        "city": "Springfield",
+        "state": "IL",
+        "postalCode": "62704"
+       },
+       "propertyType": "two_to_four_unit",
+       "units": 2,
+       "valuations": [
+        {
+         "valueCents": 31000000,
+         "effectiveDate": "2026-12-01",
+         "method": "owner_estimate"
+        }
+       ],
+       "holderIds": [
+        "example:p_ben"
+       ],
+       "ownershipPct": 50,
+       "status": "retained",
+       "intendedOccupancy": "investment",
+       "monthlyInsuranceTaxesDuesCents": 52000,
+       "monthlyRentalIncomeCents": 240000
+      }
+     ],
+     "accounts": [
+      {
+       "id": "example:acct_chk",
+       "holderIds": [
+        "example:p_ana"
+       ],
+       "institutionName": "Example Community Bank",
+       "family": "deposit",
+       "wrapper": "checking",
+       "balanceCents": {
+        "value": 4200000,
+        "asOf": "2026-12-20",
+        "recordedAt": "2026-12-27T12:00:00Z",
+        "source": {
+         "kind": "self_reported"
+        },
+        "verification": {
+         "status": "unverified"
+        }
+       },
+       "accountNumberLast4": "0001"
+      },
+      {
+       "id": "example:acct_card",
+       "holderIds": [
+        "example:p_ana"
+       ],
+       "institutionName": "Sample Card Co",
+       "family": "financing",
+       "wrapper": "card",
+       "balanceCents": {
+        "value": 120000,
+        "asOf": "2026-12-20",
+        "recordedAt": "2026-12-27T12:00:00Z",
+        "source": {
+         "kind": "self_reported"
+        },
+        "verification": {
+         "status": "unverified"
+        }
+       },
+       "monthlyPaymentCents": 4000,
+       "paidOffAtClosing": true
+      },
+      {
+       "id": "example:acct_auto",
+       "holderIds": [
+        "example:p_ben"
+       ],
+       "institutionName": "Example Auto Finance",
+       "family": "financing",
+       "wrapper": "installment",
+       "balanceCents": {
+        "value": 300000,
+        "asOf": "2026-12-20",
+        "recordedAt": "2026-12-27T12:00:00Z",
+        "source": {
+         "kind": "self_reported"
+        },
+        "verification": {
+         "status": "unverified"
+        }
+       },
+       "monthlyPaymentCents": 35000,
+       "monthsRemaining": 8,
+       "nonBorrowerOwnerName": "Cam Example"
+      },
+      {
+       "id": "example:acct_rental_mtg",
+       "holderIds": [
+        "example:p_ben"
+       ],
+       "institutionName": "Example Mortgage Servicer",
+       "family": "financing",
+       "wrapper": "mortgage",
+       "balanceCents": {
+        "value": 18000000,
+        "asOf": "2026-12-20",
+        "recordedAt": "2026-12-27T12:00:00Z",
+        "source": {
+         "kind": "self_reported"
+        },
+        "verification": {
+         "status": "unverified"
+        }
+       },
+       "monthlyPaymentCents": 140000,
+       "securesAssetIds": [
+        "example:a_rental"
+       ]
+      }
+     ]
+    },
+    "applications": [
+     {
+      "id": "example:app_urla",
+      "schemaVersion": "0.111.0",
+      "kind": "loan",
+      "householdRef": "example:hh_urla",
+      "scenarioRef": "example:sc_urla",
+      "providerId": "example:inst_wholesale",
+      "applicants": [
+       {
+        "personId": "example:p_ana",
+        "role": "primary"
+       },
+       {
+        "personId": "example:p_ben",
+        "role": "coborrower"
+       }
+      ],
+      "consent": {
+       "fields": [
+        "income",
+        "assets",
+        "employment",
+        "declarations"
+       ],
+       "grantedAt": "2026-12-27T15:00:00Z",
+       "ssn": true,
+       "dateOfBirth": true,
+       "governmentMonitoring": true,
+       "mandateIds": [
+        "example:m_ana",
+        "example:m_ben"
+       ]
+      },
+      "identities": [
+       {
+        "personId": "example:p_ana",
+        "taxpayerId": {
+         "kind": "ssn",
+         "value": "123456789"
+        },
+        "dateOfBirth": "1988-04-02"
+       },
+       {
+        "personId": "example:p_ben",
+        "taxpayerId": {
+         "kind": "itin",
+         "value": "912701234"
+        },
+        "dateOfBirth": "1986-09-15"
+       }
+      ],
+      "governmentMonitoring": {
+       "collected": true,
+       "applicants": [
+        {
+         "personId": "example:p_ana",
+         "ethnicity": {
+          "values": [
+           "hispanic_or_latino"
+          ],
+          "hispanicOrigins": [
+           "mexican",
+           "other_hispanic_or_latino"
+          ],
+          "otherHispanicOrigin": "Salvadoran"
+         },
+         "race": {
+          "values": [
+           "white"
+          ]
+         },
+         "sex": {
+          "values": [
+           "female"
+          ]
+         },
+         "collection": "email_or_internet"
+        },
+        {
+         "personId": "example:p_ben",
+         "ethnicity": {
+          "values": [
+           "not_provided"
+          ]
+         },
+         "race": {
+          "values": [
+           "asian",
+           "native_hawaiian_or_other_pacific_islander"
+          ],
+          "asian": [
+           "filipino"
+          ],
+          "pacificIslander": [
+           "guamanian_or_chamorro"
+          ]
+         },
+         "sex": {
+          "values": [
+           "not_provided"
+          ]
+         },
+         "collection": "email_or_internet"
+        }
+       ]
+      },
+      "mortgage": {
+       "mortgageType": "conventional",
+       "lienPosition": "first",
+       "borrowers": [
+        {
+         "personId": "example:p_ana",
+         "maritalStatus": "unmarried",
+         "unmarriedAddendum": {
+          "relationshipWithPropertyRights": true,
+          "type": "civil_union",
+          "state": "IL"
+         },
+         "dependents": {
+          "count": 1,
+          "ages": [
+           6
+          ]
+         },
+         "homeownershipEducation": {
+          "completed": true,
+          "completedOn": "2026-11-01",
+          "format": "internet",
+          "agencyId": "80000"
+         },
+         "housingCounseling": {
+          "completed": false
+         },
+         "rentHistory12Months": "on_time",
+         "declarations": {
+          "occupyAsPrimaryResidence": true,
+          "ownedPropertyInPast3Years": false,
+          "relationshipWithSeller": false,
+          "undisclosedBorrowedFunds": false,
+          "otherMortgageApplicationPending": false,
+          "newCreditPending": false,
+          "priorityLienPending": false,
+          "undisclosedCosignedDebt": false,
+          "outstandingJudgments": false,
+          "delinquentFederalDebt": false,
+          "partyToLawsuit": false,
+          "deedInLieuPast7Years": false,
+          "shortSalePast7Years": false,
+          "foreclosurePast7Years": false,
+          "bankruptcyPast7Years": true,
+          "bankruptcyChapters": [
+           "7"
+          ],
+          "bankruptcyEndedOn": "2021-08-10"
+         }
+        },
+        {
+         "personId": "example:p_ben",
+         "maritalStatus": "unmarried",
+         "declarations": {
+          "occupyAsPrimaryResidence": true,
+          "ownedPropertyInPast3Years": true,
+          "priorPropertyUse": "investment",
+          "priorPropertyTitle": "sole",
+          "relationshipWithSeller": false
+         }
+        }
+       ],
+       "property": {
+        "address": {
+         "line1": "500 Example Ln",
+         "city": "Springfield",
+         "state": "IL",
+         "postalCode": "62707"
+        },
+        "yearBuilt": 1998,
+        "mixedUse": false,
+        "construction": "site_built",
+        "attachment": "detached",
+        "project": "planned_unit_development",
+        "projectName": "Example Meadows",
+        "estate": "fee_simple",
+        "titleHeldIn": "Ana Example and Ben Example",
+        "mannerOfTitle": "joint_tenancy_with_right_of_survivorship",
+        "association": {
+         "name": "Example Meadows HOA",
+         "duesCents": 6000,
+         "frequency": "monthly"
+        },
+        "existingEnergyLien": "none"
+       },
+       "otherNewMortgages": [
+        {
+         "creditorName": "Example Housing Agency",
+         "lienPosition": "subordinate",
+         "monthlyPaymentCents": 0,
+         "amountCents": 1000000
+        }
+       ],
+       "gifts": [
+        {
+         "personId": "example:p_ana",
+         "type": "cash_gift",
+         "source": "relative",
+         "donorRelationship": "parent",
+         "deposited": true,
+         "valueCents": 1500000
+        }
+       ]
+      },
+      "status": "draft",
+      "events": [
+       {
+        "status": "draft",
+        "at": "2026-12-27T15:00:00Z",
+        "by": "shopper"
+       }
+      ]
+     }
+    ],
+    "mandates": [
+     {
+      "format": "jws",
+      "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6InBmLW1hbmRhdGUrand0Iiwia2lkIjoicGVyc29uLWtleSJ9.eyJpZCI6ImV4YW1wbGU6bV9hbmEiLCJ0eXBlIjoiZGF0YV9zaGFyaW5nX2NvbnNlbnQifQ.c2ln"
+     }
+    ],
+    "documents": [
+     {
+      "id": "example:doc-1003",
+      "path": "documents/1003.pdf",
+      "mediaType": "application/pdf",
+      "bytes": 28,
+      "sha256": "4bcc1af80bd6ed7b5e3a50e9d561ce3416fc4fb25b36f8c975536afd3c3fc347",
+      "kind": "loan_application",
+      "people": [
+       "example:p_ana",
+       "example:p_ben"
+      ],
+      "applicationIds": [
+       "example:app_urla"
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

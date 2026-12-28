@@ -16,10 +16,12 @@ import { propertyFactAttributeProblems, type AttributeDef } from "../protocol/pr
 import { normalPropertyFacts, propertyFactsClaims, PROPERTY_FACTS_TYP, type PropertyFactsT, type PropertyFactsInput } from "../protocol/propertyFactsRecord";
 import { normalQuote, quoteClaims, QUOTE_TYP, type QuoteToSign } from "../protocol/quoteClaims";
 import type { Quote } from "../core/quote";
+import { normalHandover, handoverClaims, HANDOVER_TYP, type HandoverPackage, type HandoverPackageInput } from "../protocol/handoverSchema";
 
 export * from "./core";
 export { propertyFactsClaims, normalPropertyFacts, PROPERTY_FACTS_TYP, PropertyFacts, PropertyFact, MATCH_PRECISION, type PropertyFactsT, type MatchPrecision, type PropertyFactsInput } from "../protocol/propertyFactsRecord";
 export { quoteClaims, quoteBody, normalQuote, QUOTE_TYP, type QuoteToSign } from "../protocol/quoteClaims";
+export { handoverClaims, handoverBody, normalHandover, handoverSensitiveFields, mandateIdOf, HANDOVER_TYP, HandoverPackage, HandoverDocument, type HandoverPackageInput } from "../protocol/handoverSchema";   // 0.112.0
 export { propertyFactAttributeIssues, propertyFactAttributeProblems, REGISTERED_ATTRIBUTES, type AttributeDef, type AttributeProblem } from "../protocol/propertyFactAttributes";
 
 export interface EdgeSigner extends RecordSigner {
@@ -36,6 +38,12 @@ export interface EdgeSigner extends RecordSigner {
    * SignerError `bad-quote`. A signed quote isn't a published record and never goes to a registry.
    */
   signQuote(q: QuoteToSign): Promise<Quote>;
+  /**
+   * Signs a custodian handover package (0.112.0), as signHandover does: read through the schema first, defaults filled
+   * in, so the hash matches what handoverIssues checks. The signer is the exporting custodian the package names; a
+   * package that doesn't parse is a SignerError `bad-handover`. Never published: it goes only to the receiving custodian.
+   */
+  signHandover(p: HandoverPackageInput): Promise<HandoverPackage>;
 }
 
 /**
@@ -59,6 +67,11 @@ export async function createEdgeSigner(keys: EdgeSignerKeys, published: readonly
       let normal: ReturnType<typeof normalQuote>;
       try { normal = normalQuote(q); } catch (e) { throw new SignerError("bad-quote", `the quote isn't valid: ${String((e as Error).message).slice(0, 600)}`); }
       return { ...normal, ...(await s.signClaims(QUOTE_TYP, quoteClaims(normal))) };
+    },
+    async signHandover(p) {
+      let normal: ReturnType<typeof normalHandover>;
+      try { normal = normalHandover(p); } catch (e) { throw new SignerError("bad-handover", `the handover package isn't valid: ${String((e as Error).message).slice(0, 600)}`); }
+      return { ...normal, ...(await s.signClaims(HANDOVER_TYP, handoverClaims(normal))) };
     },
   };
 }

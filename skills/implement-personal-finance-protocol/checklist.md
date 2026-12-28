@@ -1,7 +1,7 @@
-# Requirements checklist (v0.111)
+# Requirements checklist (v0.112)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 380 statements:
-2 SHOULD NOT, 137 MUST NOT, 63 MUST, 12 SHOULD, 45 REFUSED, 73 ONLY, 48 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 382 statements:
+2 SHOULD NOT, 138 MUST NOT, 63 MUST, 12 SHOULD, 45 REFUSED, 73 ONLY, 49 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-4e2de5`: A patch release (0.111.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-ac3dd2`: A patch release (0.112.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -523,6 +523,8 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **ONLY** `pfp-18-4ceae8`: The shopping service or publisher that holds a household's data keeps it, and releases it only under the person's consents.
 - [ ] **MUST NOT** `pfp-18-7eb758`: The project's registry holds only providers' published records, never borrower data.
 - [ ] **SHOULD** `pfp-18-6d23ac`: An implementation should say plainly to the people it serves which of these roles it plays.
+- [ ] **REQUIRED** `pfp-18-a93422`: It doesn't verify each mandate's own signature, which needs the person's keys; the receiving custodian verifies each with `verifyMandate` as it takes it in.
+- [ ] **MUST NOT** `pfp-18-d0318d`: A handover package is never published: it isn't in `PUBLISHABLE`, a registry refuses it, and it goes only to the custodian the person chose.
 - [ ] **SHOULD** `pfp-18-7b5298`: Implementations should offer TLS with a post-quantum hybrid key exchange (such as X25519MLKEM768) where their platform supports it.
 - [ ] **ONLY** `pfp-18-ea85d4`: Why not end to end: an encryption layer would protect data only from parties that hold no keys.
 - [ ] **SHOULD NOT** `pfp-18-18056c`: The names `encryptionKeys` (on manifests and provider profiles) and `encrypted` (for an envelope in place of a payload) are reserved for it, and implementations shouldn't use them for anything else.

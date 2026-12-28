@@ -143,7 +143,8 @@ export type SignerErrorCode =
   | "private-field-in-manifest" | "duplicate-kid" | "key-not-listed" | "key-mismatch" | "ambiguous-key"
   | "key-compromised" | "key-not-yet-valid" | "key-expired" | "bad-key-date"
   | "bad-token-type" | "bad-page" | "page-too-large" | "bad-attribute" | "bad-evidence" | "unregistered-value" | "misspelt-key-field"
-  | "bad-quote";   // 0.104.0
+  | "bad-quote"   // 0.104.0
+  | "bad-handover";   // 0.112.0
 /**
  * A signer's refusal (0.92.0): an Error, so existing catch blocks keep working, with a stable `code`. Its message names
  * kids, fields and dates only, never key material.

@@ -18,6 +18,7 @@ export * from "./keyBindings";
 export * from "./did";
 export * from "./prequal";
 export * from "./quoteSignature";
+export * from "./handover";   // 0.112.0
 export * from "./publicRecord";
 export * from "./serviceReach";
 export * from "./marketSearch";   // 0.110.0

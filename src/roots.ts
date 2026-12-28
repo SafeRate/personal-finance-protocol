@@ -36,6 +36,7 @@ import { PoppyMandateContent } from "./protocol/poppySchema";
 import { DeidentifiedApplication } from "./protocol/deidentified";
 import { CompetingOfferRequest, CompetingOfferResponse } from "./protocol/competing";
 import { AuditEntry, ExamPackage } from "./protocol/auditSchema";
+import { HandoverPackage } from "./protocol/handoverSchema";
 import { Event } from "./protocol/eventsSchema";
 import { Relationship } from "./protocol/relationships";
 import { PromptnessAttestation } from "./protocol/promptness";
@@ -125,6 +126,7 @@ const ROOT_TABLE = {
   "wire-instructions": { schema: WireInstructions, stability: "under_review" },
   "audit-entry": { schema: AuditEntry, stability: "under_review" },
   "exam-package": { schema: ExamPackage, stability: "under_review" },
+  "handover-package": { schema: HandoverPackage, stability: "experimental" },   // 0.112.0
   "promptness-attestation": { schema: PromptnessAttestation, stability: "experimental" },   // 0.103.0
 } as const satisfies Record<string, RootEntry>;
 /** Every record kind by its wire name, with its schema and how stable it is. */

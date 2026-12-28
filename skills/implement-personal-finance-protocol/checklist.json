@@ -1,11 +1,11 @@
 {
-  "schema": "0.111",
+  "schema": "0.112",
   "source": "https://personalfinanceprotocol.org/spec/",
   "requirements": [
     {
-      "id": "pfp-intro-4e2de5",
+      "id": "pfp-intro-ac3dd2",
       "level": "MUST NOT",
-      "text": "A patch release (0.111.x) never changes a schema.",
+      "text": "A patch release (0.112.x) never changes a schema.",
       "section": "intro",
       "heading": "Introduction",
       "anchor": "personal-finance-protocol",
@@ -3842,13 +3842,33 @@
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
+      "id": "pfp-18-a93422",
+      "level": "REQUIRED",
+      "text": "It doesn't verify each mandate's own signature, which needs the person's keys; the receiving custodian verifies each with `verifyMandate` as it takes it in.",
+      "section": "18",
+      "heading": "18. Security and privacy",
+      "anchor": "18-security-and-privacy",
+      "line": 1933,
+      "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
+    },
+    {
+      "id": "pfp-18-d0318d",
+      "level": "MUST NOT",
+      "text": "A handover package is never published: it isn't in `PUBLISHABLE`, a registry refuses it, and it goes only to the custodian the person chose.",
+      "section": "18",
+      "heading": "18. Security and privacy",
+      "anchor": "18-security-and-privacy",
+      "line": 1934,
+      "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
+    },
+    {
       "id": "pfp-18-7b5298",
       "level": "SHOULD",
       "text": "Implementations should offer TLS with a post-quantum hybrid key exchange (such as X25519MLKEM768) where their platform supports it.",
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1936,
+      "line": 1940,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -3858,7 +3878,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1937,
+      "line": 1941,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -3868,7 +3888,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1938,
+      "line": 1942,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -3878,7 +3898,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1939,
+      "line": 1943,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -3888,7 +3908,7 @@
       "section": "19",
       "heading": "19. Conformance",
       "anchor": "19-conformance",
-      "line": 1952,
+      "line": 1956,
       "url": "https://personalfinanceprotocol.org/spec/#19-conformance"
     },
     {
@@ -3898,7 +3918,7 @@
       "section": "19",
       "heading": "19. Conformance",
       "anchor": "19-conformance",
-      "line": 1952,
+      "line": 1956,
       "url": "https://personalfinanceprotocol.org/spec/#19-conformance"
     },
     {
@@ -3908,7 +3928,7 @@
       "section": "19",
       "heading": "19. Conformance",
       "anchor": "19-conformance",
-      "line": 1970,
+      "line": 1974,
       "url": "https://personalfinanceprotocol.org/spec/#19-conformance"
     }
   ]

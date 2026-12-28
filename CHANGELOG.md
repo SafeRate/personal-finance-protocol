@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.112.0 — Moving to another custodian, in one signed package
+
+Published 2026-12-27. Minor: a new record kind and the functions to sign and check it. Every record valid before is still valid. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.112.0`.
+
+- **`handover-package`** (experimental): what a custodian hands the custodian a person moves to (PROTOCOL section 18, "A person can take their data to another custodian"). It holds the household, every application, every signed mandate exactly as received, and each document's path, media type, size in bytes and SHA-256. It names the exporting custodian, the receiving one when the person named one, and the people who asked. The schema checks the references inside: each requester is in the household; each application is for it; each consent's mandates are in the package (read from each mandate's payload); each document's people and applications exist; and paths are unique and stay inside the package.
+- **Signing:** `signHandover` in Node (`protocol`), and `signHandover` on the edge signer (`personal-finance-protocol/signer`, a Worker without `nodejs_compat`). Both sign the same `pf-handover+jwt` claims (package id, custodian, recipient, created at and the canonical hash), hybrid. A package that doesn't parse is a `SignerError` `bad-handover`.
+- **Checking:** `handoverIssues(pkg, custodianKeys, at, { files })` in `personal-finance-protocol/verify` and `/verify/edge`. It checks the signature against the exporting custodian's pinned keys at the verifier's time, and that nothing changed or was added. Given the documents' bytes as a `Map<string, Uint8Array>` or a lookup function, it also checks that each document is present at its stated size and SHA-256 and that no unlisted file came with it. It returns `{ issues, sensitive, package }`: `sensitive` lists the taxpayer ids, dates of birth, HMDA answers, marital status and dependents, full account numbers, transactions and mandates inside.
+- No archive format is built in, so the package stays small and runs in browsers, Workers, Node and Bun: zip it, tar it or send it over HTTPS.
+- Each mandate's own signature is left to `verifyMandate` with the person's keys.
+- Never publishable: not in `PUBLISHABLE`, so a registry refuses it.
+- Out of scope, as decided: a per-field edit history, which stays the custodian's own audit trail.
+- New test suite: `test/handover.test.ts`.
+
 ## 0.111.1 — The mortgage application, exported
 
 Published 2026-12-27. Patch: the package's exports and one rule loosened. 0.111.0 was never published to npm; install this. `bun add personal-finance-protocol@^0.111.1`.
