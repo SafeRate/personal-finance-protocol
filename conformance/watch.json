@@ -249,6 +249,34 @@
         "expiresAt": "2027-12-28T00:00:00Z",
         "status": "active"
       }
+    },
+    {
+      "name": "fittedCurveValueCrossesAbove",
+      "record": {
+        "id": "example:w-fc10y",
+        "schemaVersion": "0.115.0",
+        "watch": {
+          "kind": "instrument",
+          "target": {
+            "indexId": "example:fitted-curve-10y"
+          },
+          "publisherId": "example:inst_markets",
+          "measure": "value",
+          "level": 4.5,
+          "direction": "crosses_above"
+        },
+        "channels": [
+          {
+            "kind": "email",
+            "to": "pat@home.example"
+          }
+        ],
+        "frequency": "immediate",
+        "once": false,
+        "createdAt": "2027-01-11T15:00:00Z",
+        "expiresAt": "2028-01-10T00:00:00Z",
+        "status": "active"
+      }
     }
   ],
   "invalid": [
@@ -643,6 +671,35 @@
         "once": false,
         "createdAt": "2026-12-28T15:00:00Z",
         "expiresAt": "2027-12-28T00:00:00Z",
+        "status": "active"
+      }
+    },
+    {
+      "name": "indexWatchedByYield",
+      "expectIssue": "an index is watched by its value, and only an index is",
+      "record": {
+        "id": "example:w-fc10y",
+        "schemaVersion": "0.115.0",
+        "watch": {
+          "kind": "instrument",
+          "target": {
+            "indexId": "example:fitted-curve-10y"
+          },
+          "publisherId": "example:inst_markets",
+          "measure": "yield",
+          "level": 4.5,
+          "direction": "crosses_above"
+        },
+        "channels": [
+          {
+            "kind": "email",
+            "to": "pat@home.example"
+          }
+        ],
+        "frequency": "immediate",
+        "once": false,
+        "createdAt": "2027-01-11T15:00:00Z",
+        "expiresAt": "2028-01-10T00:00:00Z",
         "status": "active"
       }
     }

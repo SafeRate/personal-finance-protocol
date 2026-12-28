@@ -8,6 +8,9 @@ import { quietUntil } from "../shopper";
 import { watchLink } from "../shopper";
 import { RateWatch, RateObservation, observationMeets, better, watchAlert, instrumentAlert, crossed, type RateWatchT, type RateObservationT, type InstrumentCrossing } from "../watches";
 import { InstrumentBenchmark, InstrumentPrice, benchmarkMemberOn, endOfDayFigure } from "../../core/instrument";
+import { ReferenceIndex, Observation } from "../../core/referenceIndex";
+type InstrumentDay = InstrumentCrossing["current"];
+const ns = (id: string) => id.split(":")[0];
 import { screenFinancingProduct } from "../../engine/evaluate";
 import { screenDepositProduct } from "../../engine/deposits";
 import type { ReferenceRouter } from "../router";
@@ -168,6 +171,7 @@ export const watchMethods = {
       const p = InstrumentPrice.safeParse(raw);
       if (!p.success) { problems.push(...zodIssues(p.error)); continue; }
       if (p.data.asOf > this.o.now().slice(0, 10)) { problems.push(`asOf: ${p.data.id} is for ${p.data.asOf}, after today`); continue; }
+      if (ns(p.data.id) !== ns(publisherId)) { problems.push(`${p.data.id} isn't in ${publisherId}'s namespace`); continue; }   // 0.115.0
       parsed.push(p.data);
     }
     parsed.sort((a, b) => a.asOf.localeCompare(b.asOf));   // oldest first, so a batch of days crosses in order
@@ -177,20 +181,61 @@ export const watchMethods = {
       const benchmarkId = "benchmarkId" in t.target ? t.target.benchmarkId : undefined;
       const b = benchmarkId ? this.benchmarks.get(`${publisherId}|${benchmarkId}`) : undefined;
       const instrumentId = "instrumentId" in t.target ? t.target.instrumentId : b ? benchmarkMemberOn(b, p.asOf) : undefined;
+      if (t.measure === "value") continue;
       const value = endOfDayFigure(p, t.measure);
       if (instrumentId !== p.instrumentId || value == null) continue;
-      const last = this.instrumentLast.get(w.id), day = { asOf: p.asOf, instrumentId, priceRecordId: p.id, value };
-      if (last && p.asOf <= last.asOf) continue;
-      this.instrumentLast.set(w.id, day);
-      if (!last || (t.measure === "price" && last.instrumentId !== instrumentId)) continue;   // the first day seen, or a price after a roll: where it starts
-      if (p.asOf < w.createdAt.slice(0, 10) || !crossed(t.direction, t.level, last.value, value)) continue;
-      const c: InstrumentCrossing = { watchIds: [w.id], publisherId, ...(benchmarkId ? { benchmarkId } : {}), measure: t.measure, level: t.level, direction: t.direction, current: day, previous: last };
-      const { subject, body } = instrumentAlert(c, watchLink(this.o.replySecret, this.o.portalUrl, w.id, w.expiresAt),
-        { publisher: this.institutions.get(publisherId)?.legalName, benchmark: b?.name });
-      this.instrumentCrossings.push(c);
-      this.sendWatch(w, subject, body, { crossing: c });
+      this.instrumentDay(w, { asOf: p.asOf, instrumentId, priceRecordId: p.id, value }, { benchmark: b?.name });
     }
     return problems;
+  },
+
+  /**
+   * 0.115.0: a publisher's signed observations of its reference indexes (one tenor of a fitted curve, say), for watches
+   * on an index's value. Each day is taken once, as first received: a later vintage for a day already seen (a
+   * restatement) is passed over, so it never fires an alert again or takes one back. The crossing cites the
+   * observation's id and vintage. `indexes` gives the indexes' names and units for the alert. An observation needs an
+   * id to be cited.
+   */
+  observeIndexValues(this: ReferenceRouter, publisherId: string, observations: unknown[], indexes: unknown[] = []): string[] {
+    const problems: string[] = [];
+    for (const raw of indexes) {
+      const x = ReferenceIndex.safeParse(raw);
+      if (!x.success) { problems.push(...zodIssues(x.error).map((i) => `index: ${i}`)); continue; }
+      this.indexes.set(`${publisherId}|${x.data.id}`, x.data);
+    }
+    const parsed: Observation[] = [];
+    for (const raw of observations) {
+      const o = Observation.safeParse(raw);
+      if (!o.success) { problems.push(...zodIssues(o.error)); continue; }
+      if (!o.data.id) { problems.push(`id: an observation of ${o.data.indexId} on ${o.data.observationDate} needs an id to be cited`); continue; }
+      if (ns(o.data.id) !== ns(publisherId) || ns(o.data.indexId) !== ns(publisherId)) { problems.push(`${o.data.id} (of ${o.data.indexId}) isn't in ${publisherId}'s namespace`); continue; }
+      if (o.data.observationDate > this.o.now().slice(0, 10)) { problems.push(`observationDate: ${o.data.id} is for ${o.data.observationDate}, after today`); continue; }
+      parsed.push(o.data);
+    }
+    parsed.sort((a, b) => a.observationDate.localeCompare(b.observationDate) || a.vintage - b.vintage);   // oldest day first, and its first vintage first
+    for (const o of parsed) for (const w of this.watches.values()) {
+      const t = w.watch;
+      if (t.kind !== "instrument" || t.publisherId !== publisherId || !("indexId" in t.target) || t.target.indexId !== o.indexId || !this.watchLive(w)) continue;
+      const x = this.indexes.get(`${publisherId}|${o.indexId}`);
+      this.instrumentDay(w, { asOf: o.observationDate, indexId: o.indexId, observationId: o.id!, vintage: o.vintage, value: o.value }, { index: x?.name, indexPercent: x ? x.unit === "percent" : undefined });
+    }
+    return problems;
+  },
+
+  /** One day's figure for an instrument watch: the first day seen starts it; a day no later than the last is passed over; a crossing fires. */
+  instrumentDay(this: ReferenceRouter, w: RateWatchT, day: InstrumentDay, names: { benchmark?: string; index?: string; indexPercent?: boolean }) {
+    const t = w.watch;
+    if (t.kind !== "instrument") return;
+    const last = this.instrumentLast.get(w.id);
+    if (last && day.asOf <= last.asOf) return;
+    this.instrumentLast.set(w.id, day);
+    if (!last || (t.measure === "price" && last.instrumentId !== day.instrumentId)) return;   // the first day seen, or a price after a roll: where it starts
+    if (day.asOf < w.createdAt.slice(0, 10) || !crossed(t.direction, t.level, last.value, day.value)) return;
+    const benchmarkId = "benchmarkId" in t.target ? t.target.benchmarkId : undefined;
+    const c: InstrumentCrossing = { watchIds: [w.id], publisherId: t.publisherId, ...(benchmarkId ? { benchmarkId } : {}), measure: t.measure, level: t.level, direction: t.direction, current: day, previous: last };
+    const { subject, body } = instrumentAlert(c, watchLink(this.o.replySecret, this.o.portalUrl, w.id, w.expiresAt), { publisher: this.institutions.get(t.publisherId)?.legalName, ...names });
+    this.instrumentCrossings.push(c);
+    this.sendWatch(w, subject, body, { crossing: c });
   },
 
   /** Sends the digests that are due: one a day, week or month per watch, with the best seen. Called from tick(). */

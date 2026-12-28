@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { ReferenceRouter } from "../src/protocol/router";
 import { RateWatch, InstrumentCrossing, instrumentCrossingIssues } from "../src/protocol/watches";
 import { InstrumentBenchmark, benchmarkMemberOn, endOfDayFigure } from "../src/core/instrument";
+import { ReferenceIndex, Observation } from "../src/core/referenceIndex";
 import { PUBLISHABLE } from "../src/protocol/recordClaims";
 import { validateRecord } from "../src/validate";
 
@@ -120,10 +121,49 @@ router.observeInstrumentPrices(PUB, [px(BILL, "2027-01-11", 3.98)]);
 report(router.instrumentCrossings.filter((c) => c.watchIds[0] === B1).length === 1 && router.watches.get(B1)!.status === "triggered", "bill: crossing below 4% fires, and a once-only watch is done");
 report(router.observeInstrumentPrices(PUB, [px(BILL, "2027-01-12", 3.9)]).some((i) => i.includes("after today")), "router: prices for a day after today are refused");
 
+
+// ---- 6. 0.115.0: a watch on a reference index's value (one tenor of a publisher's fitted curve), first published
+const FC = "example:fitted-curve-10y", IW = "example:w-fc10y";
+const fcIndex = { ...load("reference-index.json").valid[0].record, schemaVersion: "0.115.0", id: FC, publisherId: PUB, name: "Fitted curve, 10-year", revisable: true };
+const ob = (d: string, value: number, vintage = 1, over: object = {}) => ({ id: `example:fc10y-${d}-v${vintage}`, schemaVersion: "0.115.0", indexId: FC, observationDate: d, value, retrievedAt: `${d}T21:00:00Z`, sourceRole: "primary", vintage, ...over });
+report(ReferenceIndex.safeParse(fcIndex).success && ReferenceIndex.safeParse(load("reference-index.json").valid[0].record).success, "index: a publisher's own index under a namespaced id parses, and a bare public id still does");
+report(Observation.safeParse(ob("2027-01-11", 4.5)).success && Observation.safeParse(load("observation.json").valid[0].record).success, "index: an observation may carry its own id, and one without still parses");
+report(RateWatch.safeParse(watch(IW, { target: { indexId: FC }, measure: "value", level: 4.5, direction: "crosses_above" })).success, "index: a watch on the fitted curve's 10-year value");
+report(!RateWatch.safeParse(watch(IW, { target: { indexId: FC }, measure: "yield", level: 4.5, direction: "crosses_above" })).success
+  && !RateWatch.safeParse(watch(IW, { target: { instrumentId: OLD }, measure: "value", level: 4.5, direction: "crosses_above" })).success, "index: an index is watched by its value, and only an index is");
+day("2027-01-11");
+router.createWatch(watch(IW, { target: { indexId: FC }, measure: "value", level: 4.5, direction: "crosses_above" }) as never);
+report(router.observeIndexValues(PUB, [ob("2027-01-11", 4.47)], [fcIndex]).length === 0, "index: the first day seen is where it starts");
+router.observeIndexValues(PUB, [ob("2027-01-11", 4.6, 2)]);
+report(!router.instrumentCrossings.some((c) => c.watchIds[0] === IW), "index: a restatement of a day already seen (vintage 2 at 4.6%) is passed over");
+day("2027-01-12");
+const nI = notes.length;
+router.observeIndexValues(PUB, [ob("2027-01-12", 4.4, 2), ob("2027-01-12", 4.52, 1)]);
+const ci = router.instrumentCrossings.filter((c) => c.watchIds[0] === IW);
+report(ci.length === 1 && ci[0].current.value === 4.52 && ci[0].current.vintage === 1 && ci[0].current.observationId === "example:fc10y-2027-01-12-v1" && ci[0].previous.value === 4.47,
+  "index: the day's first-published value (vintage 1, 4.52%) crosses, even when a later vintage arrives in the same batch, citing the observation id and vintage", JSON.stringify(ci));
+const ia = notes.slice(nI).find((n) => n.to === "pat@home.example");
+report(!!ia && ia.body.includes("Fitted curve, 10-year was 4.52% on 2027-01-12") && ia.body.includes("observation example:fc10y-2027-01-12-v1 (vintage 1)") && ia.body.includes("not advice"),
+  "index: the alert names the index, the value, the day, the observation and its vintage, and that it isn't advice", ia?.body);
+report(InstrumentCrossing.safeParse(ci[0]).success && instrumentCrossingIssues(ci[0], { previous: ob("2027-01-11", 4.47) as never, current: ob("2027-01-12", 4.52) as never }).length === 0,
+  "index: the crossing checks against both days' observations");
+report(instrumentCrossingIssues(ci[0], { previous: ob("2027-01-11", 4.47) as never, current: ob("2027-01-12", 4.4, 2) as never }).some((i) => i.includes("vintage 2")),
+  "index: checked against a restated observation, the difference is caught");
+report(instrumentCrossingIssues(ci[0], { previous: ob("2027-01-11", 4.47) as never, current: ob("2027-01-12", 4.52, 1, { id: "other:fc10y-2027-01-12-v1" }) as never }).some((i) => i.includes("isn't example:inst_first_bank's")),
+  "index: an observation outside the named publisher's namespace is caught");
+router.observeIndexValues(PUB, [ob("2027-01-12", 4.4, 3), ob("2027-01-10", 4.3)]);
+report(router.instrumentCrossings.filter((c) => c.watchIds[0] === IW).length === 1 && router.watches.get(IW)!.status === "active", "index: a later restatement or an earlier day neither fires again nor takes the alert back");
+report(router.observeIndexValues(PUB, [ob("2027-01-12", 4.6, 1, { id: undefined })]).some((i) => i.includes("needs an id")), "index: an observation with no id can't be cited, so it's refused");
+report(router.observeIndexValues(PUB, [ob("2027-01-12", 4.6, 1, { id: "other:x", indexId: "other:fitted-curve-10y" })]).some((i) => i.includes("namespace")), "index: another publisher's observations aren't taken as this one's");
+report(router.observeInstrumentPrices(PUB, [{ ...px(OLD, "2027-01-12", 4.5), id: "other:px-1" }]).some((i) => i.includes("namespace")), "router: nor another publisher's prices");
+const crossingFx = load("instrument-crossing.json");
+report(crossingFx.valid.some((v: { name: string }) => v.name === "fittedCurveCrossesAbove"), "fixtures: an index crossing is a conformance fixture");
+
 // ---- 5. the verify/edge build
 const edge = await import("../dist/verify-edge.mjs" as string) as typeof import("../src/verify");
 report(edge.instrumentCrossingIssues(c1!, { previous: px(OLD, "2026-12-28", 4.47) as never, current: px(OLD, "2026-12-29", 4.53) as never }, before as never).length === 0
-  && edge.benchmarkMemberOn(rolled, "2027-01-04") === NEW && edge.InstrumentCrossing.safeParse(c1).success, "verify/edge: checks a crossing in a Worker");
+  && edge.benchmarkMemberOn(rolled, "2027-01-04") === NEW && edge.InstrumentCrossing.safeParse(c1).success
+  && edge.instrumentCrossingIssues(ci[0], { previous: ob("2027-01-11", 4.47) as never, current: ob("2027-01-12", 4.52) as never }).length === 0, "verify/edge: checks an instrument's and an index's crossing in a Worker");
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

@@ -45,6 +45,7 @@ import { personKeyFromBinding, type PersonKeyBindingT } from "./keyBindings";
 import { isDid, withinRecoveryWindow, type ResolvedDid } from "./did";
 import { type RateWatchT, type RateObservationT, type InstrumentCrossing as InstrumentCrossingT } from "./watches";
 import type { InstrumentBenchmark as InstrumentBenchmarkT } from "../core/instrument";
+import type { ReferenceIndex as ReferenceIndexT } from "../core/referenceIndex";
 import { type CreditReportT, type VerificationT, type UnderwritingFindingsT, type AppraisalT, type RateLockT } from "./underwriting";
 import { ApplicationStatus } from "../core/shopper";
 import { type ClosingDisclosureT, type ChangedCircumstanceT, type ClosingT, type WireInstructionsT } from "./closing";
@@ -1277,7 +1278,9 @@ export class ReferenceRouter {
   /** @internal */ watchSeen = new Set<string>();
   /** 0.114.0: each publisher's instrument benchmarks (publisherId|benchmarkId), and each instrument watch's last day seen. */
   /** @internal */ benchmarks = new Map<string, InstrumentBenchmarkT>();
-  /** @internal */ instrumentLast = new Map<string, { asOf: string; instrumentId: string; priceRecordId: string; value: number }>();
+  /** @internal */ instrumentLast = new Map<string, InstrumentCrossingT["current"]>();
+  /** 0.115.0: each publisher's reference indexes (publisherId|indexId), for index watches' alerts. */
+  /** @internal */ indexes = new Map<string, ReferenceIndexT>();
   /** The crossings instrument watches fired on, in order. */
   instrumentCrossings: InstrumentCrossingT[] = [];
 

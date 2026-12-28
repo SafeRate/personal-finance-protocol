@@ -193,6 +193,9 @@ export function checkPublish(input: unknown, publisher: (id: string) => Publishe
   else if (namespace(id) !== namespace(p.publisherId)) issues.push(`${p.publisherId} can't publish ${id}: the record's namespace isn't its own`);
   // a rating or a promptness attestation names the institution it's about, not its owner (0.103.0)
   if (typeof inst === "string" && inst !== p.publisherId && p.kind !== "rating" && p.kind !== "promptness-attestation") issues.push(`the record belongs to ${inst}, not ${p.publisherId}`);
+  // 0.115.0: a published index is its publisher's own (a bare public id like sofr_30d_avg has no namespace, so it's refused above), and its observations are in its namespace too
+  if (p.kind === "reference-index" && p.record.publisherId !== p.publisherId) issues.push(`the index is ${String(p.record.publisherId)}'s, not ${p.publisherId}'s`);
+  if (p.kind === "observation" && namespace(String(p.record.indexId ?? "")) !== namespace(p.publisherId)) issues.push(`${p.publisherId} publishes observations of its own indexes, not ${String(p.record.indexId)}`);
   if (p.kind === "relationship" && schema.success) issues.push(...relationshipPublishIssues(p.publisherId, p.record as RelationshipT));
   if (p.kind === "rating") {
     // the rater's opinion, by the rater's own published methodology

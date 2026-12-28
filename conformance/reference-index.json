@@ -81,6 +81,46 @@
         },
         "status": "active"
       }
+    },
+    {
+      "name": "publishersOwnFittedCurve",
+      "record": {
+        "id": "example:fitted-curve-10y",
+        "name": "Fitted curve, 10-year",
+        "publisherId": "example:inst_markets",
+        "methodologyUrl": "https://www.newyorkfed.org/markets/reference-rates/sofr-averages-and-index",
+        "unit": "percent",
+        "frequency": "business_daily",
+        "calendar": "us_govt_securities",
+        "expectedPublication": "08:00 America/New_York",
+        "revisable": true,
+        "identifiers": [
+          {
+            "scheme": "fred",
+            "value": "SOFR30DAYAVG"
+          }
+        ],
+        "sources": [
+          {
+            "role": "primary",
+            "url": "https://markets.newyorkfed.org/api/rates/all/latest.json",
+            "format": "json"
+          },
+          {
+            "role": "mirror",
+            "url": "https://fred.stlouisfed.org/series/SOFR30DAYAVG",
+            "format": "csv",
+            "seriesKey": "SOFR30DAYAVG"
+          }
+        ],
+        "license": {
+          "termsUrl": "https://www.newyorkfed.org/markets/reference-rates/additional-information-about-reference-rates",
+          "attribution": "Source: Federal Reserve Bank of New York",
+          "redistribution": "attribution_required"
+        },
+        "status": "active",
+        "schemaVersion": "0.115.0"
+      }
     }
   ],
   "invalid": [

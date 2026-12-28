@@ -137,7 +137,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
   },
   "reference-index": {
     title: "Reference index", description: "A published rate or index (SOFR, prime, CMT, CPI-U, a publisher's own index). Products reference it by its well-known id.",
-    fields: { schemaVersion: common.schemaVersion, id: "Well-known index id, bare snake_case (e.g. sofr_30d_avg).", name: "Name.", description: "Description.",
+    fields: { schemaVersion: common.schemaVersion, id: "Well-known index id, bare snake_case (e.g. sofr_30d_avg), or from 0.115.0 a publisher's own index under a record id in its namespace (e.g. example:fitted-curve-10y), the only form a registry publishes.", name: "Name.", description: "Description.",
       publisherId: "Publisher's record id.", methodologyUrl: "Methodology page.", unit: "percent or index_level.", frequency: "Publication frequency.",
       calendar: "Publication calendar.", expectedPublication: "Expected publication time.", revisable: "Whether published values are revised.",
       identifiers: "Codes at FRED, BLS, NY Fed, Treasury, H.15.", sources: "Fetch sources; one primary.", license: "Redistribution terms and attribution.",
@@ -145,7 +145,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
   },
   observation: {
     title: "Observation", description: "One published value of a reference index, with when it was true and when it was known.",
-    fields: { schemaVersion: common.schemaVersion, indexId: "Reference index id.", observationDate: "Date the value applies to.", value: "Published value.",
+    fields: { id: "Its own id, in the publisher's namespace, one per vintage, so a published observation can be filed and cited (0.115.0).", schemaVersion: common.schemaVersion, indexId: "Reference index id.", observationDate: "Date the value applies to.", value: "Published value.",
       publishedAt: "When the publisher released it.", retrievedAt: "When it was fetched.", sourceRole: "primary or mirror.", vintage: "Revision number.", sourceHash: "Digest of the source payload. From 0.61.0 it names its algorithm (sha256:<hex>, ...)." },
   },
   scenario: {

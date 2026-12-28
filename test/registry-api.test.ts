@@ -245,6 +245,20 @@ report((await call("GET", "/v1/registry/records/example%3Anothing")).status === 
   report(roth.status === 200 && (roth.body.results as { productId: string }[]).some((r) => r.productId === "example:acct-1"), "investment products: found by account type and opening amount", JSON.stringify(roth.body).slice(0, 300));
   const hsa = await call("POST", "/v1/registry/investment-products/search", { wrapper: "hsa" });
   report(hsa.status === 200 && !(hsa.body.results as { productId: string }[]).some((r) => r.productId === "example:acct-1"), "investment products: an account type it doesn't offer leaves it out");
+  // 0.115.0: a publisher's own index and its observations, publishable; another's, or a bare public id, aren't
+  const idx = { ...fx("reference-index"), schemaVersion: "0.115.0", id: "example:fitted-curve-10y", publisherId: LENDER, name: "Fitted curve, 10-year" };
+  const pi = await pubAs("reference-index", idx);
+  report(pi.status === 201, "indexes: a publisher's own index, under a record id in its namespace, is publishable from 0.115.0", JSON.stringify(pi.body).slice(0, 300));
+  report((await pubAs("reference-index", { ...idx, id: "fitted_curve_10y" })).status !== 201, "indexes: a bare public id isn't in any publisher's namespace, so it isn't published");
+  report((await pubAs("reference-index", { ...idx, id: "example:fitted-curve-2y", publisherId: "example:inst_other" })).status !== 201, "indexes: an index naming another publisher isn't published");
+  const ob = { id: "example:fc10y-2026-12-28-v1", schemaVersion: "0.115.0", indexId: idx.id, observationDate: "2026-12-28", value: 4.47, retrievedAt: "2026-12-28T21:00:00Z", sourceRole: "primary", vintage: 1 };
+  const po = await pubAs("observation", ob);
+  report(po.status === 201, "indexes: its signed daily observation is publishable", JSON.stringify(po.body).slice(0, 300));
+  const bm = { id: "example:on-the-run-10y", schemaVersion: "0.114.0", name: "10-year note (on the run)", rule: "The latest 10-year note, from its issue date.", members: [{ instrumentId: "example:ust-note-x", from: "2026-11-15" }] };
+  report((await pubAs("instrument-benchmark", bm)).status === 201, "benchmarks: an instrument benchmark is hosted (0.115.0; 0.114.0 made it publishable but the registry didn't host it)");
+  report((await pubAs("observation", { ...ob, id: "example:sofr-obs", indexId: "sofr_30d_avg" })).status !== 201, "indexes: an observation of an index not its own isn't published");
+  const { id: _noId, ...anon } = ob;
+  report((await pubAs("observation", anon)).status !== 201, "indexes: an observation with no id isn't published");
 }
 
 // ---- 5. the lender rotates its key: the registry fetches the manifest again once its copy is an hour old

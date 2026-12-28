@@ -1,7 +1,7 @@
-# Requirements checklist (v0.114)
+# Requirements checklist (v0.115)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 385 statements:
-2 SHOULD NOT, 140 MUST NOT, 63 MUST, 12 SHOULD, 45 REFUSED, 74 ONLY, 49 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 389 statements:
+2 SHOULD NOT, 142 MUST NOT, 63 MUST, 12 SHOULD, 47 REFUSED, 74 ONLY, 49 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-49164b`: A patch release (0.114.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-ac0eb5`: A patch release (0.115.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -267,6 +267,10 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **MUST NOT** `pfp-9-876eac`: A yield computed from the bid or offer isn't the official end-of-day figure and is never read;
 - [ ] **MUST NOT** `pfp-9-4ac45f`: The protocol never suggests a level.
 - [ ] **ONLY** `pfp-9-628581`: A watch that keeps going (`once: false`) fires again only after the figure goes back and crosses again.
+- [ ] **MUST NOT** `pfp-9-473792`: An index has a constant maturity, so it never rolls.
+- [ ] **REFUSED** `pfp-9-0ab6cc`: A registry refuses an index that names another publisher, and an observation of an index outside the publisher's namespace.
+- [ ] **MUST NOT** `pfp-9-74f373`: For a revisable index, a watch takes each day once, as first received (the first vintage, when a batch holds several): the crossing cites the observation's id and vintage, and a later restatement never fires an alert again or takes one back.
+- [ ] **REFUSED** `pfp-9-891c30`: A hub refuses an observation with no id, since it couldn't be cited, and any record outside the publisher's namespace.
 
 ## [9. Quote requests and responses › Finding providers and products](https://personalfinanceprotocol.org/spec/#finding-providers-and-products)
 

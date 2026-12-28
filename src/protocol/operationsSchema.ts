@@ -22,6 +22,7 @@ import { CreditReport, Verification, UnderwritingFindings, Appraisal, RateLock }
 import { ClosingDisclosure, ChangedCircumstance, Closing, WireInstructions, Tolerance } from "./closingSchema";
 import { RateWatch, RateObservation } from "./watchesSchema";
 import { InstrumentPrice, InstrumentBenchmark } from "../core/instrument";
+import { ReferenceIndex, Observation } from "../core/referenceIndex";
 import { PersonKeyBinding } from "./keyBindingsSchema";
 import { CompetingOfferRequest, CompetingOfferResponse } from "./competing";
 import { AuditEntry, ExamPackage, LENDER_ACTIONS } from "./auditSchema";
@@ -243,9 +244,13 @@ export const OPERATIONS = {
     request: z.object({}), response: z.object({ watches: z.array(RateWatch) }) },
   observe_prices: { capability: "org.personalfinanceprotocol.watches", rest: "POST /watches/observations", mutating: true,
     request: z.object({ observations: z.array(RateObservation).min(1) }), response: z.object({ accepted: z.number().int() }) },
-  // 0.114.0: a publisher's signed end-of-day instrument prices, and the benchmarks they resolve by, for instrument watches
+  // 0.114.0: a publisher's signed end-of-day instrument prices, and the benchmarks they resolve by, for instrument watches;
+  // 0.115.0: or its signed index observations, and the indexes, for watches on an index's value
   observe_instrument_prices: { capability: "org.personalfinanceprotocol.watches", rest: "POST /watches/instrument-prices", mutating: true,
-    request: z.object({ publisherId: RecordId, prices: z.array(InstrumentPrice).min(1), benchmarks: z.array(InstrumentBenchmark).optional() }), response: z.object({ accepted: z.number().int() }) },
+    request: z.object({ publisherId: RecordId, prices: z.array(InstrumentPrice).optional(), benchmarks: z.array(InstrumentBenchmark).optional(),
+      observations: z.array(Observation).optional(), indexes: z.array(ReferenceIndex).optional() })
+      .refine((r) => (r.prices?.length ?? 0) + (r.observations?.length ?? 0) > 0, "prices or observations"),
+    response: z.object({ accepted: z.number().int() }) },
   // closing (under review)
   issue_closing_disclosure: { capability: "org.personalfinanceprotocol.closing", rest: "POST /applications/{closingDisclosure.applicationId}/closing-disclosures", mutating: true,
     request: z.object({ closingDisclosure: ClosingDisclosure }), response: z.object({ closingDisclosureId: RecordId }) },

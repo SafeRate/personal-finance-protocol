@@ -19,12 +19,19 @@ export type WatchMetric = keyof typeof WATCH_METRICS;
 /** 0.114.0: what an instrument watch watches. The level is the person's own: the protocol never suggests one. */
 export const InstrumentWatchTarget = z.object({
   kind: z.literal("instrument"),
-  /** One instrument, or a benchmark that rolls from one instrument to the next (an instrument-benchmark record's id, e.g. "us-treasury:on-the-run:10y"). */
-  target: z.union([z.strictObject({ instrumentId: RecordId }), z.strictObject({ benchmarkId: RecordId })]),
-  /** Whose signed instrument-price (and instrument-benchmark) records it reads: one publisher, so every day compares like with like. */
+  /**
+   * One instrument, a benchmark that rolls from one instrument to the next (an instrument-benchmark record's id, e.g.
+   * "us-treasury:on-the-run:10y"), or (0.115.0) a reference index, such as one tenor of a publisher's fitted curve,
+   * which has a constant maturity and so never rolls.
+   */
+  target: z.union([z.strictObject({ instrumentId: RecordId }), z.strictObject({ benchmarkId: RecordId }), z.strictObject({ indexId: z.string().min(1) })]),
+  /** Whose signed records it reads (instrument-price and instrument-benchmark, or observation): one publisher, so every day compares like with like. */
   publisherId: RecordId,
-  /** yield: the yield to maturity computed from the end-of-day price, in percent. price: the end-of-day price, per 100 of face. */
-  measure: z.enum(["yield", "price"]),
+  /**
+   * yield: the yield to maturity computed from the end-of-day price, in percent. price: the end-of-day price, per 100 of
+   * face. value (0.115.0, an index target only): the index's observed value for the day, as first published.
+   */
+  measure: z.enum(["yield", "price", "value"]),
   level: z.number(),
   /** Fires when the figure moves from one side of the level to at or past it: from below to at or above, or from above to at or below. */
   direction: z.enum(["crosses_above", "crosses_below"]),
@@ -67,6 +74,7 @@ export const RateWatch = z.object({
   if (w.watch.kind === "instrument") {
     if (w.scenario) ctx.addIssue({ code: "custom", path: ["scenario"], message: "an instrument watch has no scenario" });
     if (w.frequency !== "immediate") ctx.addIssue({ code: "custom", path: ["frequency"], message: "an instrument watch fires when a day's figure crosses its level (immediate)" });
+    if (("indexId" in w.watch.target) !== (w.watch.measure === "value")) ctx.addIssue({ code: "custom", path: ["watch", "measure"], message: "an index is watched by its value, and only an index is" });
     if (w.watch.measure === "price" && !(w.watch.level > 0)) ctx.addIssue({ code: "custom", path: ["watch", "level"], message: "a price level is above 0" });
   } else if (!w.scenario) ctx.addIssue({ code: "custom", path: ["scenario"], message: "a watch on products has a scenario" });
   if (w.watch.kind === "threshold" && WATCH_METRICS[w.watch.metric] !== w.watch.direction)
@@ -113,12 +121,24 @@ export type RateObservationT = z.infer<typeof RateObservation>;
  * before it on the other side, each with the id of the publisher's signed instrument-price record it came from, so a
  * receiver can check both against the publisher's records (instrumentCrossingIssues).
  */
-const CrossingDay = z.object({ asOf: IsoDate, instrumentId: RecordId, priceRecordId: RecordId, value: z.number() });
+/**
+ * One day: an instrument's, with its instrument-price record; or (0.115.0) an index's, with the observation it came
+ * from and that observation's vintage (the value as first published that day: a later restatement changes nothing).
+ */
+const CrossingDay = z.object({
+  asOf: IsoDate, value: z.number(),
+  instrumentId: RecordId.optional(), priceRecordId: RecordId.optional(),
+  indexId: z.string().min(1).optional(), observationId: RecordId.optional(), vintage: z.number().int().min(1).optional(),
+}).superRefine((d, ctx) => {
+  const instrument = d.instrumentId != null && d.priceRecordId != null, index = d.indexId != null && d.observationId != null && d.vintage != null;
+  if (instrument === index || (instrument && (d.indexId != null || d.observationId != null || d.vintage != null)) || (index && (d.instrumentId != null || d.priceRecordId != null)))
+    ctx.addIssue({ code: "custom", path: [], message: "a day is an instrument's (instrumentId, priceRecordId) or an index's (indexId, observationId, vintage)" });
+});
 export const InstrumentCrossing = z.object({
   watchIds: z.array(RecordId).min(1),
   publisherId: RecordId,
   benchmarkId: RecordId.optional(),
-  measure: z.enum(["yield", "price"]),
+  measure: z.enum(["yield", "price", "value"]),
   level: z.number(),
   direction: z.enum(["crosses_above", "crosses_below"]),
   /** The day the figure crossed. */
@@ -129,7 +149,11 @@ export const InstrumentCrossing = z.object({
   const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
   if (!(c.previous.asOf < c.current.asOf)) issue(["previous", "asOf"], "the day before comes before the day it crossed");
   if (!crossed(c.direction, c.level, c.previous.value, c.current.value)) issue(["current", "value"], `the figure didn't cross ${c.level} ${c.direction === "crosses_above" ? "upward" : "downward"}`);
-  if (!c.benchmarkId && c.previous.instrumentId !== c.current.instrumentId) issue(["previous", "instrumentId"], "without a benchmark, both days are the same instrument");
+  if (c.measure === "value") {
+    if (!c.current.indexId || c.previous.indexId !== c.current.indexId) issue(["previous", "indexId"], "an index's value: both days are the same index");
+    if (c.benchmarkId) issue(["benchmarkId"], "an index doesn't roll: no benchmark");
+  } else if (!c.current.instrumentId || !c.previous.instrumentId) issue(["current", "instrumentId"], "a yield or price is an instrument's");
+  else if (!c.benchmarkId && c.previous.instrumentId !== c.current.instrumentId) issue(["previous", "instrumentId"], "without a benchmark, both days are the same instrument");
   if (c.measure === "price" && c.previous.instrumentId !== c.current.instrumentId) issue(["previous", "instrumentId"], "prices of two instruments aren't compared: a benchmark's roll starts the price over");
 });
 export type InstrumentCrossing = z.infer<typeof InstrumentCrossing>;

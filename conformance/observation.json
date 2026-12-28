@@ -10,6 +10,20 @@
         "retrievedAt": "2026-11-16T13:05:00Z",
         "sourceRole": "primary"
       }
+    },
+    {
+      "name": "publishedObservationWithId",
+      "record": {
+        "indexId": "example:fitted-curve-10y",
+        "observationDate": "2027-01-12",
+        "value": 4.52,
+        "publishedAt": "2027-01-12T21:00:00Z",
+        "retrievedAt": "2027-01-12T21:05:00Z",
+        "sourceRole": "primary",
+        "id": "example:fc10y-2027-01-12-v1",
+        "schemaVersion": "0.115.0",
+        "vintage": 1
+      }
     }
   ],
   "invalid": [

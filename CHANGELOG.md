@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.115.0 — Watching a fitted curve
+
+Published 2026-12-28. Minor: an instrument watch may target a reference index, and a publisher's own indexes and observations become publishable. Every record valid before is still valid. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.115.0`.
+
+- **Index targets.** An instrument watch's target may be `{ indexId }`, watched by `measure: "value"` (an index by its value, and only an index). Use it for one tenor of a publisher's fitted yield curve, which has a constant maturity and never rolls.
+- **First published, never restated.** A watch takes each day once, as first received (the first vintage, when a batch holds several). The crossing cites the observation's `observationId` and `vintage`. A later restatement, or an earlier day arriving late, never fires an alert again or takes one back.
+- **A reference index may be a publisher's own**, under a record id in its namespace (`example:fitted-curve-10y`). Bare public ids (`sofr_30d_avg`) stay valid.
+- **An observation may carry its own `id`**, one per vintage.
+- **`reference-index` and `observation` are publishable.** A registry refuses an index that names another publisher, a bare id (it's in no publisher's namespace), an observation of an index outside the publisher's namespace, and an observation with no id.
+- **Publisher binding.** A hub's `observe_instrument_prices` now also takes `observations` and `indexes`. It refuses an observation with no id (it couldn't be cited) and any price or observation outside the publisher's namespace. `instrumentCrossingIssues` checks an index crossing against both days' observations (id, index, day, vintage, value) and that both records are the named publisher's.
+- **The registry Worker hosts `instrument-benchmark`.** 0.114.0 made it publishable but the hosted list missed it. It also hosts `reference-index` and `observation`.
+- `instrument-benchmark`'s `name` and `rule` are `PlainText`, as the auditor suggested.
+
 ## 0.114.0 — Watching the 10-year, or any instrument
 
 Published 2026-12-28. Minor: a new watch kind, two new record kinds and one operation. Every record valid before is still valid. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.114.0`.

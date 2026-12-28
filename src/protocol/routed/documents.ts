@@ -247,11 +247,11 @@ const observe_prices: Adapter = (ctx) => {
  * a publisher (a shopping service or registry) any publisher's it has checked.
  */
 const observe_instrument_prices: Adapter = (ctx) => {
-  const { publisherId, prices, benchmarks } = req<"observe_instrument_prices">(ctx);
+  const { publisherId, prices = [], benchmarks = [], observations = [], indexes = [] } = req<"observe_instrument_prices">(ctx);
   const p = me(ctx);
   if (p.role === "provider" && publisherId !== p.subjectId) return { forbidden: `a provider reports its own prices, not ${publisherId}'s` };
-  const problems = ctx.router.observeInstrumentPrices(publisherId, prices, benchmarks ?? []);
-  return problems.length ? { refused: problems } : { ok: { accepted: prices.length } };
+  const problems = [...ctx.router.observeInstrumentPrices(publisherId, prices, benchmarks), ...ctx.router.observeIndexValues(publisherId, observations, indexes)];
+  return problems.length ? { refused: problems } : { ok: { accepted: prices.length + observations.length } };
 };
 
 export const DOCUMENTS: Adapters = {

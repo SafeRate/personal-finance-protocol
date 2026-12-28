@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.114`.** A patch release (0.114.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.115`.** A patch release (0.115.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -209,7 +209,7 @@ A `{placeholder}` in a REST path names the request field it carries. It is dotte
 | `update_watch` | `PATCH /watches/{watchId}` | yes | the shopper or publisher that created the watch; `finance:apply`. From 0.103.0 it changes channels, cadence, quiet hours and expiry too, checked as `create_watch` checks a new watch |
 | `list_watches` | `GET /watches` | no | the caller's own watches (0.103.0); `finance:read` |
 | `observe_prices` | `POST /watches/observations` | yes | the publisher or provider pricing the watches' scenarios |
-| `observe_instrument_prices` | `POST /watches/instrument-prices` | yes | a publisher's signed end-of-day instrument prices and benchmarks, for instrument watches (0.114.0); a provider reports only its own; `finance:publish` |
+| `observe_instrument_prices` | `POST /watches/instrument-prices` | yes | a publisher's signed end-of-day instrument prices and benchmarks, or (0.115.0) its signed index observations and indexes, for instrument watches (0.114.0); a provider reports only its own; `finance:publish` |
 | `issue_closing_disclosure` | `POST /applications/{closingDisclosure.applicationId}/closing-disclosures` | yes | versions in order; E-SIGN consents for electronic delivery (under review) |
 | `record_changed_circumstance` | `POST /applications/{changedCircumstance.applicationId}/changed-circumstances` | yes | the provider (under review) |
 | `schedule_closing` | `PUT /closings/{closing.id}` | yes | the provider (under review) |
@@ -1135,7 +1135,9 @@ An eligibility watch is checked again whenever the products change. It alerts wh
 
 It fires when a day's figure moves from one side of the level to at or past it, compared with the last day seen: once per crossing, not every day the figure stays past it. A watch that keeps going (`once: false`) fires again only after the figure goes back and crosses again. The first day seen is where it starts. Days arrive in order: a day no later than the last seen is passed over, so prices sent twice fire once. Across a benchmark's roll a yield carries on (the 10-year's yield is still the 10-year's), but a price starts over, since two notes' prices aren't comparable.
 
-What it fired on is an `instrument-crossing`: the day it crossed and the day before, each with its date, instrument, figure and the id of the publisher's signed price record. A receiver checks it with `instrumentCrossingIssues(crossing, { previous, current }, benchmark?)` (in `/verify` and `/verify/edge`) against those records, after verifying their signatures. The alert gives the figure, the day, the person's level, the day before and the record, and says it is market data, not advice. Instrument watches expire within a year and are created, renewed and stopped as every watch is, through `create_watch` and `update_watch`. Prices come in through `observe_instrument_prices`: a hub feeds the records it pulled and checked from a registry.
+**Index targets (0.115.0).** The target may instead be a **reference index** (`indexId`), such as one tenor of a publisher's fitted yield curve, watched by its `value`. An index has a constant maturity, so it never rolls. The publisher publishes the index under a record id in its own namespace (e.g. `example:fitted-curve-10y`; a bare public id like `sofr_30d_avg` stays valid but isn't publishable) and signs each day's `observation`, which now carries its own `id` (one per vintage). A registry refuses an index that names another publisher, and an observation of an index outside the publisher's namespace. For a revisable index, a watch takes each day once, as first received (the first vintage, when a batch holds several): the crossing cites the observation's id and vintage, and a later restatement never fires an alert again or takes one back. A hub refuses an observation with no id, since it couldn't be cited, and any record outside the publisher's namespace.
+
+What it fired on is an `instrument-crossing`: the day it crossed and the day before, each with its date, instrument, figure and the id of the publisher's signed price record (for an index, its observation id and vintage). A receiver checks it with `instrumentCrossingIssues(crossing, { previous, current }, benchmark?)` (in `/verify` and `/verify/edge`) against those records, after verifying their signatures; it also checks that both records are in the named publisher's namespace. The alert gives the figure, the day, the person's level, the day before and the record, and says it is market data, not advice. Instrument watches expire within a year and are created, renewed and stopped as every watch is, through `create_watch` and `update_watch`. Prices come in through `observe_instrument_prices`: a hub feeds the records it pulled and checked from a registry.
 
 ### Finding providers and products
 

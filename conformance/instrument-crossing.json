@@ -24,6 +24,32 @@
           "value": 4.47
         }
       }
+    },
+    {
+      "name": "fittedCurveCrossesAbove",
+      "record": {
+        "watchIds": [
+          "example:w-fc10y"
+        ],
+        "publisherId": "example:inst_markets",
+        "measure": "value",
+        "level": 4.5,
+        "direction": "crosses_above",
+        "current": {
+          "asOf": "2027-01-12",
+          "value": 4.52,
+          "indexId": "example:fitted-curve-10y",
+          "observationId": "example:fc10y-2027-01-12-v1",
+          "vintage": 1
+        },
+        "previous": {
+          "asOf": "2027-01-11",
+          "value": 4.47,
+          "indexId": "example:fitted-curve-10y",
+          "observationId": "example:fc10y-2027-01-11-v1",
+          "vintage": 1
+        }
+      }
     }
   ],
   "invalid": [
@@ -128,6 +154,60 @@
           "priceRecordId": "example:px-91282cyy0-2026-12-28",
           "value": 4.47
         }
+      }
+    },
+    {
+      "name": "indexDayWithoutVintage",
+      "expectIssue": "a day is an instrument's (instrumentId, priceRecordId) or an index's (indexId, observationId, vintage)",
+      "record": {
+        "watchIds": [
+          "example:w-fc10y"
+        ],
+        "publisherId": "example:inst_markets",
+        "measure": "value",
+        "level": 4.5,
+        "direction": "crosses_above",
+        "current": {
+          "asOf": "2027-01-12",
+          "value": 4.52,
+          "indexId": "example:fitted-curve-10y",
+          "observationId": "example:fc10y-2027-01-12-v1"
+        },
+        "previous": {
+          "asOf": "2027-01-11",
+          "value": 4.47,
+          "indexId": "example:fitted-curve-10y",
+          "observationId": "example:fc10y-2027-01-11-v1",
+          "vintage": 1
+        }
+      }
+    },
+    {
+      "name": "indexCrossingWithBenchmark",
+      "expectIssue": "an index doesn't roll: no benchmark",
+      "record": {
+        "watchIds": [
+          "example:w-fc10y"
+        ],
+        "publisherId": "example:inst_markets",
+        "measure": "value",
+        "level": 4.5,
+        "direction": "crosses_above",
+        "current": {
+          "asOf": "2027-01-12",
+          "value": 4.52,
+          "indexId": "example:fitted-curve-10y",
+          "observationId": "example:fc10y-2027-01-12-v1",
+          "vintage": 1
+        },
+        "previous": {
+          "asOf": "2027-01-11",
+          "value": 4.47,
+          "indexId": "example:fitted-curve-10y",
+          "observationId": "example:fc10y-2027-01-11-v1",
+          "vintage": 1
+        },
+        "benchmarkId": "us-treasury:on-the-run:10y"
       }
     }
   ]

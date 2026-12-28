@@ -2,7 +2,7 @@
 import { writtenFor, SINCE_0_50, SINCE_0_59, IsoDateTime, referenceShapeIssues, ordered, digestsNameAlgorithm } from "./primitives";
 import { z } from "zod";
 import {
-  Cents, IsoDate, RecordMeta,
+  Cents, IsoDate, RecordMeta, PlainText,
   TaxTreatment, Country, Currency, RecordId, SchemaVersion } from "./primitives";
 
 
@@ -207,9 +207,9 @@ export const InstrumentBenchmark = z.object({
   id: RecordId,
   schemaVersion: SchemaVersion,
   /** What people call it, e.g. "10-year Treasury note (on the run)". */
-  name: z.string().min(1).max(120),
+  name: PlainText(120, 1),
   /** How it resolves, in the publisher's words, e.g. "the most recently auctioned 10-year note, from its issue date". */
-  rule: z.string().min(1).max(500),
+  rule: PlainText(500, 1),
   /** Every instrument it has resolved to, oldest first: each from the day it took over; `until` is the day the next took over. */
   members: z.array(z.object({ instrumentId: RecordId, from: IsoDate, until: IsoDate.optional() })).min(1),
 }).superRefine((b, ctx) => {

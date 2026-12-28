@@ -5,11 +5,15 @@
  */
 import { writtenFor, SINCE_0_50, referenceShapeIssues, digestsNameAlgorithm } from "./primitives";
 import { z } from "zod";
-import { IsoDate, IsoDateTime, Months, Range, SchemaVersion } from "./primitives";
+import { IsoDate, IsoDateTime, Months, Range, RecordId, SchemaVersion } from "./primitives";
 
 export const ReferenceIndex = z.object({
   schemaVersion: SchemaVersion,
-  id: z.string().regex(/^[a-z0-9_]+$/),                 // e.g. "sofr_30d_avg", "prime", "cpi_u_nsa"
+  /**
+   * A public index's stable id ("sofr_30d_avg", "prime", "cpi_u_nsa"), or from 0.115.0 a publisher's own index under a
+   * record id in its namespace ("example:fitted-curve-10y"), so a registry can file it under its publisher.
+   */
+  id: z.union([z.string().regex(/^[a-z0-9_]+$/), RecordId]),
   name: z.string(),
   description: z.string().optional(),
   publisherId: z.string(),                              // institution layer: NY Fed, BLS, Treasury, Fed Board, or a publisher
@@ -44,6 +48,8 @@ export const ReferenceIndex = z.object({
 export type ReferenceIndex = z.infer<typeof ReferenceIndex>;
 
 export const Observation = z.object({
+  /** 0.115.0: its own id, in the publisher's namespace, so a published observation can be filed and cited (one id per vintage). */
+  id: RecordId.optional(),
   schemaVersion: SchemaVersion,
   indexId: z.string(),
   observationDate: IsoDate,                             // valid time
