@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.115/instrument-benchmark.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.116/instrument-benchmark.schema.json",
   "title": "Instrument benchmark",
   "description": "Experimental. A named benchmark that resolves to one instrument at a time, such as the 10-year Treasury, with the rule it resolves by and every instrument it has resolved to and when each took over (0.114.0). Reference data, never a suggested level.",
   "x-stability": "experimental",

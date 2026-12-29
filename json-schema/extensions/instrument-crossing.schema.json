@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.115/instrument-crossing.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.116/instrument-crossing.schema.json",
   "title": "Instrument crossing",
   "description": "Experimental. What an instrument watch fired on (0.114.0): the day an instrument's or benchmark's official end-of-day yield or price crossed the watch's level, and the day before on the other side, each with the publisher's signed instrument-price record it came from.",
   "x-stability": "experimental",

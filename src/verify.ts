@@ -28,6 +28,8 @@ export { handoverIssues, handoverSensitiveFields, safePath, handoverClaims, hand
 export { instrumentCrossingIssues } from "./protocol/instrumentWatch";
 export { crossed, InstrumentCrossing } from "./protocol/watchesSchema";
 export { benchmarkMemberOn, endOfDayFigure, InstrumentBenchmark, InstrumentPrice } from "./core/instrument";
+// 0.116.0: a registry's signed key-change notice, checked where it arrives (a Worker included)
+export { verifyRegistryNotice, registryNoticeIssues, RegistryKeyNotice, REGISTRY_AGENT_ID, REGISTRY_DELIVERY_KEYS_URL, type DeliveryKey, type NoticeRequest, type RegistryNoticeCheck, type RegistryNoticeOptions } from "./protocol/registryNotice";
 export { quoteSignatureIssues, quoteClaims, quoteBody, normalQuote, QUOTE_TYP, type QuoteToSign } from "./protocol/quoteSignature";
 export { evidenceSignatureIssues, evidenceIssues } from "./protocol/signing";
 export { unsafeTextIssues } from "./core/primitives";

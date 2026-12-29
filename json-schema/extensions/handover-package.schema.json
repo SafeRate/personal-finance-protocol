@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.115/handover-package.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.116/handover-package.schema.json",
   "title": "Handover package",
   "description": "Experimental. What a custodian hands the custodian a person moves to (0.112.0): the household, every application, the signed mandates as received, and each document's path, size and SHA-256, signed by the exporting custodian. Never published.",
   "x-stability": "experimental",

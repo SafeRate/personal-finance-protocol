@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.116.0 — Checking the registry's key alerts in a Worker
+
+Published 2026-12-28. Minor: new verifier functions, no schema change. Every record valid before is still valid. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.116.0`.
+
+- **`verifyRegistryNotice(request, { deliveryKeys, publisherId? })`** checks a `registry.key_change` notice where it arrives, in `/verify` and `/verify/edge`. It takes a Fetch `Request` (a Worker's, Bun's or Node's) or its parts, and returns the notice or why it isn't one the registry sent. It uses the same `verifyRequest` either way:
+  - the RFC 9421 signature (ecdsa-p256-sha256), by a delivery key the registry lists and whose window is open;
+  - `content-digest` against the body, `created` within five minutes, and `agent-id` `registry.personalfinanceprotocol.org`;
+  - `@authority` and `@path` as where it arrived, so a notice signed for another receiver doesn't verify;
+  - the body as a key-change notice, about your publisher when you pass `publisherId`, its signed `idempotency-key` naming its status and set, and `keys` pointing at that publisher's key history.
+- **`registryNoticeIssues`** is the same check, synchronous, given the body as text. `RegistryKeyNotice` is the body's schema.
+- `REGISTRY_DELIVERY_KEYS_URL` names where the registry lists its delivery keys, `deliveryKeys` in the project's manifest at `https://personalfinanceprotocol.org/.well-known/personal-finance.json`.
+- A notice that passes says something changed. The public list at its `keys` link stays the record.
+- New test suite: `test/registry-notice.test.ts`.
+
 ## 0.115.0 — Watching a fitted curve
 
 Published 2026-12-28. Minor: an instrument watch may target a reference index, and a publisher's own indexes and observations become publishable. Every record valid before is still valid. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.115.0`.

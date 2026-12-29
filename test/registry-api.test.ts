@@ -1296,6 +1296,19 @@ limitAt = Number.POSITIVE_INFINITY;   // the rate-limit test above used up the a
   const held = hjAlerts().map((a) => JSON.parse(a.body) as { type: string; status: string; set: string; publisherId: string });
   report(held.length === 2 && held.every((b) => b.type === "registry.key_change" && b.status === "held" && b.publisherId === HJ) && hjAlerts().every(signedByRegistry),
     "alerts: each held change is sent to the lender's pinned keyAlerts webhook, signed with the registry's delivery key (0.71.0)", JSON.stringify(held).slice(0, 300));
+  // 0.116.0: a receiver checks them with verifyRegistryNotice and the deliveryKeys the site's manifest lists, in Node and verify/edge
+  {
+    const { verifyRegistryNotice } = await import("../src/protocol/registryNotice");
+    const edgeV = await import("../dist/verify-edge.mjs" as string) as typeof import("../src/verify");
+    const site = await (await worker.fetch(new Request("https://personalfinanceprotocol.org/.well-known/personal-finance.json"), env, {} as never)).json() as { deliveryKeys: never[] };
+    const asReq = (a: { url: string; headers: Record<string, string>; body: string }) => ({ method: "POST", url: a.url, headers: a.headers, body: a.body });
+    const node = await Promise.all(hjAlerts().map((a) => verifyRegistryNotice(asReq(a), { deliveryKeys: site.deliveryKeys, publisherId: HJ })));
+    const edge = await Promise.all(hjAlerts().map((a) => edgeV.verifyRegistryNotice(new Request(a.url, { method: "POST", headers: a.headers, body: a.body }), { deliveryKeys: site.deliveryKeys, publisherId: HJ })));
+    report(node.length === 2 && node.every((r) => r.ok && r.notice.status === "held") && edge.every((r) => r.ok && r.notice.publisherId === HJ),
+      "alerts: the registry's own notices pass verifyRegistryNotice, in Node and verify/edge (0.116.0)", JSON.stringify([node, edge]).slice(0, 300));
+    const other = await verifyRegistryNotice(asReq(hjAlerts()[0]), { deliveryKeys: site.deliveryKeys, publisherId: "example:other" });
+    report(!other.ok, "alerts: verifyRegistryNotice refuses a notice about another publisher");
+  }
   // the grab named no keyAlerts of its own; even one that did would go unheeded, since alerts go where the pinned set says
   age(); await hjPublish();
   report(hjAlerts().length === 2, "alerts: a held change is alerted once, not on every re-fetch");
