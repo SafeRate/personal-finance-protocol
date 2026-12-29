@@ -55,7 +55,7 @@ const ROOT_TABLE = {
   "deposit-product": { schema: DepositProduct, stability: "stable" },
   "down-payment-assistance": { schema: DownPaymentAssistance, stability: "experimental" },   // 0.83.0
   "instrument": { schema: Instrument, stability: "stable" },
-  "instrument-price": { schema: InstrumentPrice, stability: "experimental" },   // 0.77.0
+  "instrument-price": { schema: InstrumentPrice, stability: "stable" },   // 0.77.0
   "instrument-benchmark": { schema: InstrumentBenchmark, stability: "experimental" },   // 0.114.0
   "institution": { schema: Institution, stability: "stable" },
   "license": { schema: License, stability: "stable" },
@@ -80,10 +80,10 @@ const ROOT_TABLE = {
   "rating": { schema: Rating, stability: "experimental" },
   "rating-methodology": { schema: RatingMethodology, stability: "experimental" },
   "message": { schema: Message, stability: "stable" },
-  "protocol-manifest": { schema: Manifest, stability: "experimental" },
+  "protocol-manifest": { schema: Manifest, stability: "stable" },
   "mandate": { schema: MandateClaims, stability: "stable" },
   "signed-mandate": { schema: SignedMandate, stability: "stable" },
-  "protocol-error": { schema: ProtocolError, stability: "experimental" },
+  "protocol-error": { schema: ProtocolError, stability: "stable" },
   "quote-request": { schema: QuoteRequest, stability: "stable" },
   "quote-response": { schema: QuoteResponse, stability: "stable" },
   "provider-profile": { schema: ProviderProfile, stability: "stable" },
@@ -92,29 +92,29 @@ const ROOT_TABLE = {
   "info-request": { schema: InfoRequest, stability: "stable" },
   "guideline": { schema: Guideline, stability: "experimental" },
   "limit-table": { schema: LimitTable, stability: "experimental" },
-  "published-record": { schema: PublishedRecord, stability: "experimental" },
-  "hosted-record-index": { schema: HostedRecordIndex, stability: "experimental" },   // 0.81.0
-  "signed-page": { schema: SignedPage, stability: "experimental" },   // 0.82.0
+  "published-record": { schema: PublishedRecord, stability: "stable" },
+  "hosted-record-index": { schema: HostedRecordIndex, stability: "stable" },   // 0.81.0
+  "signed-page": { schema: SignedPage, stability: "stable" },   // 0.82.0
   "question-set": { schema: QuestionSet, stability: "experimental" },
   "attribution": { schema: Attribution, stability: "stable" },
   "shopper-notifications": { schema: ShopperNotifications, stability: "experimental" },
-  "contact-release": { schema: ContactRelease, stability: "experimental" },
+  "contact-release": { schema: ContactRelease, stability: "stable" },
   "forwarded-quote": { schema: ForwardedQuote, stability: "experimental" },
   "signature-request": { schema: SignatureRequest, stability: "experimental" },
-  "signature-evidence": { schema: SignatureEvidence, stability: "experimental" },
-  "property-facts": { schema: PropertyFacts, stability: "experimental" },   // 0.78.0
+  "signature-evidence": { schema: SignatureEvidence, stability: "stable" },
+  "property-facts": { schema: PropertyFacts, stability: "stable" },   // 0.78.0
   "prequalification": { schema: Prequalification, stability: "experimental" },
-  "prequal-letter": { schema: PrequalLetter, stability: "experimental" },
+  "prequal-letter": { schema: PrequalLetter, stability: "stable" },
   "purchase-transaction": { schema: PurchaseTransaction, stability: "experimental" },
   "credit-report": { schema: CreditReport, stability: "experimental" },
   "verification": { schema: Verification, stability: "experimental" },
   "underwriting-findings": { schema: UnderwritingFindings, stability: "experimental" },
   "appraisal": { schema: Appraisal, stability: "experimental" },
   "rate-lock": { schema: RateLock, stability: "experimental" },
-  "person-key-binding": { schema: PersonKeyBinding, stability: "experimental" },
-  "public-record": { schema: PublicRecord, stability: "experimental" },
-  "service-reach": { schema: ServiceReach, stability: "experimental" },   // 0.85.0
-  "person-profile": { schema: PersonProfile, stability: "experimental" },
+  "person-key-binding": { schema: PersonKeyBinding, stability: "stable" },
+  "public-record": { schema: PublicRecord, stability: "stable" },
+  "service-reach": { schema: ServiceReach, stability: "stable" },   // 0.85.0
+  "person-profile": { schema: PersonProfile, stability: "stable" },
   "poppy-mandate": { schema: PoppyMandateContent, stability: "experimental" },
   "deidentified-application": { schema: DeidentifiedApplication, stability: "stable" },
   "competing-offer-request": { schema: CompetingOfferRequest, stability: "experimental" },

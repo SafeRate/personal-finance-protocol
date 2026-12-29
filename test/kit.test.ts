@@ -115,7 +115,7 @@ const reqs = protocolRequirements();
   const dec = new TextDecoder();
   report(back.length === entries.length && back.every((e, i) => e.path === entries[i].path && dec.decode(e.content) === entries[i].content), "zip: every entry reads back intact, CRC checked");
   report(back.every((e) => e.path.startsWith(`${SKILL_NAME}/`)), "zip: everything is in one folder named for the skill");
-  for (const p of ["SKILL.md", "checklist.md", "reference/PROTOCOL.md", "reference/FIELDS.md", "schemas/core/provider-profile.schema.json", "schemas/extensions/protocol-manifest.schema.json"])
+  for (const p of ["SKILL.md", "checklist.md", "reference/PROTOCOL.md", "reference/FIELDS.md", "schemas/core/provider-profile.schema.json", "schemas/core/protocol-manifest.schema.json", "schemas/extensions/insurance-product.schema.json"])
     report(back.some((e) => e.path === `${SKILL_NAME}/${p}`), `zip: holds ${p}`);
   report(Buffer.compare(Buffer.from(bytes), Buffer.from(zip(entries, new Date(Date.UTC(2026, 0, 1))))) === 0, "zip: the same files and date give the same bytes");
   // if the system has unzip, it agrees

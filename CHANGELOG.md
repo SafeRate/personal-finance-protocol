@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.119.0 — Fourteen parts stable, and title lending deprecated
+
+Published 2026-12-28. Minor: stability and deprecation only. No validation changes; every record valid before is still valid. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.119.0`.
+
+The owner settled two of the questions open before 1.0.
+
+- **Fourteen parts are stable** (`x-stability: "stable"`), so from now on a minor release only adds to them; removing, renaming or tightening waits for a major version:
+  - publishing and the wire: `protocol-manifest`, `protocol-error`, `published-record`, `hosted-record-index`, `signed-page`;
+  - records partners publish or exchange: `instrument-price`, `property-facts`, `signature-evidence`, `public-record`, `service-reach`, `person-profile`;
+  - shopping and identity: `contact-release`, `prequal-letter`, `person-key-binding`.
+
+  Several were promoted on the owner's review rather than production use, which VERSIONING.md now allows before 1.0. Their descriptions no longer start "Experimental."
+- **Title lending is deprecated and leaves the protocol in 1.0.0.** That covers an auto loan with the `title_equity` purpose and its `titleLoan` terms, and a card with `cardType: "vehicle_secured"`. They're still valid in this version, since financing products are stable and lose nothing before a major version. 1.0.0 will refuse them in records written for 1.0 or later; records written before stay valid. The JSON Schema marks `titleLoan` `deprecated`.
+- **Home-equity investments stay** (`vertical: "home_equity_investment"`).
+- Migration: none needed. A publisher listing title loans should plan to stop before 1.0.
+
 ## 0.118.0 — A smaller verifier for requests, and the body under a Web Bot Auth signature
 
 Published 2026-12-28. Minor: new functions and entry, and one stricter check. No schema change; every record valid before is still valid. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.118.0`.

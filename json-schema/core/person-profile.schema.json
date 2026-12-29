@@ -1,8 +1,8 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.118/person-profile.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.119/person-profile.schema.json",
   "title": "Person profile",
-  "description": "Experimental. The public page for one of a provider's people a shopper deals with, such as a loan officer or an insurance agent, published and signed by the employer. Addressed by its id in the employer's namespace, or by a typed identifier, nmls:<digits> or npn:<digits>, which follows the person between employers. The states they may serve come from their license records.",
-  "x-stability": "experimental",
+  "description": "The public page for one of a provider's people a shopper deals with, such as a loan officer or an insurance agent, published and signed by the employer. Addressed by its id in the employer's namespace, or by a typed identifier, nmls:<digits> or npn:<digits>, which follows the person between employers. The states they may serve come from their license records.",
+  "x-stability": "stable",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {

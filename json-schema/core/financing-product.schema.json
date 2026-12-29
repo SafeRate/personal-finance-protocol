@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.118/financing-product.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.119/financing-product.schema.json",
   "title": "Financing product",
   "description": "A loan, line, card, reverse mortgage, or home equity investment a provider offers: who qualifies, what secures it, its terms, and the rules that cap or exclude scenarios. The mortgage vertical (including home equity and reverse) is stable; other verticals are experimental.",
   "x-stability": "stable",
@@ -3677,7 +3677,8 @@
                   "lease_buyout",
                   "title_equity"
                 ]
-              }
+              },
+              "description": "What the loan is for. title_equity, cash against a car the borrower owns: Title lending is deprecated from 0.119.0 and leaves the protocol in 1.0.0 (owner, 2026-12-28); records written before then stay valid."
             },
             "financeAddOns": {
               "type": "array",
@@ -3691,6 +3692,8 @@
               }
             },
             "titleLoan": {
+              "deprecated": true,
+              "description": "A title loan's terms. Title lending is deprecated from 0.119.0 and leaves the protocol in 1.0.0 (owner, 2026-12-28); records written before then stay valid.",
               "type": "object",
               "properties": {
                 "paymentStructure": {
@@ -4159,7 +4162,8 @@
                 "vehicle_secured",
                 "student",
                 "charge"
-              ]
+              ],
+              "description": "The kind of card. vehicle_secured, a card secured by a car the borrower owns, is title lending: Title lending is deprecated from 0.119.0 and leaves the protocol in 1.0.0 (owner, 2026-12-28); records written before then stay valid."
             },
             "network": {
               "type": "string",

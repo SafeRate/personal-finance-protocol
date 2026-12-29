@@ -1,4 +1,4 @@
-# Requirements checklist (v0.118)
+# Requirements checklist (v0.119)
 
 Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 389 statements:
 2 SHOULD NOT, 142 MUST NOT, 63 MUST, 12 SHOULD, 47 REFUSED, 74 ONLY, 49 REQUIRED.

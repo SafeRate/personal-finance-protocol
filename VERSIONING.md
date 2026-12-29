@@ -30,7 +30,7 @@ Protocol capabilities (`org.personalfinanceprotocol.*`) are versioned by date (`
 ## Stability
 
 - **stable** (`x-stability: "stable"`): follows the table above.
-- **experimental** (`x-stability: "experimental"`): may change in any minor version. Experimental parts graduate to stable when they are used in production and their fixtures cover real cases.
+- **experimental** (`x-stability: "experimental"`): may change in any minor version. Experimental parts graduate to stable when they are used in production and their fixtures cover real cases. Before 1.0 the owner may also promote a part on review, ahead of production use: 0.119.0 promoted fourteen that way (owner, 2026-12-28), listed in the changelog. Once stable, a part follows the table above like any other.
 - **under review** (`x-stability: "under_review"`): records facts and computes indicative dates and amounts in an area with legal consequences (closing and TRID timing; audit timelines and exam packages), pending legal review. May change in any version. It is never a compliance determination: the creditor decides what its disclosures say and when.
 
 ## The package

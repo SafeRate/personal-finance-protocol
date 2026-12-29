@@ -91,7 +91,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
   },
   "instrument-price": {
     title: "Instrument price",
-    description: "Experimental. A security's end-of-day prices on one day, as a source published them, with any figures the publisher computed from them. Prices are clean, per 100 of face; a side the source didn't quote is left out.",
+    description: "A security's end-of-day prices on one day, as a source published them, with any figures the publisher computed from them. Prices are clean, per 100 of face; a side the source didn't quote is left out.",
     fields: { ...pick(common, "id", "schemaVersion"),
       instrumentId: "The instrument record these prices are for.", cusip: "The security's CUSIP.", asOf: "The day the prices are for.",
       source: "Where the prices come from: fedinvest is TreasuryDirect's daily Prices for Treasury Marketable Securities.",
@@ -276,7 +276,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
   message: { title: "Message", description: "A business outcome reported with HTTP 200: stable dotted code, type, severity, human content, and the field and path it concerns.",
     fields: { schemaVersion: "The schema version it was written for (optional, from 0.50.0).", type: "error, warning, or info.", code: "Stable code, e.g. eligibility.ltv_above_max.", content: "Human-readable explanation, including the values used.",
       field: "Field dictionary id it concerns.", path: "Where the value came from, or which input was wrong.", severity: "blocking or advisory." } },
-  "protocol-manifest": { title: "Protocol manifest", description: "Experimental. Served at /.well-known/personal-finance.json: capabilities and versions, bindings (REST, MCP, A2A), sign-in, mandate formats, request signing, policies.", fields: {
+  "protocol-manifest": { title: "Protocol manifest", description: "Served at /.well-known/personal-finance.json: capabilities and versions, bindings (REST, MCP, A2A), sign-in, mandate formats, request signing, policies.", fields: {
       protocol: "Always personal-finance.", schemaVersion: "Schema version the publisher serves.",
       publisher: "Who publishes this manifest: name, URL, and institution record id.",
       serviceRoles: "What the publisher does for others, as an institution record says it: for a keys-only service such as a signing service, so a directory can group it (0.109.1).",
@@ -368,7 +368,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       signature: "Passkey: the assertion signature, base64url DER.",
       cosignatures: "Host attestation: the host's ML-DSA signatures over the same attestation, as compact JWSs. Required from 0.68.0, when a signature by ES256 alone is refused.",
     } },
-  "protocol-error": { title: "Protocol error", description: "Experimental. A protocol-level failure (missing header, bad signature, unsupported version, idempotency conflict), returned with an HTTP error status.", fields: {
+  "protocol-error": { title: "Protocol error", description: "A protocol-level failure (missing header, bad signature, unsupported version, idempotency conflict), returned with an HTTP error status.", fields: {
       error: "The failure: a stable protocol.* code and a human-readable detail.",
       requestId: "The caller's request id, echoed.",
     } },
@@ -559,7 +559,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       quietHours: "Hours texts wait out, in the person's IANA time zone. Email and webhooks go at once.",
       textEveryMinutes: "At most one text per request in this many minutes. Default 15.",
     } },
-  "contact-release": { title: "Contact release", description: "Experimental. The contact details released to a provider the shopper chose: for each person who agreed, under their own signed consent, their name, emails and phones, and how they prefer to be reached.", fields: {
+  "contact-release": { title: "Contact release", description: "The contact details released to a provider the shopper chose: for each person who agreed, under their own signed consent, their name, emails and phones, and how they prefer to be reached.", fields: {
       people: "Each person who agreed, once: role, name, email and phone contacts, and how they prefer to be reached. One is the borrower.",
     } },
   "forwarded-quote": { title: "Forwarded quote", description: "Experimental. A quote a borrower forwarded from a lender who reached them directly. It names a lender only when the original email's DKIM signature matches that lender's domain, and joins the comparison once the borrower confirms what was read.", fields: {
@@ -584,14 +584,14 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       test: "A test: not a legal record. Only test evidence completes it.", status: "sent, completed, declined, voided, or expired.",
       declines: "Signers who declined: why, when, and whether they withdrew E-SIGN consent.", voided: "Why and when the provider voided it.",
     } },
-  "property-facts": { title: "Property facts", description: "Experimental. What a data service says about one address, signed by the service: the address and coordinates and how they matched, and facts about the property, each with its own source, so an estimate stays an estimate. Travels only with a consented application.", fields: {
+  "property-facts": { title: "Property facts", description: "What a data service says about one address, signed by the service: the address and coordinates and how they matched, and facts about the property, each with its own source, so an estimate stays an estimate. Travels only with a consented application.", fields: {
       id: "The service's own id for this record.", schemaVersion: common.schemaVersion, service: "The data service: its name and the domain whose manifest lists its keys.",
       test: "A test record, never relied on.", issuedAt: "When the service issued it.",
       subject: "The address, its coordinates, and how the address matched: exact, interpolated, or looser. Never a service's building id.",
       facts: "Facts about the property: a registered attribute, its value, when it was true, its own source, and any accuracy figure with its method.",
       signature: "The service's JWS over the record's canonical hash.", cosignatures: "The service's other signatures over the same claims: hybrid, ES256 and ML-DSA.",
     } },
-  "signature-evidence": { title: "Signature evidence", description: "Experimental. What any e-signature service reports for a completed signature request: each document's pre-signing and sealed hashes and how it was prepared, how each signer was authenticated, when they consented and signed, any native signatures, the seal, and the audit trail's hash-chain head.", fields: {
+  "signature-evidence": { title: "Signature evidence", description: "What any e-signature service reports for a completed signature request: each document's pre-signing and sealed hashes and how it was prepared, how each signer was authenticated, when they consented and signed, any native signatures, the seal, and the audit trail's hash-chain head.", fields: {
       schemaVersion: common.schemaVersion, signatureRequestId: "The signature request it reports on.",
       outcome: "completed, declined, voided, or expired.", test: "Test evidence: it completes only a test request.",
       service: "The e-signature service: name and domain.", envelopeId: "The service's envelope id.",
@@ -613,7 +613,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       issuedBy: "The loan officer who issued it: person id and NMLS id.", issuedAt: "When it was issued.", expiresAt: "When it expires.",
       status: "active, expired, withdrawn, or superseded.",
     } },
-  "prequal-letter": { title: "Prequalification letter", description: "Experimental. A letter for one offer: the borrowers, the property or to be determined, the offer price and loan amount up to what's approved, the program, conditions, and expiry, signed by the provider (or its managed host) so anyone can check it against the provider's keys.", fields: {
+  "prequal-letter": { title: "Prequalification letter", description: "A letter for one offer: the borrowers, the property or to be determined, the offer price and loan amount up to what's approved, the program, conditions, and expiry, signed by the provider (or its managed host) so anyone can check it against the provider's keys.", fields: {
       id: common.id, schemaVersion: common.schemaVersion,
       prequalificationId: "The prequalification it is issued under.", providerId: "The provider that signs it.",
       lender: "Lender name and NMLS id, as printed.", loanOfficer: "Loan officer name and NMLS id, when printed.",
@@ -680,7 +680,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       status: "active, expired, or cancelled.",
       changes: "Every change: an extension, float-down, relock, expiry, or cancellation, with any new expiry or rate, its cost, and the borrower's lock_change mandate where one is needed.",
     } },
-  "person-profile": { title: "Person profile", description: "Experimental. The public page for one of a provider's people a shopper deals with, such as a loan officer or an insurance agent, published and signed by the employer. Addressed by its id in the employer's namespace, or by a typed identifier, nmls:<digits> or npn:<digits>, which follows the person between employers. The states they may serve come from their license records.", fields: {
+  "person-profile": { title: "Person profile", description: "The public page for one of a provider's people a shopper deals with, such as a loan officer or an insurance agent, published and signed by the employer. Addressed by its id in the employer's namespace, or by a typed identifier, nmls:<digits> or npn:<digits>, which follows the person between employers. The states they may serve come from their license records.", fields: {
     id: "The person's id in the employer's namespace, as their licenses and preferredOriginators name it.", schemaVersion: "Schema version this record was written for.",
     institutionId: "The employer, which publishes and signs the profile.", name: "The person's name as shown to shoppers.", title: "Job title.",
     role: "loan_officer, agent, manager or processor.", identifiers: "Public identifiers, at most one per scheme: nmls or npn, as digits. The scheme is always given, since the same digits can be an NMLS id and a different person's NPN.",
@@ -688,7 +688,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
     pageUrl: "Their page on the employer's site: https on the employer's proven domain or a subdomain, or its managed host's.", applyUrl: "Where a shopper starts an application with them.", contact: "Business email and phone, published for shoppers.",
     activeFrom: "When they started with this employer.", activeUntil: "When they left; past it, the profile is shown as former.", meta: common.meta } },
   "poppy-mandate": { title: "Poppy mandate extension content", description: "Experimental. The content of the Poppy extension personalfinanceprotocol.org/mandate, version 1: in a Poppy operation's terms, the PFP mandate claims to sign; with the approval, the signed mandate. One or the other.", fields: {}, branchFields: { claims: "In an operation's terms: the mandate claims the person is asked to sign.", mandate: "With the approval: the signed mandate, in any PFP mandate format." } },
-  "service-reach": { title: "Service reach", description: "Experimental. A service saying which institutions that aren't on the protocol it can reach on a person's behalf, and how (manual_outreach: a person contacts the institution and relays its answer). Signed by the service in its own namespace, never the institution's; an institution's own approved provider profile takes its place.", fields: {
+  "service-reach": { title: "Service reach", description: "A service saying which institutions that aren't on the protocol it can reach on a person's behalf, and how (manual_outreach: a person contacts the institution and relays its answer). Signed by the service in its own namespace, never the institution's; an institution's own approved provider profile takes its place.", fields: {
     id: "The record's id, in the service's own namespace.", schemaVersion: "Schema version this record follows.", institutionId: "The service, which publishes it.",
     serviceName: "The service's name, as people know it.", mode: "How it reaches an institution: manual_outreach.", states: "The states it works in, where the home or the person is: a hard scope.",
     verticals: "The verticals it covers, e.g. mortgage.", requestTypes: "What it can carry to an institution: quote_request, application.",
@@ -696,7 +696,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
     startUrl: "Where a person starts: the service's own page, https on its proven domain or a subdomain, or its managed host's.", disclosure: "What a person should know first, in the service's words: who it is, what it does and doesn't do, and what it's paid.",
     fee: "From 0.86.0, what it charges, structured: none, or a flat amountCents, who pays it (person or institution), what it's per (application or request), and whether it depends on a loan closing (contingentOnClosing).",
     meta: "Its version, when it was recorded, and its status: active, paused or withdrawn." } },
-  "public-record": { title: "Public-record facts", description: "Experimental. Facts a publisher states about an institution from public sources (HMDA, NMLS, call reports, FDIC, NCUA), each with its citation and retrieval date. Always labeled as the publisher's statement, never the institution's own; the institution's own records take precedence.", fields: {
+  "public-record": { title: "Public-record facts", description: "Facts a publisher states about an institution from public sources (HMDA, NMLS, call reports, FDIC, NCUA), each with its citation and retrieval date. Always labeled as the publisher's statement, never the institution's own; the institution's own records take precedence.", fields: {
       id: "Record id, in the publisher's own namespace.", schemaVersion: common.schemaVersion,
       subjectInstitutionId: "The institution the facts are about, in any namespace.",
       facts: "The facts, each a key, value, unit, and period. Each key and period appears once.",
@@ -750,7 +750,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       figures: "The quote's Loan Estimate figures, for the side-by-side.", declineReason: "Why it declined.",
       note: "A short note, up to 500 characters.", respondedAt: "When it answered.",
     } },
-  "person-key-binding": { title: "Person key binding", description: "Experimental. An enroller's signed statement that a key (a passkey's credential, or a raw P-256 key) speaks for a person and household: its relying party and the origins allowed to collect signatures, the identity check behind it, when, and any revocation. Travels with the mandates it vouches for; not published to a public registry.", fields: {
+  "person-key-binding": { title: "Person key binding", description: "An enroller's signed statement that a key (a passkey's credential, or a raw P-256 key) speaks for a person and household: its relying party and the origins allowed to collect signatures, the identity check behind it, when, and any revocation. Travels with the mandates it vouches for; not published to a public registry.", fields: {
       id: common.id, schemaVersion: common.schemaVersion,
       enroller: "Who enrolled the key and signs this binding: its domain, institution, and name.",
       personId: "The person the key speaks for: an id, or from 0.74.0 the person's DID (did:plc, or did:web on a domain they control).", householdRef: "The person's household.",
@@ -820,7 +820,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       amountCents: "Amount to wire, in cents.", issuedAt: "When they were issued.", validUntil: "When they expire.",
       signature: "The issuing institution's JWS (ES256 or ML-DSA).", cosignatures: "The same claims signed by another of the institution's keys, for a hybrid record.",
     } },
-  "published-record": { title: "Published record", description: "Experimental. A record as a provider publishes it to a registry: its kind, the record, the publishing institution, when, and the publisher's ES256 signature over the record's hash, with a key listed in the manifest on its own domain, or by the managed host its manifest names (then carrying the host's domain). Registries list every valid signed record, keep every revision, and can't alter one unnoticed.", fields: {
+  "published-record": { title: "Published record", description: "A record as a provider publishes it to a registry: its kind, the record, the publishing institution, when, and the publisher's ES256 signature over the record's hash, with a key listed in the manifest on its own domain, or by the managed host its manifest names (then carrying the host's domain). Registries list every valid signed record, keep every revision, and can't alter one unnoticed.", fields: {
       kind: "Record type, e.g. financing-product or provider-profile.", record: "The record itself, checked against its kind's schema when published.",
       publisherId: "The publishing institution. Its namespace must own the record.", publishedAt: "When it was published.",
       host: "Set when the publisher's managed host signed it: the host's domain, as the publisher's manifest names it.",
@@ -828,11 +828,11 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       cosignatures: "Signatures by the publisher's other keys over the same claims. ES256 plus ML-DSA makes a hybrid record.",
       batch: "0.82.0: signed as one of a page of records instead of on its own: the page's envelope (publisher, publishedAt, kind, page, leafCount, Merkle root) and its hybrid signature, the record's position on the page, and its RFC 6962 inclusion proof. A record carries this or its own signature. Institution, license, person-profile and provider-profile records are never batched.",
     } },
-  "signed-page": { title: "Signed page", description: "Experimental. A page of published records under one hybrid signature (pf-page+jwt) over an envelope naming the publisher, publishedAt, kind, page, record count and the RFC 6962 Merkle root of the records. The records carry no proofs: a reader hashes them in order, rebuilds the root and checks the one signature. A hosted page may serve it instead of an array.", fields: {
+  "signed-page": { title: "Signed page", description: "A page of published records under one hybrid signature (pf-page+jwt) over an envelope naming the publisher, publishedAt, kind, page, record count and the RFC 6962 Merkle root of the records. The records carry no proofs: a reader hashes them in order, rebuilds the root and checks the one signature. A hosted page may serve it instead of an array.", fields: {
       batch: "The page's envelope and its signature and cosignatures.",
       records: "The records, unsigned, in the order their leaves were hashed: kind, record, publisherId, publishedAt and any host, the same for every record on the page.",
     } },
-  "hosted-record-index": { title: "Hosted record index", description: "Experimental. What a publisher's records URL may serve instead of one array, so its hosted records span pages: each page's URL, kind, record count, size and SHA-256. A registry fetches only pages whose hash changed, so a publisher keeps old pages unchanged.", fields: {
+  "hosted-record-index": { title: "Hosted record index", description: "What a publisher's records URL may serve instead of one array, so its hosted records span pages: each page's URL, kind, record count, size and SHA-256. A registry fetches only pages whose hash changed, so a publisher keeps old pages unchanged.", fields: {
       schemaVersion: common.schemaVersion,
       pages: "The pages, each a JSON array of published records under the per-page caps (1,000 records, 8 MB): url (https, on the publisher's domain), kind (when every record on it is one kind), count, bytes (after content encoding is undone), sha256 of its bytes, and updatedAt.",
     } },

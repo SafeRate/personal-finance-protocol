@@ -481,16 +481,18 @@ export const MortgageExtension = z.object({
 
 export const AutoExtension = z.object({
   vertical: z.literal("auto"),
-  purposes: z.array(z.enum(["purchase", "refinance", "lease_buyout", "title_equity"])).min(1),
+  /** title_equity (a title loan) is deprecated from 0.119.0; 1.0.0 refuses it in records written for 1.0 or later. */
+  purposes: z.array(z.enum(["purchase", "refinance", "lease_buyout", "title_equity"])).min(1)
+    .meta({ description: "What the loan is for. title_equity, cash against a car the borrower owns: Title lending is deprecated from 0.119.0 and leaves the protocol in 1.0.0 (owner, 2026-12-28); records written before then stay valid." }),
   financeAddOns: z.array(z.enum(["gap", "service_contract", "taxes_and_fees"])).optional(),
-  /** Vehicle title loans: cash against a car the borrower owns. */
+  /** Vehicle title loans: cash against a car the borrower owns. Deprecated from 0.119.0, removed in 1.0.0. */
   titleLoan: z.object({
     paymentStructure: z.enum(["single_payment", "installment"]),
     rolloversAllowed: z.number().int().min(0),
     reportsToBureaus: z.boolean(),
     repossessionNoticeDays: z.number().int().optional(),
     surplusReturnedAfterSale: z.boolean().optional(),
-  }).optional(),
+  }).optional().meta({ deprecated: true, description: "A title loan's terms. Title lending is deprecated from 0.119.0 and leaves the protocol in 1.0.0 (owner, 2026-12-28); records written before then stay valid." }),
 });
 
 export const PersonalExtension = z.object({
@@ -666,7 +668,9 @@ export const EarnRule = z.object({
 
 export const CardExtension = z.object({
   vertical: z.literal("card"),
-  cardType: z.enum(["consumer", "business", "secured", "vehicle_secured", "student", "charge"]),
+  /** vehicle_secured (title lending on a card) is deprecated from 0.119.0 and leaves in 1.0.0. */
+  cardType: z.enum(["consumer", "business", "secured", "vehicle_secured", "student", "charge"])
+    .meta({ description: "The kind of card. vehicle_secured, a card secured by a car the borrower owns, is title lending: Title lending is deprecated from 0.119.0 and leaves the protocol in 1.0.0 (owner, 2026-12-28); records written before then stay valid." }),
   network: z.enum(["visa", "mastercard", "amex", "discover"]),
   aprs: z.array(z.object({
     kind: z.enum(["purchase", "balance_transfer", "cash_advance", "penalty"]),
