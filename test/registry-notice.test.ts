@@ -61,6 +61,7 @@ await refused("refused: not a key-change notice", notice({ body: { type: "regist
 await refused("refused: keys isn't this publisher's history", notice({ body: { keys: "https://evil.example/whatever" } }), {}, /key history/);
 await refused("refused: no delivery keys given", notice(), { deliveryKeys: [] }, /no usable delivery key/);
 await refused("refused: the delivery key's window has ended", notice(), { deliveryKeys: [{ ...deliveryKeys[0], validUntil: "2026-12-28T00:00:00Z" }] }, /isn't valid now/);
+await refused("refused: a compromised delivery key, even inside its window", notice(), { deliveryKeys: [{ ...deliveryKeys[0], compromised: true, validUntil: "2027-06-01T00:00:00Z" }] }, /no usable delivery key/);
 await refused("refused: not a POST", { ...good, method: "PUT" });
 const { "signature": _s, ...unsigned } = good.headers as Record<string, string>;
 await refused("refused: unsigned", { ...good, headers: unsigned }, {}, /signature/);

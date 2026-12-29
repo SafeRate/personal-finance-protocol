@@ -19,11 +19,23 @@ import type { Quote } from "../core/quote";
 import { normalHandover, handoverClaims, HANDOVER_TYP, type HandoverPackage, type HandoverPackageInput } from "../protocol/handoverSchema";
 import { MandateClaims, HostAttestation, attestationIssue, type HostAttestedMandate, type MandateClaimsT, type HostAttestationT } from "../protocol/mandatesSchema";
 import { PersonKeyBinding, bindingClaims, type PersonKeyBindingT, type PersonKeyBindingInput } from "../protocol/keyBindingsSchema";
+import { PrequalLetter, type PrequalLetterT } from "../protocol/prequalSchema";
+import { letterClaims, LETTER_TYP } from "../protocol/letterClaims";
+import { Attribution, type AttributionT } from "../core/attribution";
+import { attributionClaims, ATTRIBUTION_TYP } from "../protocol/attributionClaims";
+import { Vouch, VOUCH_TYP } from "../protocol/vouchSchema";
+import { canonicalJson } from "../core/canonical";
+import { payloadSigners } from "./internal";
+import type { z } from "zod";
 
 export * from "./core";
 export { propertyFactsClaims, normalPropertyFacts, PROPERTY_FACTS_TYP, PropertyFacts, PropertyFact, MATCH_PRECISION, type PropertyFactsT, type MatchPrecision, type PropertyFactsInput } from "../protocol/propertyFactsRecord";
 export { quoteClaims, quoteBody, normalQuote, QUOTE_TYP, type QuoteToSign } from "../protocol/quoteClaims";
 export { handoverClaims, handoverBody, normalHandover, handoverSensitiveFields, mandateIdOf, HANDOVER_TYP, HandoverPackage, HandoverDocument, type HandoverPackageInput } from "../protocol/handoverSchema";   // 0.112.0
+export { letterClaims, LETTER_TYP } from "../protocol/letterClaims";   // 0.117.0
+export { attributionClaims, ATTRIBUTION_TYP } from "../protocol/attributionClaims";
+export { Vouch, VOUCH_TYP, VOUCH_METHODS } from "../protocol/vouchSchema";
+export { createRequestSigner, signWebhook, type RequestSigner, type RequestSigningKey } from "./requests";
 export { propertyFactAttributeIssues, propertyFactAttributeProblems, REGISTERED_ATTRIBUTES, type AttributeDef, type AttributeProblem } from "../protocol/propertyFactAttributes";
 
 export interface EdgeSigner extends RecordSigner {
@@ -59,6 +71,25 @@ export interface EdgeSigner extends RecordSigner {
    * belongs to a person (pf-binding+jwt), hybrid. A binding that doesn't parse is a SignerError `bad-binding`.
    */
   signKeyBinding(b: Omit<PersonKeyBindingInput, "signature" | "cosignatures">): Promise<PersonKeyBindingT>;
+  /**
+   * Signs a prequalification or preapproval letter (0.117.0), as signLetter does in Node: read through the schema, then
+   * pf-letter+jwt over letterClaims, hybrid. The signer is the provider the letter names, or its managed host when the
+   * letter names one in `host` and the provider's manifest lets the host sign letters. A letter that doesn't parse is a
+   * SignerError `bad-letter`.
+   */
+  signLetter(l: Omit<z.input<typeof PrequalLetter>, "signature" | "cosignatures">): Promise<PrequalLetterT>;
+  /**
+   * Signs an attribution for a subject (a request, application or action) (0.117.0), as signAttribution does in Node:
+   * pf-attribution+jwt over attributionClaims, hybrid. The signer is the originating publisher. An attribution that
+   * doesn't parse, or a subject that isn't a string, is a SignerError `bad-attribution`.
+   */
+  signAttribution(a: z.input<typeof Attribution>, subject: string): Promise<AttributionT>;
+  /**
+   * Signs a host's vouch for a provider it hosts (0.117.0), as signVouch does in Node: pf-vouch+jwt over the vouch's
+   * canonical JSON, the signature a bare JWS and the ML-DSA one a cosignature, for POST /v1/registry/publishers/vouched.
+   * The signer's keys are the host's. A vouch that doesn't parse is a SignerError `bad-vouch`.
+   */
+  signVouch(v: z.input<typeof Vouch>): Promise<z.output<typeof Vouch> & { signature: string; cosignatures: { format: "jws"; token: string }[] }>;
 }
 
 /**
@@ -103,6 +134,26 @@ export async function createEdgeSigner(keys: EdgeSignerKeys, published: readonly
       catch (e) { throw new SignerError("bad-binding", `the binding isn't valid: ${String((e as Error).message).slice(0, 600)}`); }
       const { cosignatures: _c, ...normal } = parsed;
       return { ...normal, ...(await s.signClaims("pf-binding+jwt", bindingClaims(normal))) } as PersonKeyBindingT;
+    },
+    async signLetter(l) {
+      let normal: PrequalLetterT;
+      try { normal = PrequalLetter.parse({ ...l, signature: { format: "jws", token: "pending" }, cosignatures: undefined }); }
+      catch (e) { throw new SignerError("bad-letter", `the letter isn't valid: ${String((e as Error).message).slice(0, 600)}`); }
+      const { cosignatures: _c, ...rest } = normal;
+      return { ...rest, ...(await s.signClaims(LETTER_TYP, letterClaims(normal))) } as PrequalLetterT;
+    },
+    async signAttribution(a, subject) {
+      const p = Attribution.safeParse(a);
+      if (!p.success || typeof subject !== "string" || !subject) throw new SignerError("bad-attribution", !p.success ? `the attribution isn't valid: ${String(p.error.message).slice(0, 600)}` : "an attribution is signed for a subject (a request, application or action id)");
+      const { signature: _s, cosignatures: _c, ...rest } = p.data;
+      return { ...rest, ...(await s.signClaims(ATTRIBUTION_TYP, attributionClaims(p.data, subject))) } as AttributionT;
+    },
+    async signVouch(v) {
+      const p = Vouch.safeParse(v);
+      if (!p.success) throw new SignerError("bad-vouch", `the vouch isn't valid: ${String(p.error.message).slice(0, 600)}`);
+      // as Node's signVouch: the vouch's canonical JSON, under {typ, kid, alg}
+      const signed = await payloadSigners.get(s)!(VOUCH_TYP, canonicalJson(p.data), (alg, kid) => ({ typ: VOUCH_TYP, kid, alg }));
+      return { ...p.data, signature: signed.signature.token, cosignatures: signed.cosignatures };
     },
   };
 }

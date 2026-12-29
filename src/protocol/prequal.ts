@@ -12,15 +12,15 @@
  */
 import { z } from "zod";
 import { Cents, IsoDateTime, RecordId, SchemaVersion, Occupancy, zodIssues, Digest, digestsNameAlgorithm, PlainText } from "../core/primitives";
-import { canonicalHash, canonicalHashMatches } from "./mandates";
+import { canonicalHashMatches } from "./mandates";
 import { checkSigned, Cosignatures, Jws, signClaims, windowOf, type SignKey, type Signer, unsignedFields } from "./signatures";
 import type { SigningKey, HostGrant } from "./registry";
 import { instant } from "../core/primitives";
 export * from "./prequalSchema";
 import { PrequalLetter, type PrequalLetterT, type PrequalificationT } from "./prequalSchema";
 
-const letterClaims = (l: Omit<PrequalLetterT, "signature" | "cosignatures">) =>
-  ({ typ: "pf-prequal-letter", letterId: l.id, providerId: l.providerId, expiresAt: l.expiresAt, letterHash: canonicalHash({ ...l, signature: undefined, cosignatures: undefined }) });
+import { letterClaims } from "./letterClaims";
+export { letterClaims, LETTER_TYP } from "./letterClaims";
 
 /** The provider (or its managed host, naming itself in `host`) signs a letter. */
 export function signLetter(l: z.input<typeof PrequalLetter> | Omit<z.input<typeof PrequalLetter>, "signature">, key: SignKey, kid: string, also: Signer[] = []): PrequalLetterT {

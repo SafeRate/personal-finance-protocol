@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.117.0 — Webhooks, request signatures and runtime signing in a Worker
+
+Published 2026-12-28. Minor: new functions, no schema change. Every record valid before is still valid. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.117.0`.
+
+A lender, broker, insurer or managed host running in a Cloudflare Worker, without `nodejs_compat`, can now send and check everything it exchanges at runtime.
+
+- **Checking in a Worker (`/verify/edge`).** It gains `verifyRequest`, `verifyHttpSignature`, `webBotAuthIssues`, `signatureAgentUrl`, `httpMessageSignaturesDirectoryIssues`, `jwkThumbprint`, `contentDigest`, `verifyWebhook`, `verifyAttribution` and `verifyVouch`, plus the `Vouch` and `PrequalLetter` schemas. They are Node's functions, built for the edge, not a second implementation.
+- **Ed25519 in `/verify/edge`.** Ed25519 public keys now load and verify (`@noble/curves`, already a dependency, MIT; strict RFC 8032, as OpenSSL is). Before, an Ed25519 request or Web Bot Auth signature failed in a Worker. The RFC 9421 appendix B.2.6 signature verifies.
+- **Signing requests and webhooks in a Worker (`/signer` and `/signer/records`).**
+  - `createRequestSigner({ kid, jwk })` takes a P-256 or Ed25519 delivery key and gives `signRequest` and `signWebBotAuth`, on Web Crypto. A Worker's signatures verify in Node and the reverse; an Ed25519 signature is Node's, byte for byte.
+  - `signWebhook(secret, id, timestamp, body)` signs Standard Webhooks with Web Crypto's HMAC. Its headers are Node's, byte for byte.
+  - New SignerError codes: `bad-key` and `bad-request`.
+- **Runtime signing on `createEdgeSigner`.** `signLetter` (prequalification and preapproval letters), `signAttribution(attribution, subject)` and `signVouch` (a host vouching for a provider it hosts), hybrid, over the same claims Node signs. Each refuses what doesn't parse: `bad-letter`, `bad-attribution`, `bad-vouch`.
+- **One signature-base builder.** The RFC 9421 base and Signature-Input are built in `src/protocol/httpSigBase.ts`, which needs no crypto, for both Node's `signRequest` and the Worker's. `letterClaims`, `attributionClaims` and the `Vouch` schema move to modules with no `node:` imports, and are re-exported where they were.
+- **A compromised delivery key verifies no registry notice**, whatever its window (`verifyRegistryNotice`), as the auditor suggested.
+- New test suite: `test/edge-webhooks.test.ts`.
+
 ## 0.116.0 — Checking the registry's key alerts in a Worker
 
 Published 2026-12-28. Minor: new verifier functions, no schema change. Every record valid before is still valid. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.116.0`.

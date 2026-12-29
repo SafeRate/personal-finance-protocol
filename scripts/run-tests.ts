@@ -42,6 +42,7 @@ const SUITES = [
   "test/edge-mandates.test.ts",
   "test/instrument-watch.test.ts",
   "test/registry-notice.test.ts",
+  "test/edge-webhooks.test.ts",
   "test/signing.test.ts",
   "test/documents.test.ts",
   "test/prequal.test.ts",

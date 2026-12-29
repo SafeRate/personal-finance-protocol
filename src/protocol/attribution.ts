@@ -5,12 +5,10 @@
  */
 import { checkSigned, signClaims, unsignedFields, type SigningKey, type SignKey, type Signer } from "./signatures";
 import type { AttributionT } from "../core/attribution";
-import { canonicalHash, canonicalHashMatches } from "./mandates";
+import { canonicalHashMatches } from "./mandates";
 
-/** What the publisher signs: everything that decides who gets credit, so none of it can be edited afterwards. */
-const claims = (a: AttributionT, subject: string) =>
-  ({ referralId: a.referralId, subject, publisherId: a.originator.publisherId, originatorKind: a.originator.kind, placementsHash: canonicalHash(a.placements),
-    touchesHash: canonicalHash(a.touches), campaign: a.campaign ?? null, firstTouchAt: a.firstTouchAt });
+import { attributionClaims as claims } from "./attributionClaims";
+export { attributionClaims, ATTRIBUTION_TYP } from "./attributionClaims";
 
 /** The publisher signs (ES256 or ML-DSA); `also` cosigns the same claims with more of its keys (a hybrid record). */
 export function signAttribution(a: AttributionT, subject: string, key: SignKey, kid: string, also: Signer[] = []): AttributionT {

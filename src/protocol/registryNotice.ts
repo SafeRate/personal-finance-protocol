@@ -72,7 +72,7 @@ export function registryNoticeIssues(r: NoticeRequest, opts: RegistryNoticeOptio
   for (const k of opts.deliveryKeys) {
     const jwk = PublicJwk.safeParse(k.jwk);
     if (!jwk.success || jwk.data.kty !== "EC") continue;   // a request signature is P-256 here; an ML-DSA key never signs one
-    if (k.compromised && !k.validUntil) continue;
+    if (k.compromised) continue;   // 0.117.0: a compromised delivery key verifies no live alert, whatever its window
     try { keys[k.kid] = { key: keyFromJwk(jwk.data) as KeyObject, agentId, ...(k.validFrom ? { validFrom: k.validFrom } : {}), ...(k.validUntil ? { validUntil: k.validUntil } : {}) }; } catch { /* not a key */ }
   }
   if (!Object.keys(keys).length) return { ok: false, issues: ["no usable delivery key: pass the registry's deliveryKeys"] };

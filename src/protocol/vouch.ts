@@ -9,28 +9,13 @@
 /** Whether a vouched party's address is under the host's verified domain: a strict subdomain of it. */
 export const underHostDomain = (manifestHost: string, hostDomain: string) => manifestHost.endsWith(`.${hostDomain}`);
 import { z } from "zod";
-import { IsoDateTime, RecordId, Hostname, zodIssues } from "../core/primitives";
+import { zodIssues } from "../core/primitives";
 import { canonicalJson } from "./mandates";
 import type { SigningKey } from "./registry";
 import { checkSigned, signJws, signedIssue, unsignedFields, Cosignatures, type JwsT, type SignKey, type Signer } from "./signatures";
 
-export const VOUCH_METHODS = ["nmls_verified", "nmls_and_manual_review", "state_license_verified", "in_person"] as const;
-
-export const Vouch = z.object({
-  publisherId: RecordId,                    // in the host's namespace
-  hostPublisherId: RecordId,                // the vouching host, a domain-verified publisher
-  method: z.enum(VOUCH_METHODS),
-  nmlsId: z.string().regex(/^\d{1,12}$/).optional(),
-  checkedAt: IsoDateTime,
-  acceptLicense: z.literal("CC-BY-4.0"),
-  /**
-   * Where the party's own manifest is served: a subdomain of the host's verified domain, such as
-   * acme.hosted.host.example. The registry checks it's under the host's domain and that the manifest there names the
-   * party and the host as its managed host. Optional: without it, the party is served from the host's own manifest.
-   */
-  manifestHost: Hostname.optional(),
-}).refine((v) => v.method === "in_person" || v.method === "state_license_verified" || !!v.nmlsId, { path: ["nmlsId"], message: "an NMLS check names the NMLS id" });
-export type VouchT = z.infer<typeof Vouch>;
+import { Vouch, type VouchT } from "./vouchSchema";
+export { Vouch, VOUCH_METHODS, VOUCH_TYP, type VouchT } from "./vouchSchema";
 
 
 /** A signed vouch: the vouch, the host's compact JWS over its canonical JSON, and any cosignatures over the same payload. */

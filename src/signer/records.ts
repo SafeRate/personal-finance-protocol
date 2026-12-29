@@ -5,3 +5,4 @@
  * `personal-finance-protocol/signer`.
  */
 export * from "./core";
+export { createRequestSigner, signWebhook, type RequestSigner, type RequestSigningKey } from "./requests";   // 0.117.0

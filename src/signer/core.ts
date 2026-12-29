@@ -145,7 +145,8 @@ export type SignerErrorCode =
   | "bad-token-type" | "bad-page" | "page-too-large" | "bad-attribute" | "bad-evidence" | "unregistered-value" | "misspelt-key-field"
   | "bad-quote"   // 0.104.0
   | "bad-handover"   // 0.112.0
-  | "bad-attestation" | "bad-binding";   // 0.113.0
+  | "bad-attestation" | "bad-binding"   // 0.113.0
+  | "bad-letter" | "bad-attribution" | "bad-vouch" | "bad-key" | "bad-request";   // 0.117.0
 /**
  * A signer's refusal (0.92.0): an Error, so existing catch blocks keep working, with a stable `code`. Its message names
  * kids, fields and dates only, never key material.
@@ -157,6 +158,7 @@ export class SignerError extends Error {
 function fail(code: SignerErrorCode, message: string): never { throw new SignerError(code, message); }
 
 const enc = new TextEncoder();
+import { payloadSigners } from "./internal";
 function b64uBytes(b: Uint8Array): string {
   let s = "";
   for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
@@ -307,16 +309,18 @@ export async function createEdgeSigner(keys: EdgeSignerKeys, published: readonly
   compromisedCheck(`EC:${j.x}.${j.y}`, published);
   compromisedCheck(`AKP:${mlDsa.alg}:${mlPub}`, published);
 
-  const signClaims = async (typ: string, claims: unknown): Promise<Signed> => {
+  // 0.117.0: signs a payload string under typ, with each key's header built by `header`; signClaims is the usual case
+  const signPayload = async (typ: string, payload: string, header: (alg: string, kid: string) => Record<string, unknown>): Promise<Signed> => {
     if (typeof typ !== "string" || !/^pf-[a-z-]+\+jwt$/.test(typ)) fail("bad-token-type", `${String(typ).slice(0, 60)} isn't a protocol token type (pf-…+jwt)`);
     windowCheck(e, now()); windowCheck(m, now());   // a key can expire while a Worker runs
-    const p = b64u(JSON.stringify(claims));
-    const h1 = b64u(JSON.stringify({ alg: "ES256", typ, kid: es256.kid }));
+    const p = b64u(payload);
+    const h1 = b64u(JSON.stringify(header("ES256", es256.kid)));
     const s1 = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, priv, enc.encode(`${h1}.${p}`)));   // raw r||s, as JWS wants
-    const h2 = b64u(JSON.stringify({ alg: mlDsa.alg, typ, kid: mlDsa.kid }));
+    const h2 = b64u(JSON.stringify(header(mlDsa.alg, mlDsa.kid)));
     const s2 = ml.sign(enc.encode(`${h2}.${p}`), pair.secretKey);
     return { signature: { format: "jws", token: `${h1}.${p}.${b64uBytes(s1)}` }, cosignatures: [{ format: "jws", token: `${h2}.${p}.${b64uBytes(s2)}` }] };
   };
+  const signClaims = (typ: string, claims: unknown): Promise<Signed> => signPayload(typ, JSON.stringify(claims), (alg, kid) => ({ alg, typ, kid }));
 
   const signPage = async (records: PageRecordT[], page: string) => {
     const e = pageEnvelope(records, page);
@@ -324,7 +328,7 @@ export async function createEdgeSigner(keys: EdgeSignerKeys, published: readonly
     return { batch: { envelope: e.envelope, ...(await signClaims(PAGE_TYP, pageClaims(e.envelope))) }, records };
   };
 
-  return {
+  const signer: RecordSigner = {
     kids: { es256: es256.kid, mlDsa: mlDsa.kid },
     signClaims,
     async signRecord(p) { return { ...p, ...(await signClaims(RECORD_TYP, publishedRecordClaims(p))) }; },
@@ -444,4 +448,6 @@ export async function createEdgeSigner(keys: EdgeSignerKeys, published: readonly
       return { index: { schemaVersion: SCHEMA_VERSION, pages: out.map(({ body: _b, ...page }) => page) }, pages: out };
     },
   };
+  payloadSigners.set(signer, signPayload);
+  return signer;
 }
