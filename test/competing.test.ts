@@ -156,6 +156,46 @@ report(competingResponseIssues(first as never, { ...answer(), respondedAt: "2026
 report(!CompetingOfferResponse.safeParse({ ...answer(), quote: quote(brokerFigures, sha("b"), { detail: { ...quote(brokerFigures).detail, totalLoanCostsCents: 990000 } }) }).success,
   "answer: its figures must be its own quote's (loan costs and cash to close)");
 
+// ---- 5b. 1.0.0: an anonymous first step (figures only, no application), the quote ask, and a neutral comparison
+{
+  const fig = { redacted: true, documentId: undefined, sha256: undefined, issuer: undefined };
+  const anon = (over: object = {}, offer: object = fig) => ask({ applicationId: undefined, scenarioRef: "example:scn-pat-1", ...over }, offer);
+  report(CompetingOfferRequest.safeParse(anon()).success, "anonymous: a first step names the scenario and shares figures only");
+  report(CompetingOfferRequest.safeParse(anon({ scenarioRef: undefined, requestId: "example:qr-pat-1" })).success, "anonymous: or names the quote request");
+  report(!CompetingOfferRequest.safeParse(anon({ scenarioRef: undefined })).success, "anonymous: it names a scenario or quote request");
+  report(!CompetingOfferRequest.safeParse(anon({}, {})).success, "anonymous: a whole Loan Estimate isn't anonymous: figures only");
+  report(!CompetingOfferRequest.safeParse(ask({ scenarioRef: "example:scn-pat-1" })).success, "identified: names the application only, not a scenario too");
+  report(CompetingOfferRequest.safeParse(ask({ ask: "quote" })).success && !CompetingOfferRequest.safeParse(ask({ ask: "compare" })).success, "ask: quote is an ask, alongside beat and match_or_beat");
+  const anonConsents = both({ applicationId: undefined, documents: undefined, fields: ["income"] });
+  const req = anon({ ask: "quote" });
+  const before = sent.length, nb = notes.length;
+  const res = router.requestToBeat(req, anonConsents);
+  report(res.length === 0, "anonymous: the router sends a first step under consents that name the lender and no application", res.join("; "));
+  const ev = sent.slice(before).map((x) => JSON.parse(x.body)).find((e) => e.type === "competing_offer.requested");
+  report(!!ev && ev.data.anonymous === true && ev.data.scenarioRef === "example:scn-pat-1" && !ev.data.fetchApplication && !ev.data.issuer && !ev.subject.applicationId,
+    "anonymous: the lender gets the figures and the scenario, no application, document or issuer", JSON.stringify(ev?.data ?? {}).slice(0, 300));
+  report(notes.slice(nb).some((x) => x.body.includes("quote the same loan as")), "anonymous: the shopper is told they asked for a quote on the same loan");
+  report(router.requestToBeat(anon(), anonConsents, app).some((x) => x.includes("shares no application")), "anonymous: an application sent with a first step is refused");
+  report(router.requestToBeat(anon(), both()).some((x) => x.includes("anonymous step's consent names none")), "anonymous: a consent naming an application doesn't cover a first step");
+  const leAnswer = { requestId: req.id, providerId: B, outcome: "loan_estimate", quote: quote(brokerFigures), figures: brokerFigures, respondedAt: clock };
+  report(router.respondToBeat(leAnswer).some((x) => x.includes("no Loan Estimate")), "anonymous: a first step can't be answered with a Loan Estimate");
+  const { loanEstimate: _le, ...noLe } = quote(brokerFigures) as Record<string, unknown>;
+  const onApp = { requestId: req.id, providerId: B, outcome: "revised_quote", quote: noLe, figures: brokerFigures, respondedAt: clock };
+  report(router.respondToBeat(onApp).some((x) => x.includes("can't be on one")), "anonymous: the answer's quote can't be on an application");
+  report(router.respondToBeat({ ...onApp, quote: { ...noLe, applicationId: undefined } }).length > 0, "anonymous: a provider quote doesn't answer it (it follows an application)");
+  const ind = load("quote.json").valid.find((c: { name: string }) => c.name === "brokerIndicativeBeforePlacing").record;
+  const indQ = { ...ind, id: "example:q-broker-anon", detail: { ...ind.detail, noteRate: brokerFigures.noteRate, apr: brokerFigures.apr, totalLoanCostsCents: undefined, cashToCloseCents: undefined, buydown: undefined }, paymentSchedule: undefined,
+    headline: { ...ind.headline, value: ind.headline.metric === "apr" ? brokerFigures.apr : brokerFigures.noteRate } };
+  const revised = { ...onApp, quote: indQ };
+  const rv = router.respondToBeat(revised);
+  report(rv.length === 0, "anonymous: it's answered with a revised quote, on no application", rv.join("; "));
+  const neutral = compareLoanEstimates(firstBank, brokerFigures, { judge: false });
+  report(!("summary" in neutral) && neutral.lines.every((l) => !("better" in l)) && neutral.lines.some((l) => l.key === "J" && l.delta === -110000),
+    "neutral: judge false gives the lines and deltas with no better and no summary");
+  const judged = compareLoanEstimates(firstBank, brokerFigures);
+  report("summary" in judged && judged.lines.every((l) => "better" in l), "neutral: the default still judges, as before");
+}
+
 // ---- 6. the deadline
 const late = ask();
 router.requestToBeat(late, both());

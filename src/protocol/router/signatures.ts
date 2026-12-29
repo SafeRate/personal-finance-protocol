@@ -257,11 +257,12 @@ export const signatureMethods = {
     if (!p.accepts.some((a) => (a.requestType as string) === "competing_offer")) return [`${this.nameOf(r.providerId)} doesn't take offers to beat`];
     if (this.competing.has(r.id)) return [`${r.id} was already sent`];
     if (Date.parse(r.respondBy) <= Date.parse(this.o.now())) return ["the deadline has passed"];
+    if (!r.applicationId && application) return ["an anonymous step shares no application: send figures only, and the application at the identified step"];
     const signed = this.verifyConsents(consents, r.householdRef);
     if (typeof signed === "string") return [signed];
     const problems: string[] = [];
     for (const c of signed) {
-      if (c.providerId !== r.providerId || c.applicationId !== r.applicationId) problems.push(`${c.personId}'s consent names a different lender or application`);
+      if (c.providerId !== r.providerId || c.applicationId !== r.applicationId) problems.push(r.applicationId ? `${c.personId}'s consent names a different lender or application` : `${c.personId}'s consent names a different lender, or an application: an anonymous step's consent names none`);
       if (!c.humanPresent) problems.push(`asking a lender to beat an offer needs ${c.personId} present`);
       if (!r.offer.redacted && !c.documents?.ids?.includes(r.offer.documentId!)) problems.push(`${c.personId}'s consent doesn't name the Loan Estimate`);
     }
@@ -275,7 +276,8 @@ export const signatureMethods = {
       const docIssues = this.documentShareIssues(r.providerId, signed, r.householdRef);
       if (docIssues.length) return docIssues;
     }
-    if (!this.getApplication(r.providerId, r.applicationId)) {
+    // 1.0.0: an anonymous step shares no application: the lender sees the figures and the scenario or request it names
+    if (r.applicationId && !this.getApplication(r.providerId, r.applicationId)) {
       if (!application) return [`${this.nameOf(r.providerId)} doesn't hold the application: share it with this request, under the same consents`];
       const shareIssues = this.shareApplication(application, r.providerId, consents);
       if (shareIssues.length) return shareIssues;
@@ -286,20 +288,21 @@ export const signatureMethods = {
       if (docIssues.length) return docIssues;
       provenance = held.doc.issuedBy && held.doc.issuedBy === r.offer.issuer?.institutionId ? "matches_issuer" : "shopper_document";
     }
-    const people = (this.getApplication(r.providerId, r.applicationId)?.applicants ?? []).map((a) => a.personId);
+    const people = (r.applicationId ? this.getApplication(r.providerId, r.applicationId)?.applicants ?? [] : []).map((a) => a.personId);
     this.competing.set(r.id, { request: r, provenance, status: "open", people: people.length ? people : signed.map((c) => c.personId) });
     this.offerShares.push({ householdRef: r.householdRef, requestId: r.id, providerId: r.providerId, ...(r.offer.documentId ? { documentId: r.offer.documentId } : {}), redacted: r.offer.redacted, at: this.o.now() });
     this.timers.push({ at: r.respondBy, kind: "competing_deadline", requestId: r.id, providerId: r.providerId });
-    this.audit(r.providerId, "competing_offer_received", { applicationId: r.applicationId, actor: { role: "shopper" }, refs: { competingOfferId: r.id, provenance, redacted: r.offer.redacted, ...(r.offer.sha256 ? { sha256: r.offer.sha256 } : {}) } });
-    this.dispatch(p, this.event("competing_offer.requested", { applicationId: r.applicationId, providerId: r.providerId }, {
+    this.audit(r.providerId, "competing_offer_received", { ...(r.applicationId ? { applicationId: r.applicationId } : {}), actor: { role: "shopper" }, refs: { competingOfferId: r.id, provenance, redacted: r.offer.redacted, ...(r.offer.sha256 ? { sha256: r.offer.sha256 } : {}) } });
+    this.dispatch(p, this.event("competing_offer.requested", { ...(r.applicationId ? { applicationId: r.applicationId } : r.requestId ? { requestId: r.requestId } : {}), providerId: r.providerId }, {
       competingOfferId: r.id, ask: r.ask, respondBy: r.respondBy, figures: r.offer.figures, provenance,
       ...(r.offer.redacted ? { redacted: true, note: "Figures only: the shopper withheld the issuing lender and the document, so these can't be checked." }
         : { issuer: r.offer.issuer, documentId: r.offer.documentId, sha256: r.offer.sha256, fetch: this.documentLink(r.offer.documentId!) }),
-      fetchApplication: `${this.o.portalUrl}/applications/${encodeURIComponent(r.applicationId)}`,
+      ...(r.applicationId ? { fetchApplication: `${this.o.portalUrl}/applications/${encodeURIComponent(r.applicationId)}` }
+        : { anonymous: true, ...(r.scenarioRef ? { scenarioRef: r.scenarioRef } : {}), ...(r.requestId ? { requestId: r.requestId } : {}), note: "An anonymous first step: figures only and no application, so answer with a revised quote or decline. A Loan Estimate follows only once the shopper applies." }),
     }));
     const from = r.offer.redacted ? "the figures from a Loan Estimate" : `your Loan Estimate from ${r.offer.issuer!.name}`;
     for (const person of this.competing.get(r.id)!.people) this.alertPerson(person, r.householdRef, `${this.nameOf(r.providerId)} now has ${from}`,
-      `You asked ${this.nameOf(r.providerId)} to ${r.ask === "beat" ? "beat" : "match or beat"} ${from}, and shared it with them. They have until ${r.respondBy} to answer.${r.offer.redacted ? "" : ` ${r.offer.issuer!.name} isn't told.`}`);
+      `You asked ${this.nameOf(r.providerId)} to ${r.ask === "beat" ? "beat" : r.ask === "quote" ? "quote the same loan as" : "match or beat"} ${from}, and shared it with them. They have until ${r.respondBy} to answer.${r.offer.redacted ? "" : ` ${r.offer.issuer!.name} isn't told.`}`);
     return [];
   },
 
@@ -315,7 +318,7 @@ export const signatureMethods = {
     const issues = competingResponseIssues(c.request, res, { shared: c.request.offer.sha256, answer: res.quote ? leHash(res.quote) : undefined });
     if (issues.length) return issues;
     c.status = "answered"; c.response = res;
-    this.audit(res.providerId, "competing_offer_answered", { applicationId: c.request.applicationId, actor: { role: "provider", id: res.providerId }, refs: { competingOfferId: c.request.id, outcome: res.outcome } });
+    this.audit(res.providerId, "competing_offer_answered", { ...(c.request.applicationId ? { applicationId: c.request.applicationId } : {}), actor: { role: "provider", id: res.providerId }, refs: { competingOfferId: c.request.id, outcome: res.outcome } });
     const who = this.nameOf(res.providerId);
     const what = res.outcome === "decline" ? `declined (${res.declineReason!.replace(/_/g, " ")})` : `answered with ${res.outcome === "loan_estimate" ? "a Loan Estimate" : "a revised quote"} at ${res.figures!.noteRate}% (APR ${res.figures!.apr}%)`;
     for (const person of c.people) this.alertPerson(person, c.request.householdRef, `${who} ${res.outcome === "decline" ? "declined to beat" : "answered"} your offer`, `${who} ${what}. Compare the two section by section: ${this.o.portalUrl}/competing-offers/${encodeURIComponent(c.request.id)}`);

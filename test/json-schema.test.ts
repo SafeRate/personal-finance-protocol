@@ -46,7 +46,7 @@ report(!schemas.get("application")!({ ...app, deliveredAt: undefined }), "cross-
   report(minorOf("0.61.1") === "0.61" && minorOf("1.0.0") === "1.0" && sameMinor("0.61.0", "0.61.7") && !sameMinor("0.61.0", "0.62.0") && !sameMinor("0.6.1", "0.61.0"),
     "addresses: minorOf and sameMinor compare major.minor, not a prefix");
   report(readFileSync("FIELDS.md", "utf8").startsWith(`# Field dictionary (v${SCHEMA_MINOR})\n`), "addresses: FIELDS.md names the minor, so a patch release doesn't rewrite it");
-  report(readFileSync("README.md", "utf8").includes(`**Status: draft v${SCHEMA_MINOR}**`) && readFileSync("PROTOCOL.md", "utf8").includes(`schema \`${SCHEMA_MINOR}\`.**`),
+  report(readFileSync("README.md", "utf8").includes(`**Status: v${SCHEMA_MINOR}**`) && readFileSync("PROTOCOL.md", "utf8").includes(`schema \`${SCHEMA_MINOR}\`.**`),
     "addresses: README.md's and PROTOCOL.md's status lines name this minor (a minor release updates them; a patch doesn't)");
 
   // the site serves every full version it served before, and each minor at its latest release, this one from the working tree

@@ -713,10 +713,11 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
     declarations: "Declarations as months since (bankruptcy, foreclosure, short sale or deed in lieu) or yes/no, never dates.",
     subject: "The property: state, county (no finer), type, units, occupancy, and price or value (to $5,000).",
   } },
-  "competing-offer-request": { title: "Competing offer request", description: "Experimental. A shopper asks a lender they chose to beat another lender's Loan Estimate: the shopper's application (which the lender holds or receives with it, under the same consents), the Loan Estimate whole with its hash and issuer or as figures only with the issuer withheld, its comparable figures, and a deadline.", fields: {
+  "competing-offer-request": { title: "Competing offer request", description: "Experimental. A shopper asks a lender they chose to beat, match or quote against another lender's Loan Estimate, in two steps from 1.0.0: an anonymous first step with figures only and the scenario or quote request, then an identified one with the shopper's application (which the lender holds or receives with it, under the same consents), the Loan Estimate whole with its hash and issuer or as figures only with the issuer withheld, its comparable figures, and a deadline.", fields: {
       id: common.id, schemaVersion: common.schemaVersion,
-      householdRef: "The shopper's household.", applicationId: "The shopper's application, which the lender holds or receives with this request.",
-      providerId: "The lender asked, one the shopper chose.", ask: "beat, or match_or_beat. Default beat.",
+      householdRef: "The shopper's household.", applicationId: "The shopper's application, which the lender holds or receives with this request: the identified step. From 1.0.0 absent for an anonymous first step.",
+      scenarioRef: "From 1.0.0, an anonymous first step's scenario: figures only, no application.", requestId: "From 1.0.0, an anonymous first step's quote request.",
+      providerId: "The lender asked, one the shopper chose.", ask: "beat, match_or_beat, or (1.0.0) quote: the lender quotes the same loan, with no ask to beat it. Default beat.",
       offer: "The Loan Estimate to beat: whole, with its document, digest, and issuer; or figures only, with the issuer withheld.",
       createdAt: "When it was sent.", respondBy: "The deadline, between an hour and seven days after it was sent.",
     } },
@@ -863,6 +864,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       answerMinutes: "Minutes to answer: mean, median, 90th percentile, over those answered.",
       commitments: "The commitments measured against, as the provider published them.",
       businessHours: "Whether minutes were counted in the provider's published business hours.", computedAt: "When it was computed.",
+      affiliated: "From 1.0.0, true when the provider is affiliated with the attesting publisher (common ownership or an affiliated business arrangement), disclosed in the signed record. A provider still never attests to itself.",
     } },
   "rating-methodology": { title: "Rating methodology", description: "Experimental. A publisher's rating method: dimensions, definitions, scales, inputs.", fields: {
       id: "Record id, e.g. acme:mortgage.", schemaVersion: common.schemaVersion, publisher: "Who publishes the method.",

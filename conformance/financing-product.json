@@ -23469,6 +23469,299 @@
     {"name":"priceAdjustmentWaivesMissingKey","expectIssue":"which isn't in the list","record":{"id":"example:conforming-30-bad-adj","schemaVersion":"0.100.0","meta":{"version":1,"recordedAt":"2026-11-17T12:00:00Z","status":"active","sources":[{"kind":"rate_sheet","ref":"illustrative","retrievedAt":"2026-11-17T11:00:00Z"}],"freshness":{"expected":"business_daily","staleAfterHours":36}},"instrument":"loan","institutionId":"example:inst_wholesale","programName":"Conforming","effectiveDate":"2026-11-13","geo":{},"borrower":{"credit":{"models":["classic_fico","vantage_4"],"merge":"tri","borrowerScore":"middle","loanScore":{"eligibility":"lowest","pricing":"lowest"},"minScore":640,"noScoreAllowed":"no"},"dti":{"max":43},"residencies":["us_citizen","permanent_resident","non_permanent_resident"],"incomeDocs":[{"type":"full_doc"}]},"collateral":[{"kind":"real_property","occupancies":["primary","second_home","investment"],"propertyTypes":["sfr","townhome","pud","condo","two_to_four_unit","manufactured"],"units":{"min":1,"max":4},"propertyStatuses":["existing","new_complete"],"condo":{"warrantable":true,"nonWarrantable":false},"ltv":{"max":97},"cltv":{"max":97},"maxCashOutLtv":80}],"terms":{"structure":"installment","amountCents":{"max":{"ref":"county_conforming"}},"termMonths":{"min":96,"max":360},"rate":{"type":"fixed"}},"extension":{"vertical":"mortgage","mortgageType":"conventional","conformingClass":"conforming","investorChannel":"agency","atrQmStatus":"qm_safe_harbor","lienPosition":"first","purposes":["purchase","rate_term_refi","cash_out_refi"],"miType":"borrower_paid","locks":{"days":[15,30,45],"extensions":[{"days":7,"costPct":0.125}],"relockPolicy":"worst_case"},"temporaryBuydowns":{"schedules":["2-1","1-0"],"fundedBy":["seller","builder","lender"],"qualifyAt":"note_rate"}},"rules":[{"key":"primary-2-4-units","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"primary"}]},{"field":"units","checks":[{"op":"gte","value":2}]}]},"effect":"cap","caps":{"maxLtv":95},"note":"Principal residence, two to four units, purchase or limited cash-out refinance."},{"key":"cash-out-1-unit","when":{"join":"and","conditions":[{"field":"purpose","checks":[{"op":"eq","value":"cash_out_refi"}]},{"field":"units","checks":[{"op":"eq","value":1}]}]},"effect":"cap","caps":{"maxLtv":80},"note":"Cash-out refinance, one unit (principal residence)."},{"key":"cash-out-2-4-units","when":{"join":"and","conditions":[{"field":"purpose","checks":[{"op":"eq","value":"cash_out_refi"}]},{"field":"units","checks":[{"op":"gte","value":2}]}]},"effect":"cap","caps":{"maxLtv":75},"note":"Cash-out refinance, two to four units (principal residence)."},{"key":"second-home","when":{"field":"occupancy","checks":[{"op":"eq","value":"second_home"}]},"effect":"cap","caps":{"maxLtv":90},"note":"Second home, purchase or limited cash-out refinance."},{"key":"second-home-cash-out","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"second_home"}]},{"field":"purpose","checks":[{"op":"eq","value":"cash_out_refi"}]}]},"effect":"cap","caps":{"maxLtv":75},"note":"Second home, cash-out refinance."},{"key":"second-home-2-4-units","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"second_home"}]},{"field":"units","checks":[{"op":"gte","value":2}]}]},"effect":"ineligible","note":"Second homes: one unit only; the matrix has no row for two to four units."},{"key":"investment","when":{"field":"occupancy","checks":[{"op":"eq","value":"investment"}]},"effect":"cap","caps":{"maxLtv":85},"note":"Investment property, purchase, one unit."},{"key":"investment-2-4-units","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"investment"}]},{"field":"units","checks":[{"op":"gte","value":2}]}]},"effect":"cap","caps":{"maxLtv":75},"note":"Investment property, purchase, two to four units."},{"key":"investment-limited-cash-out","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"investment"}]},{"field":"purpose","checks":[{"op":"eq","value":"rate_term_refi"}]}]},"effect":"cap","caps":{"maxLtv":75},"note":"Investment property, limited cash-out refinance, one to four units."},{"key":"investment-cash-out","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"investment"}]},{"field":"purpose","checks":[{"op":"eq","value":"cash_out_refi"}]}]},"effect":"cap","caps":{"maxLtv":75},"note":"Investment property, cash-out refinance, one unit."},{"key":"investment-cash-out-2-4-units","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"investment"}]},{"field":"purpose","checks":[{"op":"eq","value":"cash_out_refi"}]},{"field":"units","checks":[{"op":"gte","value":2}]}]},"effect":"cap","caps":{"maxLtv":70},"note":"Investment property, cash-out refinance, two to four units."},{"key":"over-95-first-time-buyer","when":{"join":"and","conditions":[{"field":"purpose","checks":[{"op":"eq","value":"purchase"}]},{"field":"ltv","checks":[{"op":"gt","value":95}]},{"field":"firstTimeBuyer","checks":[{"op":"eq","value":false}]}]},"effect":"ineligible","note":"Above 95% LTV, a purchase needs at least one first-time buyer (Fannie Mae DU)."},{"key":"over-95-high-balance","when":{"join":"and","conditions":[{"field":"loanLimitClass","checks":[{"op":"eq","value":"high_balance"}]},{"field":"ltv","checks":[{"op":"gt","value":95}]}]},"effect":"ineligible","note":"High-balance loans can't exceed 95% LTV (Fannie Mae DU)."},{"key":"high-balance-2-units","when":{"join":"and","conditions":[{"field":"loanLimitClass","checks":[{"op":"eq","value":"high_balance"}]},{"field":"units","checks":[{"op":"eq","value":2}]}]},"effect":"cap","caps":{"maxLtv":{"value":85,"exclusive":true}},"note":"High-balance, two units: LTV less than 85%."},{"key":"high-balance-3-4-units","when":{"join":"and","conditions":[{"field":"loanLimitClass","checks":[{"op":"eq","value":"high_balance"}]},{"field":"units","checks":[{"op":"gte","value":3}]}]},"effect":"cap","caps":{"maxLtv":{"value":75,"exclusive":true}},"note":"High-balance, three or four units: LTV less than 75%."}],"pricing":{"source":"rate_sheet","privateRef":"wholesale/conventional/conforming"},"priceAdjustments":[{"key":"condo-ltv-75","label":"Condo, LTV above 75%","source":"agency","when":{"join":"and","conditions":[{"field":"propertyType","checks":[{"op":"eq","value":"condo"}]},{"field":"ltv","checks":[{"op":"gt","value":75}]}]},"pointsDelta":0.75,"cites":{"document":"Example agency price adjustment matrix (illustrative figures)","section":"Table 1","checkedAt":"2026-12-25"}},{"key":"score-680-699-ltv-80","label":"Credit score 680–699, LTV 75.01–80%","source":"agency","when":{"join":"and","conditions":[{"field":"creditScore","checks":[{"op":"between","value":[680,699]}]},{"field":"ltv","checks":[{"op":"gt","value":75},{"op":"lte","value":80}]}]},"pointsDelta":1.25,"cites":{"document":"Example agency price adjustment matrix (illustrative figures)","section":"Table 1","checkedAt":"2026-12-25"}},{"key":"first-time-buyer-waiver","label":"First-time buyer at or below 100% of area median income","source":"agency","when":{"join":"and","conditions":[{"field":"firstTimeBuyer","checks":[{"op":"eq","value":true}]},{"field":"incomePctOfAmiFannieMae","checks":[{"op":"lte","value":100}]}]},"waives":["no-such-adjustment"],"cites":{"document":"Example agency price adjustment matrix (illustrative figures)","section":"Table 1","checkedAt":"2026-12-25"}},{"key":"lender-self-employed","label":"Self-employed borrower","source":"lender","when":{"field":"selfEmployed","checks":[{"op":"eq","value":true}]},"rateDelta":0.125}]}},
     {"name":"priceAdjustmentTestsHouseholdSize","expectIssue":"can't test householdSize","record":{"id":"example:conforming-30-bad-adj","schemaVersion":"0.100.0","meta":{"version":1,"recordedAt":"2026-11-17T12:00:00Z","status":"active","sources":[{"kind":"rate_sheet","ref":"illustrative","retrievedAt":"2026-11-17T11:00:00Z"}],"freshness":{"expected":"business_daily","staleAfterHours":36}},"instrument":"loan","institutionId":"example:inst_wholesale","programName":"Conforming","effectiveDate":"2026-11-13","geo":{},"borrower":{"credit":{"models":["classic_fico","vantage_4"],"merge":"tri","borrowerScore":"middle","loanScore":{"eligibility":"lowest","pricing":"lowest"},"minScore":640,"noScoreAllowed":"no"},"dti":{"max":43},"residencies":["us_citizen","permanent_resident","non_permanent_resident"],"incomeDocs":[{"type":"full_doc"}]},"collateral":[{"kind":"real_property","occupancies":["primary","second_home","investment"],"propertyTypes":["sfr","townhome","pud","condo","two_to_four_unit","manufactured"],"units":{"min":1,"max":4},"propertyStatuses":["existing","new_complete"],"condo":{"warrantable":true,"nonWarrantable":false},"ltv":{"max":97},"cltv":{"max":97},"maxCashOutLtv":80}],"terms":{"structure":"installment","amountCents":{"max":{"ref":"county_conforming"}},"termMonths":{"min":96,"max":360},"rate":{"type":"fixed"}},"extension":{"vertical":"mortgage","mortgageType":"conventional","conformingClass":"conforming","investorChannel":"agency","atrQmStatus":"qm_safe_harbor","lienPosition":"first","purposes":["purchase","rate_term_refi","cash_out_refi"],"miType":"borrower_paid","locks":{"days":[15,30,45],"extensions":[{"days":7,"costPct":0.125}],"relockPolicy":"worst_case"},"temporaryBuydowns":{"schedules":["2-1","1-0"],"fundedBy":["seller","builder","lender"],"qualifyAt":"note_rate"}},"rules":[{"key":"primary-2-4-units","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"primary"}]},{"field":"units","checks":[{"op":"gte","value":2}]}]},"effect":"cap","caps":{"maxLtv":95},"note":"Principal residence, two to four units, purchase or limited cash-out refinance."},{"key":"cash-out-1-unit","when":{"join":"and","conditions":[{"field":"purpose","checks":[{"op":"eq","value":"cash_out_refi"}]},{"field":"units","checks":[{"op":"eq","value":1}]}]},"effect":"cap","caps":{"maxLtv":80},"note":"Cash-out refinance, one unit (principal residence)."},{"key":"cash-out-2-4-units","when":{"join":"and","conditions":[{"field":"purpose","checks":[{"op":"eq","value":"cash_out_refi"}]},{"field":"units","checks":[{"op":"gte","value":2}]}]},"effect":"cap","caps":{"maxLtv":75},"note":"Cash-out refinance, two to four units (principal residence)."},{"key":"second-home","when":{"field":"occupancy","checks":[{"op":"eq","value":"second_home"}]},"effect":"cap","caps":{"maxLtv":90},"note":"Second home, purchase or limited cash-out refinance."},{"key":"second-home-cash-out","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"second_home"}]},{"field":"purpose","checks":[{"op":"eq","value":"cash_out_refi"}]}]},"effect":"cap","caps":{"maxLtv":75},"note":"Second home, cash-out refinance."},{"key":"second-home-2-4-units","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"second_home"}]},{"field":"units","checks":[{"op":"gte","value":2}]}]},"effect":"ineligible","note":"Second homes: one unit only; the matrix has no row for two to four units."},{"key":"investment","when":{"field":"occupancy","checks":[{"op":"eq","value":"investment"}]},"effect":"cap","caps":{"maxLtv":85},"note":"Investment property, purchase, one unit."},{"key":"investment-2-4-units","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"investment"}]},{"field":"units","checks":[{"op":"gte","value":2}]}]},"effect":"cap","caps":{"maxLtv":75},"note":"Investment property, purchase, two to four units."},{"key":"investment-limited-cash-out","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"investment"}]},{"field":"purpose","checks":[{"op":"eq","value":"rate_term_refi"}]}]},"effect":"cap","caps":{"maxLtv":75},"note":"Investment property, limited cash-out refinance, one to four units."},{"key":"investment-cash-out","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"investment"}]},{"field":"purpose","checks":[{"op":"eq","value":"cash_out_refi"}]}]},"effect":"cap","caps":{"maxLtv":75},"note":"Investment property, cash-out refinance, one unit."},{"key":"investment-cash-out-2-4-units","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"investment"}]},{"field":"purpose","checks":[{"op":"eq","value":"cash_out_refi"}]},{"field":"units","checks":[{"op":"gte","value":2}]}]},"effect":"cap","caps":{"maxLtv":70},"note":"Investment property, cash-out refinance, two to four units."},{"key":"over-95-first-time-buyer","when":{"join":"and","conditions":[{"field":"purpose","checks":[{"op":"eq","value":"purchase"}]},{"field":"ltv","checks":[{"op":"gt","value":95}]},{"field":"firstTimeBuyer","checks":[{"op":"eq","value":false}]}]},"effect":"ineligible","note":"Above 95% LTV, a purchase needs at least one first-time buyer (Fannie Mae DU)."},{"key":"over-95-high-balance","when":{"join":"and","conditions":[{"field":"loanLimitClass","checks":[{"op":"eq","value":"high_balance"}]},{"field":"ltv","checks":[{"op":"gt","value":95}]}]},"effect":"ineligible","note":"High-balance loans can't exceed 95% LTV (Fannie Mae DU)."},{"key":"high-balance-2-units","when":{"join":"and","conditions":[{"field":"loanLimitClass","checks":[{"op":"eq","value":"high_balance"}]},{"field":"units","checks":[{"op":"eq","value":2}]}]},"effect":"cap","caps":{"maxLtv":{"value":85,"exclusive":true}},"note":"High-balance, two units: LTV less than 85%."},{"key":"high-balance-3-4-units","when":{"join":"and","conditions":[{"field":"loanLimitClass","checks":[{"op":"eq","value":"high_balance"}]},{"field":"units","checks":[{"op":"gte","value":3}]}]},"effect":"cap","caps":{"maxLtv":{"value":75,"exclusive":true}},"note":"High-balance, three or four units: LTV less than 75%."}],"pricing":{"source":"rate_sheet","privateRef":"wholesale/conventional/conforming"},"priceAdjustments":[{"key":"condo-ltv-75","label":"Condo, LTV above 75%","source":"agency","when":{"join":"and","conditions":[{"field":"propertyType","checks":[{"op":"eq","value":"condo"}]},{"field":"ltv","checks":[{"op":"gt","value":75}]}]},"pointsDelta":0.75,"cites":{"document":"Example agency price adjustment matrix (illustrative figures)","section":"Table 1","checkedAt":"2026-12-25"}},{"key":"score-680-699-ltv-80","label":"Credit score 680–699, LTV 75.01–80%","source":"agency","when":{"join":"and","conditions":[{"field":"creditScore","checks":[{"op":"between","value":[680,699]}]},{"field":"ltv","checks":[{"op":"gt","value":75},{"op":"lte","value":80}]}]},"pointsDelta":1.25,"cites":{"document":"Example agency price adjustment matrix (illustrative figures)","section":"Table 1","checkedAt":"2026-12-25"}},{"key":"first-time-buyer-waiver","label":"First-time buyer at or below 100% of area median income","source":"agency","when":{"join":"and","conditions":[{"field":"firstTimeBuyer","checks":[{"op":"eq","value":true}]},{"field":"incomePctOfAmiFannieMae","checks":[{"op":"lte","value":100}]}]},"waives":"agency","cites":{"document":"Example agency price adjustment matrix (illustrative figures)","section":"Table 1","checkedAt":"2026-12-25"}},{"key":"lender-self-employed","label":"Self-employed borrower","source":"lender","when":{"field":"selfEmployed","checks":[{"op":"eq","value":true}]},"rateDelta":0.125},{"key":"large-household","source":"lender","when":{"field":"householdSize","checks":[{"op":"gte","value":5}]},"pointsDelta":-0.25}]}},
     {"name":"priceAdjustmentMovesNothing","expectIssue":"moves points or rate, or waives others","record":{"id":"example:conforming-30-bad-adj","schemaVersion":"0.100.0","meta":{"version":1,"recordedAt":"2026-11-17T12:00:00Z","status":"active","sources":[{"kind":"rate_sheet","ref":"illustrative","retrievedAt":"2026-11-17T11:00:00Z"}],"freshness":{"expected":"business_daily","staleAfterHours":36}},"instrument":"loan","institutionId":"example:inst_wholesale","programName":"Conforming","effectiveDate":"2026-11-13","geo":{},"borrower":{"credit":{"models":["classic_fico","vantage_4"],"merge":"tri","borrowerScore":"middle","loanScore":{"eligibility":"lowest","pricing":"lowest"},"minScore":640,"noScoreAllowed":"no"},"dti":{"max":43},"residencies":["us_citizen","permanent_resident","non_permanent_resident"],"incomeDocs":[{"type":"full_doc"}]},"collateral":[{"kind":"real_property","occupancies":["primary","second_home","investment"],"propertyTypes":["sfr","townhome","pud","condo","two_to_four_unit","manufactured"],"units":{"min":1,"max":4},"propertyStatuses":["existing","new_complete"],"condo":{"warrantable":true,"nonWarrantable":false},"ltv":{"max":97},"cltv":{"max":97},"maxCashOutLtv":80}],"terms":{"structure":"installment","amountCents":{"max":{"ref":"county_conforming"}},"termMonths":{"min":96,"max":360},"rate":{"type":"fixed"}},"extension":{"vertical":"mortgage","mortgageType":"conventional","conformingClass":"conforming","investorChannel":"agency","atrQmStatus":"qm_safe_harbor","lienPosition":"first","purposes":["purchase","rate_term_refi","cash_out_refi"],"miType":"borrower_paid","locks":{"days":[15,30,45],"extensions":[{"days":7,"costPct":0.125}],"relockPolicy":"worst_case"},"temporaryBuydowns":{"schedules":["2-1","1-0"],"fundedBy":["seller","builder","lender"],"qualifyAt":"note_rate"}},"rules":[{"key":"primary-2-4-units","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"primary"}]},{"field":"units","checks":[{"op":"gte","value":2}]}]},"effect":"cap","caps":{"maxLtv":95},"note":"Principal residence, two to four units, purchase or limited cash-out refinance."},{"key":"cash-out-1-unit","when":{"join":"and","conditions":[{"field":"purpose","checks":[{"op":"eq","value":"cash_out_refi"}]},{"field":"units","checks":[{"op":"eq","value":1}]}]},"effect":"cap","caps":{"maxLtv":80},"note":"Cash-out refinance, one unit (principal residence)."},{"key":"cash-out-2-4-units","when":{"join":"and","conditions":[{"field":"purpose","checks":[{"op":"eq","value":"cash_out_refi"}]},{"field":"units","checks":[{"op":"gte","value":2}]}]},"effect":"cap","caps":{"maxLtv":75},"note":"Cash-out refinance, two to four units (principal residence)."},{"key":"second-home","when":{"field":"occupancy","checks":[{"op":"eq","value":"second_home"}]},"effect":"cap","caps":{"maxLtv":90},"note":"Second home, purchase or limited cash-out refinance."},{"key":"second-home-cash-out","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"second_home"}]},{"field":"purpose","checks":[{"op":"eq","value":"cash_out_refi"}]}]},"effect":"cap","caps":{"maxLtv":75},"note":"Second home, cash-out refinance."},{"key":"second-home-2-4-units","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"second_home"}]},{"field":"units","checks":[{"op":"gte","value":2}]}]},"effect":"ineligible","note":"Second homes: one unit only; the matrix has no row for two to four units."},{"key":"investment","when":{"field":"occupancy","checks":[{"op":"eq","value":"investment"}]},"effect":"cap","caps":{"maxLtv":85},"note":"Investment property, purchase, one unit."},{"key":"investment-2-4-units","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"investment"}]},{"field":"units","checks":[{"op":"gte","value":2}]}]},"effect":"cap","caps":{"maxLtv":75},"note":"Investment property, purchase, two to four units."},{"key":"investment-limited-cash-out","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"investment"}]},{"field":"purpose","checks":[{"op":"eq","value":"rate_term_refi"}]}]},"effect":"cap","caps":{"maxLtv":75},"note":"Investment property, limited cash-out refinance, one to four units."},{"key":"investment-cash-out","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"investment"}]},{"field":"purpose","checks":[{"op":"eq","value":"cash_out_refi"}]}]},"effect":"cap","caps":{"maxLtv":75},"note":"Investment property, cash-out refinance, one unit."},{"key":"investment-cash-out-2-4-units","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"investment"}]},{"field":"purpose","checks":[{"op":"eq","value":"cash_out_refi"}]},{"field":"units","checks":[{"op":"gte","value":2}]}]},"effect":"cap","caps":{"maxLtv":70},"note":"Investment property, cash-out refinance, two to four units."},{"key":"over-95-first-time-buyer","when":{"join":"and","conditions":[{"field":"purpose","checks":[{"op":"eq","value":"purchase"}]},{"field":"ltv","checks":[{"op":"gt","value":95}]},{"field":"firstTimeBuyer","checks":[{"op":"eq","value":false}]}]},"effect":"ineligible","note":"Above 95% LTV, a purchase needs at least one first-time buyer (Fannie Mae DU)."},{"key":"over-95-high-balance","when":{"join":"and","conditions":[{"field":"loanLimitClass","checks":[{"op":"eq","value":"high_balance"}]},{"field":"ltv","checks":[{"op":"gt","value":95}]}]},"effect":"ineligible","note":"High-balance loans can't exceed 95% LTV (Fannie Mae DU)."},{"key":"high-balance-2-units","when":{"join":"and","conditions":[{"field":"loanLimitClass","checks":[{"op":"eq","value":"high_balance"}]},{"field":"units","checks":[{"op":"eq","value":2}]}]},"effect":"cap","caps":{"maxLtv":{"value":85,"exclusive":true}},"note":"High-balance, two units: LTV less than 85%."},{"key":"high-balance-3-4-units","when":{"join":"and","conditions":[{"field":"loanLimitClass","checks":[{"op":"eq","value":"high_balance"}]},{"field":"units","checks":[{"op":"gte","value":3}]}]},"effect":"cap","caps":{"maxLtv":{"value":75,"exclusive":true}},"note":"High-balance, three or four units: LTV less than 75%."}],"pricing":{"source":"rate_sheet","privateRef":"wholesale/conventional/conforming"},"priceAdjustments":[{"key":"condo-ltv-75","label":"Condo, LTV above 75%","source":"agency","when":{"join":"and","conditions":[{"field":"propertyType","checks":[{"op":"eq","value":"condo"}]},{"field":"ltv","checks":[{"op":"gt","value":75}]}]},"pointsDelta":0.75,"cites":{"document":"Example agency price adjustment matrix (illustrative figures)","section":"Table 1","checkedAt":"2026-12-25"}},{"key":"score-680-699-ltv-80","label":"Credit score 680–699, LTV 75.01–80%","source":"agency","when":{"join":"and","conditions":[{"field":"creditScore","checks":[{"op":"between","value":[680,699]}]},{"field":"ltv","checks":[{"op":"gt","value":75},{"op":"lte","value":80}]}]},"pointsDelta":1.25,"cites":{"document":"Example agency price adjustment matrix (illustrative figures)","section":"Table 1","checkedAt":"2026-12-25"}},{"key":"first-time-buyer-waiver","label":"First-time buyer at or below 100% of area median income","source":"agency","when":{"join":"and","conditions":[{"field":"firstTimeBuyer","checks":[{"op":"eq","value":true}]},{"field":"incomePctOfAmiFannieMae","checks":[{"op":"lte","value":100}]}]},"waives":"agency","cites":{"document":"Example agency price adjustment matrix (illustrative figures)","section":"Table 1","checkedAt":"2026-12-25"}},{"key":"lender-self-employed","label":"Self-employed borrower","source":"lender","when":{"field":"selfEmployed","checks":[{"op":"eq","value":true}]}}]}},
-    {"name":"priceAdjustmentDuplicateKey","expectIssue":"duplicate key condo-ltv-75","record":{"id":"example:conforming-30-bad-adj","schemaVersion":"0.100.0","meta":{"version":1,"recordedAt":"2026-11-17T12:00:00Z","status":"active","sources":[{"kind":"rate_sheet","ref":"illustrative","retrievedAt":"2026-11-17T11:00:00Z"}],"freshness":{"expected":"business_daily","staleAfterHours":36}},"instrument":"loan","institutionId":"example:inst_wholesale","programName":"Conforming","effectiveDate":"2026-11-13","geo":{},"borrower":{"credit":{"models":["classic_fico","vantage_4"],"merge":"tri","borrowerScore":"middle","loanScore":{"eligibility":"lowest","pricing":"lowest"},"minScore":640,"noScoreAllowed":"no"},"dti":{"max":43},"residencies":["us_citizen","permanent_resident","non_permanent_resident"],"incomeDocs":[{"type":"full_doc"}]},"collateral":[{"kind":"real_property","occupancies":["primary","second_home","investment"],"propertyTypes":["sfr","townhome","pud","condo","two_to_four_unit","manufactured"],"units":{"min":1,"max":4},"propertyStatuses":["existing","new_complete"],"condo":{"warrantable":true,"nonWarrantable":false},"ltv":{"max":97},"cltv":{"max":97},"maxCashOutLtv":80}],"terms":{"structure":"installment","amountCents":{"max":{"ref":"county_conforming"}},"termMonths":{"min":96,"max":360},"rate":{"type":"fixed"}},"extension":{"vertical":"mortgage","mortgageType":"conventional","conformingClass":"conforming","investorChannel":"agency","atrQmStatus":"qm_safe_harbor","lienPosition":"first","purposes":["purchase","rate_term_refi","cash_out_refi"],"miType":"borrower_paid","locks":{"days":[15,30,45],"extensions":[{"days":7,"costPct":0.125}],"relockPolicy":"worst_case"},"temporaryBuydowns":{"schedules":["2-1","1-0"],"fundedBy":["seller","builder","lender"],"qualifyAt":"note_rate"}},"rules":[{"key":"primary-2-4-units","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"primary"}]},{"field":"units","checks":[{"op":"gte","value":2}]}]},"effect":"cap","caps":{"maxLtv":95},"note":"Principal residence, two to four units, purchase or limited cash-out refinance."},{"key":"cash-out-1-unit","when":{"join":"and","conditions":[{"field":"purpose","checks":[{"op":"eq","value":"cash_out_refi"}]},{"field":"units","checks":[{"op":"eq","value":1}]}]},"effect":"cap","caps":{"maxLtv":80},"note":"Cash-out refinance, one unit (principal residence)."},{"key":"cash-out-2-4-units","when":{"join":"and","conditions":[{"field":"purpose","checks":[{"op":"eq","value":"cash_out_refi"}]},{"field":"units","checks":[{"op":"gte","value":2}]}]},"effect":"cap","caps":{"maxLtv":75},"note":"Cash-out refinance, two to four units (principal residence)."},{"key":"second-home","when":{"field":"occupancy","checks":[{"op":"eq","value":"second_home"}]},"effect":"cap","caps":{"maxLtv":90},"note":"Second home, purchase or limited cash-out refinance."},{"key":"second-home-cash-out","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"second_home"}]},{"field":"purpose","checks":[{"op":"eq","value":"cash_out_refi"}]}]},"effect":"cap","caps":{"maxLtv":75},"note":"Second home, cash-out refinance."},{"key":"second-home-2-4-units","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"second_home"}]},{"field":"units","checks":[{"op":"gte","value":2}]}]},"effect":"ineligible","note":"Second homes: one unit only; the matrix has no row for two to four units."},{"key":"investment","when":{"field":"occupancy","checks":[{"op":"eq","value":"investment"}]},"effect":"cap","caps":{"maxLtv":85},"note":"Investment property, purchase, one unit."},{"key":"investment-2-4-units","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"investment"}]},{"field":"units","checks":[{"op":"gte","value":2}]}]},"effect":"cap","caps":{"maxLtv":75},"note":"Investment property, purchase, two to four units."},{"key":"investment-limited-cash-out","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"investment"}]},{"field":"purpose","checks":[{"op":"eq","value":"rate_term_refi"}]}]},"effect":"cap","caps":{"maxLtv":75},"note":"Investment property, limited cash-out refinance, one to four units."},{"key":"investment-cash-out","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"investment"}]},{"field":"purpose","checks":[{"op":"eq","value":"cash_out_refi"}]}]},"effect":"cap","caps":{"maxLtv":75},"note":"Investment property, cash-out refinance, one unit."},{"key":"investment-cash-out-2-4-units","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"investment"}]},{"field":"purpose","checks":[{"op":"eq","value":"cash_out_refi"}]},{"field":"units","checks":[{"op":"gte","value":2}]}]},"effect":"cap","caps":{"maxLtv":70},"note":"Investment property, cash-out refinance, two to four units."},{"key":"over-95-first-time-buyer","when":{"join":"and","conditions":[{"field":"purpose","checks":[{"op":"eq","value":"purchase"}]},{"field":"ltv","checks":[{"op":"gt","value":95}]},{"field":"firstTimeBuyer","checks":[{"op":"eq","value":false}]}]},"effect":"ineligible","note":"Above 95% LTV, a purchase needs at least one first-time buyer (Fannie Mae DU)."},{"key":"over-95-high-balance","when":{"join":"and","conditions":[{"field":"loanLimitClass","checks":[{"op":"eq","value":"high_balance"}]},{"field":"ltv","checks":[{"op":"gt","value":95}]}]},"effect":"ineligible","note":"High-balance loans can't exceed 95% LTV (Fannie Mae DU)."},{"key":"high-balance-2-units","when":{"join":"and","conditions":[{"field":"loanLimitClass","checks":[{"op":"eq","value":"high_balance"}]},{"field":"units","checks":[{"op":"eq","value":2}]}]},"effect":"cap","caps":{"maxLtv":{"value":85,"exclusive":true}},"note":"High-balance, two units: LTV less than 85%."},{"key":"high-balance-3-4-units","when":{"join":"and","conditions":[{"field":"loanLimitClass","checks":[{"op":"eq","value":"high_balance"}]},{"field":"units","checks":[{"op":"gte","value":3}]}]},"effect":"cap","caps":{"maxLtv":{"value":75,"exclusive":true}},"note":"High-balance, three or four units: LTV less than 75%."}],"pricing":{"source":"rate_sheet","privateRef":"wholesale/conventional/conforming"},"priceAdjustments":[{"key":"condo-ltv-75","label":"Condo, LTV above 75%","source":"agency","when":{"join":"and","conditions":[{"field":"propertyType","checks":[{"op":"eq","value":"condo"}]},{"field":"ltv","checks":[{"op":"gt","value":75}]}]},"pointsDelta":0.75,"cites":{"document":"Example agency price adjustment matrix (illustrative figures)","section":"Table 1","checkedAt":"2026-12-25"}},{"key":"score-680-699-ltv-80","label":"Credit score 680–699, LTV 75.01–80%","source":"agency","when":{"join":"and","conditions":[{"field":"creditScore","checks":[{"op":"between","value":[680,699]}]},{"field":"ltv","checks":[{"op":"gt","value":75},{"op":"lte","value":80}]}]},"pointsDelta":1.25,"cites":{"document":"Example agency price adjustment matrix (illustrative figures)","section":"Table 1","checkedAt":"2026-12-25"}},{"key":"first-time-buyer-waiver","label":"First-time buyer at or below 100% of area median income","source":"agency","when":{"join":"and","conditions":[{"field":"firstTimeBuyer","checks":[{"op":"eq","value":true}]},{"field":"incomePctOfAmiFannieMae","checks":[{"op":"lte","value":100}]}]},"waives":"agency","cites":{"document":"Example agency price adjustment matrix (illustrative figures)","section":"Table 1","checkedAt":"2026-12-25"}},{"key":"lender-self-employed","label":"Self-employed borrower","source":"lender","when":{"field":"selfEmployed","checks":[{"op":"eq","value":true}]},"rateDelta":0.125},{"key":"condo-ltv-75","label":"Condo, LTV above 75%","source":"agency","when":{"join":"and","conditions":[{"field":"propertyType","checks":[{"op":"eq","value":"condo"}]},{"field":"ltv","checks":[{"op":"gt","value":75}]}]},"pointsDelta":0.75,"cites":{"document":"Example agency price adjustment matrix (illustrative figures)","section":"Table 1","checkedAt":"2026-12-25"}}]}}
+    {"name":"priceAdjustmentDuplicateKey","expectIssue":"duplicate key condo-ltv-75","record":{"id":"example:conforming-30-bad-adj","schemaVersion":"0.100.0","meta":{"version":1,"recordedAt":"2026-11-17T12:00:00Z","status":"active","sources":[{"kind":"rate_sheet","ref":"illustrative","retrievedAt":"2026-11-17T11:00:00Z"}],"freshness":{"expected":"business_daily","staleAfterHours":36}},"instrument":"loan","institutionId":"example:inst_wholesale","programName":"Conforming","effectiveDate":"2026-11-13","geo":{},"borrower":{"credit":{"models":["classic_fico","vantage_4"],"merge":"tri","borrowerScore":"middle","loanScore":{"eligibility":"lowest","pricing":"lowest"},"minScore":640,"noScoreAllowed":"no"},"dti":{"max":43},"residencies":["us_citizen","permanent_resident","non_permanent_resident"],"incomeDocs":[{"type":"full_doc"}]},"collateral":[{"kind":"real_property","occupancies":["primary","second_home","investment"],"propertyTypes":["sfr","townhome","pud","condo","two_to_four_unit","manufactured"],"units":{"min":1,"max":4},"propertyStatuses":["existing","new_complete"],"condo":{"warrantable":true,"nonWarrantable":false},"ltv":{"max":97},"cltv":{"max":97},"maxCashOutLtv":80}],"terms":{"structure":"installment","amountCents":{"max":{"ref":"county_conforming"}},"termMonths":{"min":96,"max":360},"rate":{"type":"fixed"}},"extension":{"vertical":"mortgage","mortgageType":"conventional","conformingClass":"conforming","investorChannel":"agency","atrQmStatus":"qm_safe_harbor","lienPosition":"first","purposes":["purchase","rate_term_refi","cash_out_refi"],"miType":"borrower_paid","locks":{"days":[15,30,45],"extensions":[{"days":7,"costPct":0.125}],"relockPolicy":"worst_case"},"temporaryBuydowns":{"schedules":["2-1","1-0"],"fundedBy":["seller","builder","lender"],"qualifyAt":"note_rate"}},"rules":[{"key":"primary-2-4-units","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"primary"}]},{"field":"units","checks":[{"op":"gte","value":2}]}]},"effect":"cap","caps":{"maxLtv":95},"note":"Principal residence, two to four units, purchase or limited cash-out refinance."},{"key":"cash-out-1-unit","when":{"join":"and","conditions":[{"field":"purpose","checks":[{"op":"eq","value":"cash_out_refi"}]},{"field":"units","checks":[{"op":"eq","value":1}]}]},"effect":"cap","caps":{"maxLtv":80},"note":"Cash-out refinance, one unit (principal residence)."},{"key":"cash-out-2-4-units","when":{"join":"and","conditions":[{"field":"purpose","checks":[{"op":"eq","value":"cash_out_refi"}]},{"field":"units","checks":[{"op":"gte","value":2}]}]},"effect":"cap","caps":{"maxLtv":75},"note":"Cash-out refinance, two to four units (principal residence)."},{"key":"second-home","when":{"field":"occupancy","checks":[{"op":"eq","value":"second_home"}]},"effect":"cap","caps":{"maxLtv":90},"note":"Second home, purchase or limited cash-out refinance."},{"key":"second-home-cash-out","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"second_home"}]},{"field":"purpose","checks":[{"op":"eq","value":"cash_out_refi"}]}]},"effect":"cap","caps":{"maxLtv":75},"note":"Second home, cash-out refinance."},{"key":"second-home-2-4-units","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"second_home"}]},{"field":"units","checks":[{"op":"gte","value":2}]}]},"effect":"ineligible","note":"Second homes: one unit only; the matrix has no row for two to four units."},{"key":"investment","when":{"field":"occupancy","checks":[{"op":"eq","value":"investment"}]},"effect":"cap","caps":{"maxLtv":85},"note":"Investment property, purchase, one unit."},{"key":"investment-2-4-units","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"investment"}]},{"field":"units","checks":[{"op":"gte","value":2}]}]},"effect":"cap","caps":{"maxLtv":75},"note":"Investment property, purchase, two to four units."},{"key":"investment-limited-cash-out","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"investment"}]},{"field":"purpose","checks":[{"op":"eq","value":"rate_term_refi"}]}]},"effect":"cap","caps":{"maxLtv":75},"note":"Investment property, limited cash-out refinance, one to four units."},{"key":"investment-cash-out","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"investment"}]},{"field":"purpose","checks":[{"op":"eq","value":"cash_out_refi"}]}]},"effect":"cap","caps":{"maxLtv":75},"note":"Investment property, cash-out refinance, one unit."},{"key":"investment-cash-out-2-4-units","when":{"join":"and","conditions":[{"field":"occupancy","checks":[{"op":"eq","value":"investment"}]},{"field":"purpose","checks":[{"op":"eq","value":"cash_out_refi"}]},{"field":"units","checks":[{"op":"gte","value":2}]}]},"effect":"cap","caps":{"maxLtv":70},"note":"Investment property, cash-out refinance, two to four units."},{"key":"over-95-first-time-buyer","when":{"join":"and","conditions":[{"field":"purpose","checks":[{"op":"eq","value":"purchase"}]},{"field":"ltv","checks":[{"op":"gt","value":95}]},{"field":"firstTimeBuyer","checks":[{"op":"eq","value":false}]}]},"effect":"ineligible","note":"Above 95% LTV, a purchase needs at least one first-time buyer (Fannie Mae DU)."},{"key":"over-95-high-balance","when":{"join":"and","conditions":[{"field":"loanLimitClass","checks":[{"op":"eq","value":"high_balance"}]},{"field":"ltv","checks":[{"op":"gt","value":95}]}]},"effect":"ineligible","note":"High-balance loans can't exceed 95% LTV (Fannie Mae DU)."},{"key":"high-balance-2-units","when":{"join":"and","conditions":[{"field":"loanLimitClass","checks":[{"op":"eq","value":"high_balance"}]},{"field":"units","checks":[{"op":"eq","value":2}]}]},"effect":"cap","caps":{"maxLtv":{"value":85,"exclusive":true}},"note":"High-balance, two units: LTV less than 85%."},{"key":"high-balance-3-4-units","when":{"join":"and","conditions":[{"field":"loanLimitClass","checks":[{"op":"eq","value":"high_balance"}]},{"field":"units","checks":[{"op":"gte","value":3}]}]},"effect":"cap","caps":{"maxLtv":{"value":75,"exclusive":true}},"note":"High-balance, three or four units: LTV less than 75%."}],"pricing":{"source":"rate_sheet","privateRef":"wholesale/conventional/conforming"},"priceAdjustments":[{"key":"condo-ltv-75","label":"Condo, LTV above 75%","source":"agency","when":{"join":"and","conditions":[{"field":"propertyType","checks":[{"op":"eq","value":"condo"}]},{"field":"ltv","checks":[{"op":"gt","value":75}]}]},"pointsDelta":0.75,"cites":{"document":"Example agency price adjustment matrix (illustrative figures)","section":"Table 1","checkedAt":"2026-12-25"}},{"key":"score-680-699-ltv-80","label":"Credit score 680–699, LTV 75.01–80%","source":"agency","when":{"join":"and","conditions":[{"field":"creditScore","checks":[{"op":"between","value":[680,699]}]},{"field":"ltv","checks":[{"op":"gt","value":75},{"op":"lte","value":80}]}]},"pointsDelta":1.25,"cites":{"document":"Example agency price adjustment matrix (illustrative figures)","section":"Table 1","checkedAt":"2026-12-25"}},{"key":"first-time-buyer-waiver","label":"First-time buyer at or below 100% of area median income","source":"agency","when":{"join":"and","conditions":[{"field":"firstTimeBuyer","checks":[{"op":"eq","value":true}]},{"field":"incomePctOfAmiFannieMae","checks":[{"op":"lte","value":100}]}]},"waives":"agency","cites":{"document":"Example agency price adjustment matrix (illustrative figures)","section":"Table 1","checkedAt":"2026-12-25"}},{"key":"lender-self-employed","label":"Self-employed borrower","source":"lender","when":{"field":"selfEmployed","checks":[{"op":"eq","value":true}]},"rateDelta":0.125},{"key":"condo-ltv-75","label":"Condo, LTV above 75%","source":"agency","when":{"join":"and","conditions":[{"field":"propertyType","checks":[{"op":"eq","value":"condo"}]},{"field":"ltv","checks":[{"op":"gt","value":75}]}]},"pointsDelta":0.75,"cites":{"document":"Example agency price adjustment matrix (illustrative figures)","section":"Table 1","checkedAt":"2026-12-25"}}]}},
+    {
+      "name": "titleLoanWrittenFor1_0",
+      "expectIssue": "title loans aren't in the protocol from 1.0.0 (title_equity); a record written before 1.0 may still list one",
+      "record": {
+        "id": "example:fastlane-title-installment-v1",
+        "schemaVersion": "1.0.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_fastlane",
+        "programName": "Installment Title Loan",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "TX"
+            },
+            {
+              "kind": "state",
+              "code": "MO"
+            },
+            {
+              "kind": "state",
+              "code": "AZ"
+            }
+          ]
+        },
+        "borrower": {
+          "credit": {
+            "models": [
+              "classic_fico"
+            ],
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
+            "minScore": null,
+            "noScoreAllowed": "nontraditional_credit"
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident",
+            "non_permanent_resident",
+            "itin"
+          ],
+          "incomeDocs": [
+            {
+              "type": "full_doc"
+            },
+            {
+              "type": "bank_statement",
+              "months": [
+                1
+              ]
+            }
+          ]
+        },
+        "collateral": [
+          {
+            "kind": "vehicle",
+            "vehicleTypes": [
+              "car",
+              "truck",
+              "suv",
+              "motorcycle"
+            ],
+            "condition": [
+              "used"
+            ],
+            "maxAgeYears": 20,
+            "ltv": {
+              "max": 50
+            },
+            "valuationSource": "jd_power",
+            "ownership": [
+              "owned_free_and_clear"
+            ],
+            "lienMethod": "lender_holds_title",
+            "gpsOrStarterInterrupt": true
+          }
+        ],
+        "terms": {
+          "structure": "installment",
+          "amountCents": {
+            "min": 50000,
+            "max": 1000000
+          },
+          "termMonths": {
+            "min": 6,
+            "max": 24
+          },
+          "rate": {
+            "type": "fixed"
+          }
+        },
+        "extension": {
+          "vertical": "auto",
+          "purposes": [
+            "title_equity"
+          ],
+          "titleLoan": {
+            "paymentStructure": "installment",
+            "rolloversAllowed": 0,
+            "reportsToBureaus": false,
+            "repossessionNoticeDays": 10,
+            "surplusReturnedAfterSale": true
+          }
+        },
+        "rules": [
+          {
+            "when": {
+              "field": "mlaCoveredBorrower",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Military Lending Act: product exceeds the 36% MAPR cap",
+            "key": "military-lending-act"
+          }
+        ],
+        "pricing": {
+          "source": "published_apr_range",
+          "publishedAprRange": {
+            "min": 90,
+            "max": 180
+          }
+        }
+      }
+    },
+    {
+      "name": "carSecuredCardWrittenFor1_0",
+      "expectIssue": "a card secured by a vehicle is title lending, which isn't in the protocol from 1.0.0",
+      "record": {
+        "id": "example:carline-vehicle-card-v1",
+        "schemaVersion": "1.0.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_carline",
+        "programName": "Vehicle Equity Mastercard",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "exclude": [
+            {
+              "kind": "state",
+              "code": "NY"
+            },
+            {
+              "kind": "state",
+              "code": "VT"
+            }
+          ]
+        },
+        "borrower": {
+          "credit": {
+            "models": [
+              "classic_fico"
+            ],
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
+            "minScore": null,
+            "noScoreAllowed": "nontraditional_credit"
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident"
+          ],
+          "incomeDocs": [
+            {
+              "type": "full_doc"
+            }
+          ]
+        },
+        "collateral": [
+          {
+            "kind": "vehicle",
+            "vehicleTypes": [
+              "car",
+              "truck",
+              "suv",
+              "ev"
+            ],
+            "condition": [
+              "used",
+              "new"
+            ],
+            "maxAgeYears": 15,
+            "ltv": {
+              "max": 60
+            },
+            "valuationSource": "jd_power",
+            "ownership": [
+              "owned_free_and_clear",
+              "owned_with_lien",
+              "leased"
+            ],
+            "lienMethod": "lien_recorded_on_title",
+            "gpsOrStarterInterrupt": false
+          }
+        ],
+        "terms": {
+          "structure": "revolving",
+          "creditLimitCents": {
+            "min": 50000,
+            "max": 1000000
+          },
+          "rate": {
+            "type": "fixed"
+          },
+          "minPayment": {
+            "pctOfBalance": 3,
+            "floor": 25
+          }
+        },
+        "extension": {
+          "vertical": "card",
+          "cardType": "vehicle_secured",
+          "network": "mastercard",
+          "aprs": [
+            {
+              "kind": "purchase",
+              "rate": {
+                "type": "fixed"
+              },
+              "fixedRange": {
+                "min": 25,
+                "max": 36
+              }
+            }
+          ],
+          "fees": {
+            "annualCents": 5000,
+            "firstYearWaived": false
+          },
+          "rewards": {
+            "currency": "cash",
+            "baseMultiplier": 1.5,
+            "earn": [],
+            "redemptions": [
+              {
+                "method": "statement_credit",
+                "centsPerUnit": 1
+              }
+            ]
+          }
+        },
+        "rules": [],
+        "pricing": {
+          "source": "published_apr_range",
+          "publishedAprRange": {
+            "min": 25,
+            "max": 36
+          }
+        }
+      }
+    }
   ]
 }

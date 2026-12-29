@@ -1,7 +1,7 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.119/competing-offer-request.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v1.0/competing-offer-request.schema.json",
   "title": "Competing offer request",
-  "description": "Experimental. A shopper asks a lender they chose to beat another lender's Loan Estimate: the shopper's application (which the lender holds or receives with it, under the same consents), the Loan Estimate whole with its hash and issuer or as figures only with the issuer withheld, its comparable figures, and a deadline.",
+  "description": "Experimental. A shopper asks a lender they chose to beat, match or quote against another lender's Loan Estimate, in two steps from 1.0.0: an anonymous first step with figures only and the scenario or quote request, then an identified one with the shopper's application (which the lender holds or receives with it, under the same consents), the Loan Estimate whole with its hash and issuer or as figures only with the issuer withheld, its comparable figures, and a deadline.",
   "x-stability": "experimental",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
@@ -24,7 +24,17 @@
     "applicationId": {
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
-      "description": "The shopper's application, which the lender holds or receives with this request."
+      "description": "The shopper's application, which the lender holds or receives with this request: the identified step. From 1.0.0 absent for an anonymous first step."
+    },
+    "scenarioRef": {
+      "type": "string",
+      "minLength": 1,
+      "description": "From 1.0.0, an anonymous first step's scenario: figures only, no application."
+    },
+    "requestId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "From 1.0.0, an anonymous first step's quote request."
     },
     "providerId": {
       "type": "string",
@@ -36,9 +46,10 @@
       "type": "string",
       "enum": [
         "beat",
-        "match_or_beat"
+        "match_or_beat",
+        "quote"
       ],
-      "description": "beat, or match_or_beat. Default beat."
+      "description": "beat, match_or_beat, or (1.0.0) quote: the lender quotes the same loan, with no ask to beat it. Default beat."
     },
     "offer": {
       "type": "object",
@@ -260,7 +271,6 @@
   "required": [
     "id",
     "householdRef",
-    "applicationId",
     "providerId",
     "offer",
     "createdAt",

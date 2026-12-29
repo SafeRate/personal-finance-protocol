@@ -3,7 +3,7 @@
  * A product composes borrower eligibility, collateral, and terms, plus one vertical extension,
  * geography, matrix rules, fees, disclosures, monitoring metadata, and a pointer to private pricing.
  */
-import { writtenFor, SINCE_0_50, SINCE_0_63, SINCE_0_64, referenceShapeIssues, numberIssues, ordered, Occupancy, HttpsUrl, digestsNameAlgorithm, PlainText } from "./primitives";
+import { writtenFor, SINCE_0_50, SINCE_0_63, SINCE_0_64, SINCE_1_0, referenceShapeIssues, numberIssues, ordered, Occupancy, HttpsUrl, digestsNameAlgorithm, PlainText } from "./primitives";
 import { z } from "zod";
 import {
   Range, Cents, CentsRange, Pct, Months, CreditModel, creditScoreScale, Bureau, IsoDate, GeoEligibility, Residency, BorrowerRole, RecordMeta,
@@ -481,18 +481,18 @@ export const MortgageExtension = z.object({
 
 export const AutoExtension = z.object({
   vertical: z.literal("auto"),
-  /** title_equity (a title loan) is deprecated from 0.119.0; 1.0.0 refuses it in records written for 1.0 or later. */
+  /** title_equity (a title loan): deprecated in 0.119.0, refused from 1.0.0 in records written for 1.0 or later. */
   purposes: z.array(z.enum(["purchase", "refinance", "lease_buyout", "title_equity"])).min(1)
-    .meta({ description: "What the loan is for. title_equity, cash against a car the borrower owns: Title lending is deprecated from 0.119.0 and leaves the protocol in 1.0.0 (owner, 2026-12-28); records written before then stay valid." }),
+    .meta({ description: "What the loan is for. title_equity, cash against a car the borrower owns: Title lending was deprecated in 0.119.0 and isn't in the protocol from 1.0.0 (owner, 2026-12-28); records written before then stay valid." }),
   financeAddOns: z.array(z.enum(["gap", "service_contract", "taxes_and_fees"])).optional(),
-  /** Vehicle title loans: cash against a car the borrower owns. Deprecated from 0.119.0, removed in 1.0.0. */
+  /** Vehicle title loans: cash against a car the borrower owns. Deprecated in 0.119.0; refused from 1.0.0 in records written for 1.0 or later. */
   titleLoan: z.object({
     paymentStructure: z.enum(["single_payment", "installment"]),
     rolloversAllowed: z.number().int().min(0),
     reportsToBureaus: z.boolean(),
     repossessionNoticeDays: z.number().int().optional(),
     surplusReturnedAfterSale: z.boolean().optional(),
-  }).optional().meta({ deprecated: true, description: "A title loan's terms. Title lending is deprecated from 0.119.0 and leaves the protocol in 1.0.0 (owner, 2026-12-28); records written before then stay valid." }),
+  }).optional().meta({ deprecated: true, description: "A title loan's terms. Title lending was deprecated in 0.119.0 and isn't in the protocol from 1.0.0 (owner, 2026-12-28); records written before then stay valid." }),
 });
 
 export const PersonalExtension = z.object({
@@ -668,9 +668,9 @@ export const EarnRule = z.object({
 
 export const CardExtension = z.object({
   vertical: z.literal("card"),
-  /** vehicle_secured (title lending on a card) is deprecated from 0.119.0 and leaves in 1.0.0. */
+  /** vehicle_secured (title lending on a card): deprecated in 0.119.0, refused from 1.0.0 in records written for 1.0 or later. */
   cardType: z.enum(["consumer", "business", "secured", "vehicle_secured", "student", "charge"])
-    .meta({ description: "The kind of card. vehicle_secured, a card secured by a car the borrower owns, is title lending: Title lending is deprecated from 0.119.0 and leaves the protocol in 1.0.0 (owner, 2026-12-28); records written before then stay valid." }),
+    .meta({ description: "The kind of card. vehicle_secured, a card secured by a car the borrower owns, is title lending: Title lending was deprecated in 0.119.0 and isn't in the protocol from 1.0.0 (owner, 2026-12-28); records written before then stay valid." }),
   network: z.enum(["visa", "mastercard", "amex", "discover"]),
   aprs: z.array(z.object({
     kind: z.enum(["purchase", "balance_transfer", "cash_advance", "penalty"]),
@@ -874,6 +874,12 @@ export const FinancingProduct = z
     // vehicle equity lending
     const vc = p.collateral.find((c) => c.kind === "vehicle");
     const titleLending = (v === "auto" && p.extension.purposes.includes("title_equity")) || (v === "card" && p.extension.cardType === "vehicle_secured");
+    // 1.0.0: title lending is no longer in the protocol for records written for 1.0 or later; earlier records stay valid
+    if (writtenFor(p.schemaVersion, SINCE_1_0)) {
+      if (v === "auto" && p.extension.purposes.includes("title_equity")) issue(["extension", "purposes"], "title loans aren't in the protocol from 1.0.0 (title_equity); a record written before 1.0 may still list one");
+      if (v === "auto" && p.extension.titleLoan) issue(["extension", "titleLoan"], "title loans aren't in the protocol from 1.0.0 (titleLoan)");
+      if (v === "card" && p.extension.cardType === "vehicle_secured") issue(["extension", "cardType"], "a card secured by a vehicle is title lending, which isn't in the protocol from 1.0.0");
+    }
     if (titleLending && vc?.kind === "vehicle" && (!vc.ownership || !vc.lienMethod))
       issue(["collateral"], "vehicle equity products must state ownership required and lien method");
     if (v === "auto" && p.extension.purposes.includes("title_equity") && !p.extension.titleLoan)

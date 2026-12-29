@@ -57,6 +57,41 @@
         "businessHours": true,
         "computedAt": "2026-12-01T09:00:00Z"
       }
+    },
+    {
+      "name": "affiliatedProviderDisclosed",
+      "record": {
+        "id": "example:pa-1-affiliated",
+        "schemaVersion": "1.0.0",
+        "attestedBy": "example:router",
+        "institutionId": "example:inst_first_bank",
+        "period": {
+          "from": "2026-11-01",
+          "to": "2026-11-30"
+        },
+        "delivered": 3,
+        "acknowledged": 2,
+        "answered": 2,
+        "acknowledgedOnTime": 2,
+        "answeredOnTime": 1,
+        "acknowledgeMinutes": {
+          "mean": 12.5,
+          "median": 12.5,
+          "p90": 20
+        },
+        "answerMinutes": {
+          "mean": 150,
+          "median": 150,
+          "p90": 240
+        },
+        "commitments": {
+          "acknowledgeWithinMinutes": 30,
+          "respondWithinHours": 4
+        },
+        "businessHours": true,
+        "computedAt": "2026-12-01T09:00:00Z",
+        "affiliated": true
+      }
     }
   ],
   "invalid": [
@@ -198,6 +233,42 @@
         },
         "businessHours": true,
         "computedAt": "2026-12-01T09:00:00Z"
+      }
+    },
+    {
+      "name": "promptnessAffiliatedStillNotSelf",
+      "expectIssue": "a provider doesn't attest to its own promptness",
+      "record": {
+        "id": "example:pa-1-self",
+        "schemaVersion": "1.0.0",
+        "attestedBy": "example:inst_first_bank",
+        "institutionId": "example:inst_first_bank",
+        "period": {
+          "from": "2026-11-01",
+          "to": "2026-11-30"
+        },
+        "delivered": 3,
+        "acknowledged": 2,
+        "answered": 2,
+        "acknowledgedOnTime": 2,
+        "answeredOnTime": 1,
+        "acknowledgeMinutes": {
+          "mean": 12.5,
+          "median": 12.5,
+          "p90": 20
+        },
+        "answerMinutes": {
+          "mean": 150,
+          "median": 150,
+          "p90": 240
+        },
+        "commitments": {
+          "acknowledgeWithinMinutes": 30,
+          "respondWithinHours": 4
+        },
+        "businessHours": true,
+        "computedAt": "2026-12-01T09:00:00Z",
+        "affiliated": true
       }
     }
   ]

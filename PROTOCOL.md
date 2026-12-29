@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.119`.** A patch release (0.115.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: released, capability version `2026-11-18`, schema `1.0`.** A patch release (1.0.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -1923,7 +1923,7 @@ The provider confirms deletion, `confirm_deletion`. It lists anything it keeps a
   Alternatively, a host attests to what the person did in its session. It attests as itself, labeled `host_attested`.
 
   The enroller vouches for each person key with a signed, revocable binding. The person is told whenever their keys change or a host records a consent for them. See section 6.
-- **Confidentiality is in transit, and with each holder at rest.** In this draft, the protocol doesn't encrypt the data it carries. Every call and delivery goes over TLS, and personal data moves only under the person's consent, to the provider named, with the fields named.
+- **Confidentiality is in transit, and with each holder at rest.** In this version, the protocol doesn't encrypt the data it carries. Every call and delivery goes over TLS, and personal data moves only under the person's consent, to the provider named, with the fields named.
   - The protocol stores nothing itself. Each party that receives personal data holds it in its own systems and is responsible for protecting it at rest, under the law that applies to it.
   - The shopping service or publisher that holds a household's data keeps it, and releases it only under the person's consents.
   - A provider keeps what it fetches under a consent, and deletes it when the consent is withdrawn, as section 17 says.

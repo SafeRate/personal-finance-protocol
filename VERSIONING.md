@@ -2,13 +2,15 @@
 
 The schema follows [Semantic Versioning](https://semver.org). Every record carries `schemaVersion`.
 
-## Before 1.0
+## Before 1.0 (0.x, until 2026-12-29)
 
-Minor versions (0.x) may change experimental and under-review records. Each change is listed in the [changelog](CHANGELOG.md) with a migration note.
+Minor versions (0.x) could change experimental and under-review records. Each change is listed in the [changelog](CHANGELOG.md) with a migration note.
 
-From 0.49.0, records marked **stable** follow the table below already: a minor version only adds to them (optional fields, enum values, looser validation), and anything that would remove, rename, tighten or change the meaning of a stable field waits for a major version. An integration can pin one minor version and move to a later one without changes to its stable records. Protocol routes and operations that carry stable records follow the same rule.
+From 0.49.0, records marked **stable** followed the table below already: a minor version only adds to them (optional fields, enum values, looser validation), and anything that would remove, rename, tighten or change the meaning of a stable field waits for a major version. An integration can pin one minor version and move to a later one without changes to its stable records. Protocol routes and operations that carry stable records follow the same rule.
 
 ## From 1.0
+
+1.0.0 is the first major version. Stable records, and the routes, operations and package functions that carry them, change only as this table allows; experimental and under-review parts may still change in a minor version, each with a CHANGELOG entry and a migration note.
 
 | Change | Version bump |
 | --- | --- |
@@ -35,7 +37,7 @@ Protocol capabilities (`org.personalfinanceprotocol.*`) are versioned by date (`
 
 ## The package
 
-The npm package's version is the protocol's. Before 1.0 a minor release may break code, so a caret range stops at the next minor: `^0.92.0` takes 0.92.x and never 0.93.0. `bun update` alone never crosses a minor. Take a new minor by changing the range (`bun add personal-finance-protocol@^0.93.0`), after reading its CHANGELOG entry. In a workspace, change it in every package.json that declares the package: `bun add` changes only the one in the directory it runs in, and a package left on an older range can keep resolving the older minor.
+The npm package's version is the protocol's. From 1.0 it follows semver as npm reads it: `^1.0.0` takes every 1.x release, since a minor only adds to stable records and to the package's stable functions. Experimental and under-review parts may still change in a minor, so code that depends on one pins the minor (`~1.0.0` takes 1.0.x only) and moves after reading the CHANGELOG entry. Before 1.0 a minor could break code, so a caret range stopped at the next minor (`^0.92.0` took 0.92.x only). In a workspace, change the range in every package.json that declares the package: `bun add` changes only the one in the directory it runs in.
 
 Machine-readable results are part of the contract; their wording isn't (0.92.1):
 

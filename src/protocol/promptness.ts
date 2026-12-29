@@ -37,6 +37,12 @@ export const PromptnessAttestation = z.object({
   commitments: z.strictObject({ acknowledgeWithinMinutes: z.number().int().positive(), respondWithinHours: z.number().positive() }),
   /** True when minutes were counted in the provider's published business hours; false when elapsed. */
   businessHours: z.boolean(),
+  /**
+   * 1.0.0: true when the provider is affiliated with the attesting publisher (common ownership or an affiliated
+   * business arrangement), as a quote's provider.affiliated says. Disclosed inside the signed record. A provider still
+   * never attests to itself.
+   */
+  affiliated: z.boolean().optional(),
   computedAt: IsoDateTime,
 }).superRefine((a, ctx) => {
   const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });

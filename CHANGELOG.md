@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.0 — Version 1.0
+
+Published 2026-12-29. Major: the first stable release. Records marked stable now change only by adding until 2.0; experimental and under-review parts may still change in a minor release, each with a migration note. **A caret range now takes every 1.x release**: `bun add personal-finance-protocol@^1.0.0`. If you rely on an experimental part, pin the minor with `~1.0.0`.
+
+**Every record written for 0.49.0 or later is still valid**, judged by the rules of the version it names. The one change that refuses something applies only to records written for 1.0.0 or later.
+
+- **Title lending is out of the protocol** for records written for 1.0.0 or later: an auto loan with the `title_equity` purpose or `titleLoan` terms, and a card with `cardType: "vehicle_secured"`. It was deprecated in 0.119.0. A record written before 1.0 that lists one stays valid. Home-equity investments stay.
+- **Competing offers in two steps** (`competing-offer-request`, experimental):
+  - **An anonymous first step** names the scenario (`scenarioRef`) or quote request (`requestId`) instead of an application, and shares figures only (`offer.redacted: true`). Its consents name the lender and no application, and no application or document goes with it. The lender is told it's anonymous and answers with an indicative quote (outcome `revised_quote`) or declines. A Loan Estimate, and a provider quote, follow only the identified step, which names the application as before.
+  - **`ask: "quote"`** asks a lender to quote the same loan, with no ask to beat it, alongside `beat` and `match_or_beat`.
+  - `competing-offer-response` accepts an indicative quote; `competingResponseIssues` says which kind a request takes: a provider quote on the application for the identified step, an indicative one for the anonymous step.
+- **`compareLoanEstimates(offered, answer, { judge: false })`** gives the lines and deltas with no `better` and no `summary`, for a neutral shopping tool. Without the option it judges, as before.
+- **`promptness-attestation` gains `affiliated`** (optional): true when the provider is affiliated with the attesting publisher, disclosed inside the signed record. A provider still never attests to itself.
+- **Wording.** The status lines, README, VERSIONING.md, the site and llms.txt say 1.0, not draft, and give 1.x semver guidance. Schema addresses are under `/schema/v1.0/`. Every 0.x address stays served.
+
 ## 0.119.0 — Fourteen parts stable, and title lending deprecated
 
 Published 2026-12-28. Minor: stability and deprecation only. No validation changes; every record valid before is still valid. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.119.0`.

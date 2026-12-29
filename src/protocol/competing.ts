@@ -58,9 +58,19 @@ export const CompetingOfferRequest = z.object({
   id: RecordId,
   schemaVersion: SchemaVersion,
   householdRef: z.string().min(1),
-  applicationId: RecordId,                              // the shopper's application, which the lender holds or receives with this request
+  /**
+   * The shopper's application, which the lender holds or receives with this request: the identified step, where a
+   * lender can answer with its own Loan Estimate. From 1.0.0 it may be absent for an anonymous first step, which
+   * names the scenario or quote request instead and shares figures only.
+   */
+  applicationId: RecordId.optional(),
+  /** 1.0.0: the anonymous step's scenario, as an application's scenarioRef names it. */
+  scenarioRef: z.string().min(1).optional(),
+  /** 1.0.0: the anonymous step's quote request, when the shopper sent one. */
+  requestId: RecordId.optional(),
   providerId: RecordId,                                 // the lender asked: one the shopper chose
-  ask: z.enum(["beat", "match_or_beat"]).default("beat"),
+  /** beat, match_or_beat, or (1.0.0) quote: the lender quotes the same loan, with no ask to beat it. */
+  ask: z.enum(["beat", "match_or_beat", "quote"]).default("beat"),
   offer: z.object({
     /** Figures only: no document, and the issuing lender withheld. The lender is told it can't check them. */
     redacted: z.boolean().default(false),
@@ -78,6 +88,11 @@ export const CompetingOfferRequest = z.object({
   if (o.redacted && (o.documentId || o.sha256 || o.issuer || o.quoteId)) issue(["offer"], "figures only: no document, hash, issuer or quote");
   if (!o.redacted && (!o.documentId || !o.sha256 || !o.issuer)) issue(["offer"], "a whole Loan Estimate names its document, hash and issuer");
   if (o.issuer?.institutionId && o.issuer.institutionId === r.providerId) issue(["providerId"], "ask another lender: this is the lender's own Loan Estimate");
+  // 1.0.0: an identified step names the application; an anonymous one names the scenario or quote request, and shares figures only
+  const anonymous = !r.applicationId;
+  if (anonymous && !r.scenarioRef && !r.requestId) issue(["applicationId"], "name the application, or for an anonymous step the scenario (scenarioRef) or quote request (requestId)");
+  if (!anonymous && (r.scenarioRef || r.requestId)) issue(["applicationId"], "an identified step names the application only, not a scenario or quote request");
+  if (anonymous && !o.redacted) issue(["offer", "redacted"], "an anonymous step shares figures only (redacted): a whole Loan Estimate identifies the shopper");
   const hours = (Date.parse(r.respondBy) - Date.parse(r.createdAt)) / 3.6e6;
   if (!(hours >= 1 && hours <= 7 * 24)) issue(["respondBy"], "the deadline is between an hour and seven days away");
 });
@@ -104,7 +119,9 @@ export const CompetingOfferResponse = z.object({
     return;
   }
   if (!r.quote || !r.figures) { issue(["quote"], "an answer carries the lender's quote and its figures"); return; }
-  if (r.quote.kind !== "provider_quote") issue(["quote", "kind"], "an answer is a provider quote");
+  // 1.0.0: an indicative quote answers an anonymous first step (no application yet); competingResponseIssues says which a request takes
+  if (r.quote.kind === "estimate") issue(["quote", "kind"], "an answer is the lender's own quote: a provider quote, or an indicative one for an anonymous step");
+  if (r.outcome === "loan_estimate" && r.quote.kind !== "provider_quote") issue(["quote", "kind"], "a Loan Estimate answer is a provider quote");
   if (r.outcome === "loan_estimate" && !r.quote.loanEstimate) issue(["quote", "loanEstimate"], "a Loan Estimate answer carries the lender's Loan Estimate");
   const d = r.quote.detail;
   if (d.family !== "financing") issue(["quote", "detail"], "a financing quote");
@@ -125,9 +142,14 @@ export function competingResponseIssues(req: CompetingOfferRequestT, res: Compet
   if (Date.parse(res.respondedAt) > Date.parse(req.respondBy)) out.push(`the answer came after the deadline (${req.respondBy})`);
   if (res.quote) {
     if (res.quote.provider.institutionId !== req.providerId) out.push("the quote must be the answering lender's own");
-    if (res.quote.applicationId !== req.applicationId) out.push("the quote must be on the shopper's application");
+    if (req.applicationId && res.quote.applicationId !== req.applicationId) out.push("the quote must be on the shopper's application");
+    if (!req.applicationId && res.quote.applicationId) out.push("an anonymous step has no application: the quote can't be on one");
+    if (req.applicationId && res.quote.kind !== "provider_quote") out.push("an identified step is answered with a provider quote on the application");
+    if (!req.applicationId && res.quote.kind !== "indicative") out.push("an anonymous step is answered with an indicative quote: a provider quote follows an application");
     if (leHashes.shared && leHashes.answer && sameDigest(leHashes.shared, leHashes.answer)) out.push("the answer's Loan Estimate is the one it was shown: a lender answers with its own");
   }
+  // 1.0.0: a Loan Estimate needs an application, so an anonymous step is answered with a revised quote or a decline
+  if (!req.applicationId && res.outcome === "loan_estimate") out.push("an anonymous step has no application, so no Loan Estimate: answer with a revised quote (figures) or decline");
   return out;
 }
 
@@ -138,13 +160,20 @@ function rateKind(product: string): "fixed" | "adjustable" | undefined {
 }
 
 type Line = { key: string; label: string; offered: number; answer: number; delta: number; better: "answer" | "offered" | "same"; lenderControlled: boolean };
+/** The two offers side by side, each line saying which is better, with a summary. */
+export type Comparison = { comparable: boolean; differences: string[]; lines: Line[]; summary: string };
+/** 1.0.0: the same with no judgment (`judge: false`): no `better` on a line and no summary, for a neutral tool. */
+export type NeutralComparison = { comparable: boolean; differences: string[]; lines: Omit<Line, "better">[] };
 
 /**
  * The two offers side by side. Lower is better except lender credits. Lines the lender controls are marked, since
  * taxes, prepaid interest and escrow (E, F, G) mostly depend on the closing date and the property, not the lender.
  * `comparable` is false, with reasons, when the loans themselves differ: a cheaper smaller loan isn't a better offer.
  */
-export function compareLoanEstimates(offered: LoanEstimateFiguresT, answer: LoanEstimateFiguresT) {
+export function compareLoanEstimates(offered: LoanEstimateFiguresT, answer: LoanEstimateFiguresT): Comparison;
+export function compareLoanEstimates(offered: LoanEstimateFiguresT, answer: LoanEstimateFiguresT, opts: { judge: false }): NeutralComparison;
+export function compareLoanEstimates(offered: LoanEstimateFiguresT, answer: LoanEstimateFiguresT, opts?: { judge?: boolean }): Comparison | NeutralComparison;
+export function compareLoanEstimates(offered: LoanEstimateFiguresT, answer: LoanEstimateFiguresT, opts: { judge?: boolean } = {}): Comparison | NeutralComparison {
   const differences: string[] = [];
   if (offered.loanAmountCents !== answer.loanAmountCents) differences.push(`the loan amounts differ (${offered.loanAmountCents} and ${answer.loanAmountCents} cents)`);
   if (offered.termMonths !== answer.termMonths) differences.push(`the terms differ (${offered.termMonths} and ${answer.termMonths} months)`);
@@ -182,5 +211,6 @@ export function compareLoanEstimates(offered: LoanEstimateFiguresT, answer: Loan
     lc.every((l) => l.better !== "offered") && lc.some((l) => l.better === "answer") ? "The answer beats the offer shared on what the lender controls." :
     lc.every((l) => l.better === "same") ? "The answer matches the offer shared on what the lender controls." :
     "Mixed: better on some lines, worse on others. A lower rate with higher costs can still cost more over a short horizon.";
+  if (opts.judge === false) return { comparable: differences.length === 0, differences, lines: lines.map(({ better: _b, ...l }) => l) };
   return { comparable: differences.length === 0, differences, lines, summary };
 }

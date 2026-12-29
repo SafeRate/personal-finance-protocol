@@ -83,6 +83,8 @@ export const SINCE_0_104 = "0.104.0";
 export const SINCE_0_105 = "0.105.0";
 /** 0.106.0: a property fact whose attribute counts things (unit `count`) is a whole number. */
 export const SINCE_0_106 = "0.106.0";
+/** 1.0.0: title lending (auto title_equity with titleLoan, and vehicle_secured cards) leaves the protocol; deprecated in 0.119.0 (owner, 2026-12-28). */
+export const SINCE_1_0 = "1.0.0";
 /**
  * Commercial real estate an SBA loan can finance as the business's own premises. SBA SOP 50 10 has the program's own
  * lists (not modeled here); whether a building is limited or single purpose, which raises a 504 borrower's
