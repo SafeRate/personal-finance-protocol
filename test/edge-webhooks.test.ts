@@ -6,7 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import { createPrivateKey, createPublicKey, generateKeyPairSync } from "node:crypto";
-import { signRequest, signWebBotAuth, verifyRequest, webBotAuthIssues, httpMessageSignaturesDirectory, jwkThumbprint } from "../src/protocol/security";
+import { signRequest, signWebBotAuth, verifyRequest, webBotAuthIssues, httpMessageSignaturesDirectory, jwkThumbprint, requestKeyFromJwk } from "../src/protocol/security";
 import { signWebhook as nodeSignWebhook, verifyWebhook } from "../src/protocol/events";
 import { keysFromManifest, RecordKey } from "../src/protocol/registry";
 import { mlDsaFromSeed } from "../src/protocol/signatures";
@@ -102,6 +102,34 @@ for (const [name, pair] of [["P-256", ecPair], ["Ed25519", edPair]] as const) {
   }
 }
 
+// ---- 0.118.0: a typed key loader, a signed Content-Digest checked by webBotAuthIssues, and /verify/edge/requests
+{
+  const slim = await import("../dist/verify-edge-requests.mjs" as string) as typeof import("../src/verifyRequests");
+  const slimText = readFileSync("dist/verify-edge-requests.mjs", "utf8");
+  report(!/["']zod["']/.test(slimText) && !/["']node:/.test(slimText) && Bun.gzipSync(slimText).byteLength < 40 * 1024, "slim: /verify/edge/requests has no zod and no node:, and is under 40 KB gzipped", `${(Bun.gzipSync(slimText).byteLength / 1024).toFixed(1)} KB gzipped`);
+  for (const [name, pair] of [["P-256", ecPair], ["Ed25519", edPair]] as const) {
+    const j = pubJwk(pair);
+    const signed = { ...req(), headers: signRequest(req(), pair.privateKey, "k", now) };
+    const ok = (f: typeof verifyRequest, load: typeof requestKeyFromJwk) => f(signed, { k: { key: load(j), agentId: AGENT } }, now).length === 0;
+    report(ok(verifyRequest, requestKeyFromJwk) && ok(edge.verifyRequest, edge.requestKeyFromJwk) && ok(slim.verifyRequest, slim.requestKeyFromJwk), `loader ${name}: requestKeyFromJwk's key verifies in Node, verify/edge and /verify/edge/requests`);
+  }
+  for (const [what, bad] of [["an RSA JWK", { kty: "RSA", n: "x", e: "AQAB" }], ["an ML-DSA JWK", { kty: "AKP", alg: "ML-DSA-65", pub: "x" }], ["a point off the curve", { kty: "EC", crv: "P-256", x: "AAAA", y: "AAAA" }], ["a short Ed25519 key", { kty: "OKP", crv: "Ed25519", x: "AAAA" }]] as const) {
+    const throws = (f: (j: never) => unknown) => { try { f(bad as never); return false; } catch { return true; } };
+    report(throws(requestKeyFromJwk) && throws(edge.requestKeyFromJwk) && throws(slim.requestKeyFromJwk), `loader: refuses ${what}, in Node, verify/edge and the slim entry`);
+  }
+  const DIR = "https://agent.example/.well-known/http-message-signatures-directory";
+  const directory = httpMessageSignaturesDirectory([{ jwk: pubJwk(edPair) }]);
+  const post = { method: "POST", path: "/applications", authority: "lender.example", headers: { "content-type": "application/json" }, body: JSON.stringify({ amountCents: 100 }) };
+  const h = signWebBotAuth(post, edPair.privateKey, { signatureAgent: DIR, createdSeconds: now });
+  const swapped = { ...post, body: JSON.stringify({ amountCents: 999999 }), headers: h };
+  report(webBotAuthIssues({ ...post, headers: h }, directory, now).length === 0 && slim.webBotAuthIssues({ ...post, headers: h }, directory, now).length === 0, "digest: a Web Bot Auth POST with its body passes in Node and the slim entry");
+  for (const [where, f] of [["Node", webBotAuthIssues], ["verify/edge", edge.webBotAuthIssues], ["/verify/edge/requests", slim.webBotAuthIssues]] as const)
+    report(f(swapped, directory, now).some((x) => x.includes("digest")), `digest: webBotAuthIssues in ${where} refuses a body swapped under the signed Content-Digest`);
+  const w = await signWebhook("s3cret", "msg_9", now, "{}");
+  report(slim.verifyWebhook("s3cret", w, "{}", now) && !slim.verifyWebhook("s3cret", w, "{ }", now), "slim: verifyWebhook checks a webhook in /verify/edge/requests");
+  report(slim.signatureAgentUrl(h) === DIR && slim.jwkThumbprint(pubJwk(edPair)) === jwkThumbprint(pubJwk(edPair)), "slim: signatureAgentUrl and jwkThumbprint are the Node ones");
+}
+
 // ---- runtime signing on the edge signer: letters, attributions, vouches
 const v = JSON.parse(readFileSync("conformance/signing.json", "utf8"));
 const clock = "2026-12-27T15:00:00Z";
@@ -178,6 +206,7 @@ const payload = (t: string) => t.split(".")[1];
   report(!!w.webhook && JSON.stringify(w.webhook) === JSON.stringify(nodeSignWebhook(secret, "msg_1", wnow, body)), "workerd: its webhook headers are Node's");
   report(!!w.vouch && verifyVouch(w.vouch, keysFromManifest(liveKeys.map((k: unknown) => RecordKey.parse(k))), new Date().toISOString()).length === 0, "workerd: a vouch signed there verifies in Node");
   report(Array.isArray(w.nodeEd) && w.nodeEd.length === 0, "workerd: verify/edge there checks Node's Ed25519 request", JSON.stringify(w.nodeEd));
+  report(Array.isArray(w.slimEd) && w.slimEd.length === 0, "workerd: /verify/edge/requests there checks it too, with requestKeyFromJwk (0.118.0)", JSON.stringify(w.slimEd));
 }
 
 // ---- what a Worker bundles: the request signer carries no node:, no Buffer and no zod

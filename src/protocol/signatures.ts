@@ -36,19 +36,8 @@ export function generateMlDsa(alg: MlDsaAlg = "ML-DSA-65"): MlDsaPair & { seed: 
   return { ...mlDsaFromSeed(alg, seed), seed };
 }
 
-/** The names runtimes give P-256 (asymmetricKeyDetails.namedCurve is OpenSSL's: prime256v1). */
-const P256_NAMES = new Set(["prime256v1", "P-256", "secp256r1"]);
-/**
- * The algorithm a node KeyObject signs with, read from the key itself. Only ES256 (an EC key on P-256) is supported
- * as a KeyObject; any other (Ed25519, P-384, RSA, an ML-DSA KeyObject, a secret key) is undefined, so it's never
- * signed or verified as if it were ES256. ML-DSA keys are passed as their bytes (MlDsaPublicKey, MlDsaSecretKey).
- */
-export function keyObjectAlg(key: KeyObject): "ES256" | undefined {
-  if (key.type === "secret" || key.asymmetricKeyType !== "ec") return undefined;
-  let curve = key.asymmetricKeyDetails?.namedCurve;
-  if (curve === undefined) { try { curve = (key.export({ format: "jwk" }) as { crv?: string }).crv; } catch { return undefined; } }   // a runtime without asymmetricKeyDetails
-  return curve !== undefined && P256_NAMES.has(curve) ? "ES256" : undefined;
-}
+export { keyObjectAlg } from "./es256";   // 0.118.0: moved there, so request signatures need no zod
+import { keyObjectAlg } from "./es256";
 const describe = (key: KeyObject) => key.type === "secret" ? "a secret key" : `a ${key.asymmetricKeyType ?? "unknown"}${key.asymmetricKeyDetails?.namedCurve ? ` (${key.asymmetricKeyDetails.namedCurve})` : ""} key`;
 /** The algorithm of a KeyObject meant to sign or verify, or an error saying why it can't. */
 function es256Only(key: KeyObject): "ES256" {

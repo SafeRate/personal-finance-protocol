@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.118.0 — A smaller verifier for requests, and the body under a Web Bot Auth signature
+
+Published 2026-12-28. Minor: new functions and entry, and one stricter check. No schema change; every record valid before is still valid. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.118.0`.
+
+- **`webBotAuthIssues` checks a signed Content-Digest against the body.** Before, a body could be swapped under a signed `content-digest` header and the check still passed. Now a mismatch is refused, in Node, `/verify/edge` and the new entry. A request whose signature doesn't cover `content-digest` is judged as before. It still requires no protocol headers (`agent-id`, idempotency key): `verifyRequest` checks those, and the digest, for protocol calls.
+- **`requestKeyFromJwk(jwk)`** loads an Ed25519 (OKP) or P-256 (EC) public JWK as the key `verifyRequest` and `verifyHttpSignature` take, typed, so a Worker needs no cast. It throws for any other key or a point off its curve. In `/verify`, `/verify/edge` and the new entry.
+- **`personal-finance-protocol/verify/edge/requests`**: `verifyRequest`, `verifyHttpSignature`, `webBotAuthIssues`, `signatureAgentUrl`, `httpMessageSignaturesDirectoryIssues`, `jwkThumbprint`, `requestKeyFromJwk`, `contentDigest` and `verifyWebhook`, without the record schemas. It carries no zod: 16 KB gzipped, against 144 KB for `/verify/edge` (measured with Bun). The build refuses it if anything it reaches imports zod.
+- To get there, request signatures use the ES256 helpers directly (`keyObjectAlg` moves to `es256.ts`, re-exported where it was), and `signWebhook`/`verifyWebhook` move to `webhookSig.ts`, re-exported from the events module. Node's results are unchanged.
+
 ## 0.117.0 — Webhooks, request signatures and runtime signing in a Worker
 
 Published 2026-12-28. Minor: new functions, no schema change. Every record valid before is still valid. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.117.0`.

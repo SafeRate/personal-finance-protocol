@@ -13,16 +13,17 @@ import { edgePlugin } from "./edge-build";
 const root = resolve(import.meta.dir, "..");
 export const EDGE_EXTERNAL = ["zod", "@noble/hashes", "@noble/curves", "@noble/post-quantum", "tldts"];
 
-/** Builds the entry and returns its text. */
-export async function buildVerifyEdge(): Promise<string> {
+/** Builds the entry (src/verify.ts, or from 0.118.0 src/verifyRequests.ts for /verify/edge/requests) and returns its text. */
+export async function buildVerifyEdge(entry = "src/verify.ts"): Promise<string> {
   const out = await Bun.build({
-    entrypoints: [join(root, "src/verify.ts")],
+    entrypoints: [join(root, entry)],
     target: "browser", format: "esm", minify: false,
     external: EDGE_EXTERNAL.flatMap((p) => [p, `${p}/*`]),
     plugins: [edgePlugin()],
   });
   if (!out.success) throw new Error(`personal-finance-protocol/verify/edge didn't build:\n${out.logs.map(String).join("\n")}`);
-  return `// personal-finance-protocol/verify/edge, built from src/verify.ts by scripts/build-verify-edge.ts. Apache-2.0.\n${await out.outputs[0].text()}`;
+  const name = entry === "src/verify.ts" ? "verify/edge" : "verify/edge/requests";
+  return `// personal-finance-protocol/${name}, built from ${entry} by scripts/build-verify-edge.ts. Apache-2.0.\n${await out.outputs[0].text()}`;
 }
 
 /**
@@ -47,6 +48,7 @@ export function writeVerifyEdgeTypes(dist = join(root, "dist")): number {
     writeFileSync(join(out, rel), text);
   };
   walk("verify.d.ts");
+  walk("verifyRequests.d.ts");   // 0.118.0: /verify/edge/requests
   return seen.size;
 }
 
@@ -54,6 +56,12 @@ if (import.meta.main) {
   const file = process.argv[2] ?? join(root, "dist/verify-edge.mjs"), text = await buildVerifyEdge();
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, text);
-  if (!process.argv[2]) console.log(`dist/verify-edge/: ${writeVerifyEdgeTypes()} declaration files`);
+  if (!process.argv[2]) {
+    const slim = await buildVerifyEdge("src/verifyRequests.ts"), slimFile = join(root, "dist/verify-edge-requests.mjs");
+    if (/["']zod["']/.test(slim)) throw new Error("personal-finance-protocol/verify/edge/requests imports zod: something it reaches pulls in a schema");
+    writeFileSync(slimFile, slim);
+    console.log(`dist/verify-edge-requests.mjs: ${(Buffer.byteLength(slim) / 1024).toFixed(0)} KB, ${(Bun.gzipSync(slim).byteLength / 1024).toFixed(0)} KB gzipped`);
+    console.log(`dist/verify-edge/: ${writeVerifyEdgeTypes()} declaration files`);
+  }
   console.log(`${file.replace(root + "/", "")}: ${(Buffer.byteLength(text) / 1024).toFixed(0)} KB, ${(Bun.gzipSync(text).byteLength / 1024).toFixed(0)} KB gzipped`);
 }

@@ -29,8 +29,8 @@ export { instrumentCrossingIssues } from "./protocol/instrumentWatch";
 export { crossed, InstrumentCrossing } from "./protocol/watchesSchema";
 export { benchmarkMemberOn, endOfDayFigure, InstrumentBenchmark, InstrumentPrice } from "./core/instrument";
 // 0.117.0: RFC 9421 request signatures, Web Bot Auth (Ed25519 or P-256) and Standard Webhooks, checked in a Worker as in Node
-export { verifyRequest, verifyHttpSignature, webBotAuthIssues, signatureAgentUrl, httpMessageSignaturesDirectoryIssues, jwkThumbprint, contentDigest, REQUEST_SIGNATURE_ALGORITHMS, WEB_BOT_AUTH_TAG, HTTP_SIGNATURES_DIRECTORY_PATH, HTTP_SIGNATURES_DIRECTORY_MEDIA_TYPE, type RequestJwk, type DirectoryKey } from "./protocol/security";
-export { verifyWebhook } from "./protocol/events";
+export { requestKeyFromJwk, verifyRequest, verifyHttpSignature, webBotAuthIssues, signatureAgentUrl, httpMessageSignaturesDirectoryIssues, jwkThumbprint, contentDigest, REQUEST_SIGNATURE_ALGORITHMS, WEB_BOT_AUTH_TAG, HTTP_SIGNATURES_DIRECTORY_PATH, HTTP_SIGNATURES_DIRECTORY_MEDIA_TYPE, type RequestJwk, type DirectoryKey } from "./protocol/security";
+export { verifyWebhook } from "./protocol/webhookSig";
 export { verifyAttribution } from "./protocol/attribution";
 export { verifyVouch, Vouch, type SignedVouch } from "./protocol/vouch";
 export { PrequalLetter } from "./protocol/prequal";

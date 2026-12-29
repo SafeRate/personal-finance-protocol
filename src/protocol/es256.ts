@@ -37,3 +37,17 @@ export function verifyEs256(data: string | Uint8Array, raw: Uint8Array, key: Key
   try { der = rawToDer(raw); } catch { return false; }
   return createVerify("SHA256").update(data).verify(key, der);
 }
+
+/** (0.118.0: moved from signatures.ts.) The names runtimes give P-256 (asymmetricKeyDetails.namedCurve is OpenSSL's: prime256v1). */
+const P256_NAMES = new Set(["prime256v1", "P-256", "secp256r1"]);
+/**
+ * The algorithm a node KeyObject signs with, read from the key itself. Only ES256 (an EC key on P-256) is supported
+ * as a KeyObject; any other (Ed25519, P-384, RSA, an ML-DSA KeyObject, a secret key) is undefined, so it's never
+ * signed or verified as if it were ES256. ML-DSA keys are passed as their bytes (MlDsaPublicKey, MlDsaSecretKey).
+ */
+export function keyObjectAlg(key: KeyObject): "ES256" | undefined {
+  if (key.type === "secret" || key.asymmetricKeyType !== "ec") return undefined;
+  let curve = key.asymmetricKeyDetails?.namedCurve;
+  if (curve === undefined) { try { curve = (key.export({ format: "jwk" }) as { crv?: string }).crv; } catch { return undefined; } }   // a runtime without asymmetricKeyDetails
+  return curve !== undefined && P256_NAMES.has(curve) ? "ES256" : undefined;
+}

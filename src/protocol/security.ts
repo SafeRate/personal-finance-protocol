@@ -9,7 +9,7 @@
  *    bot signatures can check a PFP agent's.
  */
 import { createHash, createPublicKey, sign as nodeSign, verify as nodeVerify, type KeyObject } from "node:crypto";
-import { signWith, verifyWith, keyObjectAlg } from "./signatures";
+import { signEs256, verifyEs256, keyObjectAlg } from "./es256";   // 0.118.0: not ./signatures, so request signatures carry no zod
 import { COVERED, LABEL, authorityOf, dictionaryMember, componentValue, signatureBase, parseComponents, prepareRequestSignature, finishRequestSignature, type Req, type Component, type SignOptions } from "./httpSigBase";
 export { COVERED, prepareRequestSignature, finishRequestSignature, type SignOptions } from "./httpSigBase";
 import type { OperationName } from "./protocol";
@@ -160,14 +160,14 @@ export function requestKeyAlg(key: KeyObject): RequestSignatureAlg | undefined {
 /** Signs a signature base: ECDSA through signWith (raw r||s), Ed25519 as RFC 8032's 64 bytes. Any other key throws. */
 function signBase(base: string, key: KeyObject): { alg: RequestSignatureAlg; sig: Buffer } {
   if (requestKeyAlg(key) === "ed25519") return { alg: "ed25519", sig: nodeSign(null, Buffer.from(base), key) };
-  try { return { alg: "ecdsa-p256-sha256", sig: signWith(base, key).sig }; }   // throws for anything but P-256
-  catch (e) { throw new Error(`${e instanceof Error ? e.message : String(e)}; a request signature also takes an Ed25519 key`); }
+  if (keyObjectAlg(key) !== "ES256") throw new Error(`a KeyObject signs requests as ecdsa-p256-sha256 (an EC key on P-256) or ed25519; this is a ${key.type === "secret" ? "secret" : key.asymmetricKeyType ?? "unknown"} key`);
+  return { alg: "ecdsa-p256-sha256", sig: signEs256(base, key) };
 }
 /** Whether a signature over a base verifies, for the algorithm named and a key of that kind only. */
 function verifyBase(alg: RequestSignatureAlg, base: string, sig: Uint8Array, key: KeyObject): boolean {
   try {
     if (alg === "ed25519") return requestKeyAlg(key) === "ed25519" && sig.length === 64 && nodeVerify(null, Buffer.from(base), key, sig);
-    return verifyWith("ES256", base, sig, key);   // refuses a key that isn't P-256
+    return keyObjectAlg(key) === "ES256" && verifyEs256(base, sig, key);   // refuses a key that isn't P-256
   } catch { return false; }
 }
 
@@ -294,6 +294,17 @@ const loadJwk = (j: RequestJwk): KeyObject | undefined => {
   try { return createPublicKey({ key: j.kty === "OKP" ? { kty: "OKP", crv: "Ed25519", x: j.x } : { kty: "EC", crv: "P-256", x: j.x, y: j.y }, format: "jwk" }); }
   catch { return undefined; }
 };
+/**
+ * A request-signing public key from its JWK (0.118.0): Ed25519 (OKP) or P-256 (EC), as verifyRequest and
+ * verifyHttpSignature take it. Typed, so a Worker needs no cast; it throws when the JWK is neither or isn't a point on
+ * its curve. In verify/edge it reads the key with @noble, as Node reads it with node:crypto.
+ */
+export function requestKeyFromJwk(jwk: RequestJwk): KeyObject {
+  if (!isRequestJwk(jwk)) throw new Error("a request-signing key is an Ed25519 (OKP) or P-256 (EC) public JWK");
+  const k = loadJwk(jwk);
+  if (!k) throw new Error("the JWK isn't a public key on its curve");
+  return k;
+}
 const isRequestJwk = (k: unknown): k is RequestJwk => {
   const j = k as Partial<{ kty: string; crv: string; x: unknown; y: unknown }> | null;
   return !!j && ((j.kty === "OKP" && j.crv === "Ed25519" && typeof j.x === "string") || (j.kty === "EC" && j.crv === "P-256" && typeof j.x === "string" && typeof j.y === "string"));
@@ -346,6 +357,9 @@ export function webBotAuthIssues(r: Req, directory: { keys?: unknown[] }, nowSec
   else if (!signatureAgentUrl(r.headers)) out.push("Signature-Agent doesn't name an https URL for this signature");
   const gone = absentMember(r, p);
   if (gone) out.push(`the signature covers ${gone.id}, which the request doesn't carry`);
+  // 0.118.0: a signed Content-Digest is checked against the body, so a body swapped under a signed digest header fails
+  if (p.components.some((c) => c.name === "content-digest" && c.key === undefined) && r.headers["content-digest"] !== undefined && r.headers["content-digest"] !== contentDigest(r.body))
+    out.push("content digest doesn't match the body");
   if (out.length) return out;
   const jwk = (directory.keys ?? []).find((k) => isRequestJwk(k) && jwkThumbprint(k) === p.keyid) as DirectoryKey | undefined;
   if (!jwk) return ["the directory has no key whose thumbprint is the signature's keyid"];

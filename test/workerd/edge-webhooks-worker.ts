@@ -7,8 +7,11 @@ import { createEdgeSigner, createRequestSigner, signWebhook } from "../../src/si
 // @ts-expect-error the test builds this file before starting the Worker; it has no declarations of its own
 import * as edgeV from "../../dist/verify-edge.mjs";
 import type * as Verify from "../../src/verify";
+// @ts-expect-error built by the test run before the Worker starts
+import * as slimV from "../../dist/verify-edge-requests.mjs";
+import type * as VerifyRequests from "../../src/verifyRequests";
 
-const v = edgeV as typeof Verify;
+const v = edgeV as typeof Verify, slim = slimV as typeof VerifyRequests;
 export default {
   async fetch(req: Request): Promise<Response> {
     const b = (await req.json()) as { ec: never; ed: never; edPub: never; req: never; dir: string; now: number; secret: string; body: string; keys: never; published: never; vouch: never; nodeSigned: { headers: Record<string, string> } };
@@ -21,6 +24,7 @@ export default {
         bot: await ed.signWebBotAuth({ ...r, method: "GET", body: "", headers: {} }, { signatureAgent: b.dir, createdSeconds: b.now }),
         webhook: await signWebhook(b.secret, "msg_1", b.now, b.body),
         vouch: await signer.signVouch(b.vouch),
+        slimEd: slim.verifyRequest({ ...r, headers: b.nodeSigned.headers }, { "ed-1": { key: slim.requestKeyFromJwk(b.edPub), agentId: "agent.example" } }, b.now),
         nodeEd: v.verifyRequest({ ...r, headers: b.nodeSigned.headers }, { "ed-1": { key: v.keyFromJwk(b.edPub) as never, agentId: "agent.example" } }, b.now),
       });
     } catch (e) { return Response.json({ error: String(e) }, { status: 500 }); }
