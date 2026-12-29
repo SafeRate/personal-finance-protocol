@@ -10,8 +10,9 @@
  */
 import { createHash, createPublicKey, sign as nodeSign, verify as nodeVerify, type KeyObject } from "node:crypto";
 import { signEs256, verifyEs256, keyObjectAlg } from "./es256";   // 0.118.0: not ./signatures, so request signatures carry no zod
-import { COVERED, LABEL, authorityOf, dictionaryMember, componentValue, signatureBase, parseComponents, prepareRequestSignature, finishRequestSignature, type Req, type Component, type SignOptions } from "./httpSigBase";
-export { COVERED, prepareRequestSignature, finishRequestSignature, type SignOptions } from "./httpSigBase";
+import { authorityOf, signatureBase, prepareRequestSignature, finishRequestSignature, parseSignature, preVerifyIssue, httpSignaturePrecheck, requestPrecheck, webBotAuthPrecheck,
+  isRequestJwk, thumbprintInput, REQUEST_SIGNATURE_ALGORITHMS, WEB_BOT_AUTH_TAG, type Req, type Parsed, type SignOptions, type RequestJwk, type DirectoryKey, type RequestSignatureAlg } from "./httpSigBase";
+export { COVERED, prepareRequestSignature, finishRequestSignature, signatureAgentUrl, REQUEST_SIGNATURE_ALGORITHMS, WEB_BOT_AUTH_TAG, type SignOptions, type RequestJwk, type DirectoryKey, type RequestSignatureAlg } from "./httpSigBase";
 import type { OperationName } from "./protocol";
 
 /**
@@ -149,8 +150,6 @@ export function accessIssue(op: OperationName, p: Principal | null): string | nu
  * only: mandates, attestations, records and letters stay ES256 (or ML-DSA), and keyObjectAlg never calls an Ed25519
  * key ES256.
  */
-export const REQUEST_SIGNATURE_ALGORITHMS = ["ecdsa-p256-sha256", "ed25519"] as const;
-export type RequestSignatureAlg = (typeof REQUEST_SIGNATURE_ALGORITHMS)[number];
 
 /** The RFC 9421 algorithm a KeyObject signs requests with, read from the key: a P-256 key or an Ed25519 key. Any other is undefined. */
 export function requestKeyAlg(key: KeyObject): RequestSignatureAlg | undefined {
@@ -184,33 +183,13 @@ export function signRequest(r: Req, key: KeyObject, keyid: string, createdSecond
   return finishRequestSignature(prep, signBase(prep.base, key).sig);
 }
 
-/** One signature read from Signature-Input and Signature: its label, components, parameters and bytes. */
-type Parsed = { label: string; components: Component[]; params: string; created: number; expires?: number; keyid?: string; alg?: string; tag?: string; sig: Buffer };
-function parseSignature(h: Record<string, string>): Parsed | string {
-  const input = h["signature-input"]?.trim().match(/^([a-z*][a-z0-9_.*-]*)=(\(([^)]*)\)(.*))$/);
-  const sigHdr = h.signature?.trim().match(/^([a-z*][a-z0-9_.*-]*)=:([A-Za-z0-9+/]+={0,2}):$/);
-  if (!input || !sigHdr || sigHdr[1] !== input[1]) return "missing or malformed signature";
-  const components = parseComponents(input[3]);
-  if (!components) return "the signature covers a component this verifier doesn't support";
-  // the signature base covers the whole value (the list and its parameters); 0.90.0: the parameters are read only from
-  // after the list, so nothing inside it can pass for one
-  const params = input[2], after = input[4];
-  const num = (n: string) => { const v = after.match(new RegExp(`;${n}=(\\d+)(?=;|$)`))?.[1]; return v === undefined ? undefined : Number(v); };
-  const str = (n: string) => after.match(new RegExp(`;${n}="([^"]*)"`))?.[1];
-  return { label: input[1], components, params, created: num("created") ?? NaN, expires: num("expires"), keyid: str("keyid"), alg: str("alg"), tag: str("tag"), sig: Buffer.from(sigHdr[2], "base64") };
-}
-const algIssue = (alg: string | undefined) => alg !== undefined && !(REQUEST_SIGNATURE_ALGORITHMS as readonly string[]).includes(alg) ? `signature algorithm ${alg} isn't accepted; it's ${REQUEST_SIGNATURE_ALGORITHMS.join(" or ")}` : undefined;
 /** Verifies a parsed signature with a key: the algorithm it names must be the key's (or it names none, and the key's is used). */
 function verifyParsed(r: Req, p: Parsed, key: KeyObject): string[] {
   const own = requestKeyAlg(key);
-  if (own && p.alg !== undefined && p.alg !== own) return [`the signature says ${p.alg}, but the key is ${own}`];
-  // 0.90.0: every covered component is in the request; one that isn't wasn't signed as it is (RFC 9421 section 3.2)
-  const missing = p.components.find((c) => componentValue(r, c) === undefined);
-  if (missing) return [`the signature covers ${missing.id}, which the request doesn't carry`];
+  const pre = preVerifyIssue(r, p, own);
+  if (pre) return [pre];
   return own && verifyBase(own, signatureBase(r, p.components, p.params), p.sig, key) ? [] : ["signature doesn't verify"];   // a key that signs neither never verifies
 }
-/** A covered dictionary member the request doesn't carry can't have been signed as present. */
-const absentMember = (r: Req, p: Parsed) => p.components.find((c) => c.key !== undefined && componentValue(r, c) === undefined);
 
 /**
  * Whether a request's RFC 9421 signature verifies with a key, and nothing else: no required components, dates, tag or
@@ -219,10 +198,8 @@ const absentMember = (r: Req, p: Parsed) => p.components.find((c) => c.key !== u
 export function verifyHttpSignature(r: Req, key: KeyObject): string[] {
   const p = parseSignature(r.headers);
   if (typeof p === "string") return [p];
-  const badAlg = algIssue(p.alg);
-  if (badAlg) return [badAlg];
-  const gone = absentMember(r, p);
-  return gone ? [`the signature covers ${gone.id}, which the request doesn't carry`] : verifyParsed(r, p, key);
+  const pre = httpSignaturePrecheck(r, p);
+  return pre.length ? pre : verifyParsed(r, p, key);
 }
 
 /** Problems with a request's signature; [] when it verifies, covers what it must, is fresh, and matches its agent. */
@@ -230,28 +207,14 @@ export function verifyHttpSignature(r: Req, key: KeyObject): string[] {
  * `authority` is the host the request was sent to; when it's neither given nor in a Host header, @authority isn't
  * required (an in-process call). Over HTTP the Host header is always there, so it's covered. Agent keys can carry a
  * validity window, judged at `nowSeconds`. An agent key may be P-256 or Ed25519; the signature's alg, when given, must
- * be the key's. A signature with an expires parameter is refused after it.
+ * be the key's. A signature with an expires parameter is refused after it. (1.0.0: the checks before the bytes are
+ * httpSigBase's requestPrecheck, shared with verifyRequestAsync.)
  */
 export function verifyRequest(r: Req, keys: Record<string, { key: KeyObject; agentId: string; validFrom?: string; validUntil?: string }>, nowSeconds: number, toleranceSeconds = 300): string[] {
   const p = parseSignature(r.headers);
   if (typeof p === "string") return [p];
-  const covered = p.components.filter((c) => c.key === undefined).map((c) => c.name);
-  const required = ["@method", "@path", "@query", "content-digest", "agent-id", ...(authorityOf(r) ? ["@authority"] : []), ...(r.headers["idempotency-key"] ? ["idempotency-key"] : [])];
-  const missing = required.filter((c) => !covered.includes(c));
-  if (missing.length) return [`signature must cover ${missing.join(", ")}`];
-  const badAlg = algIssue(p.alg);
-  if (badAlg) return [badAlg];
-  if (!Number.isFinite(p.created) || Math.abs(nowSeconds - p.created) > toleranceSeconds) return ["signature is stale or undated"];
-  if (p.expires !== undefined && nowSeconds > p.expires) return ["signature has expired"];
-  const k = p.keyid && Object.hasOwn(keys, p.keyid) ? keys[p.keyid] : undefined;   // own keys only: not "constructor"
-  if (!k) return ["unknown signing key"];
-  const now = nowSeconds * 1000;
-  if ((k.validFrom && now < Date.parse(k.validFrom)) || (k.validUntil && now >= Date.parse(k.validUntil))) return ["the signing key isn't valid now"];
-  if (k.agentId !== r.headers["agent-id"]) return ["the signing key belongs to a different agent"];
-  if (r.headers["content-digest"] !== contentDigest(r.body)) return ["content digest doesn't match the body"];
-  const gone = absentMember(r, p);
-  if (gone) return [`the signature covers ${gone.id}, which the request doesn't carry`];
-  return verifyParsed(r, p, k.key);
+  const pre = requestPrecheck(r, p, keys, nowSeconds, toleranceSeconds, contentDigest(r.body));
+  return "issues" in pre ? pre.issues : verifyParsed(r, p, keys[pre.kid].key);
 }
 
 // ---------------------------------------------------------------- Web Bot Auth
@@ -272,16 +235,12 @@ export function verifyRequest(r: Req, keys: Record<string, { key: KeyObject; age
  * members; the working group's -01 doesn't, so neither does this. Signing the directory response itself (the draft's
  * appendix B, RECOMMENDED) isn't done here.
  */
-export const WEB_BOT_AUTH_TAG = "web-bot-auth";
 export const HTTP_SIGNATURES_DIRECTORY_PATH = "/.well-known/http-message-signatures-directory";
 export const HTTP_SIGNATURES_DIRECTORY_MEDIA_TYPE = "application/http-message-signatures-directory+json";
 
-/** A public key a directory lists: Ed25519 (OKP) or P-256 (EC), as a JWK. */
-export type RequestJwk = { kty: "OKP"; crv: "Ed25519"; x: string } | { kty: "EC"; crv: "P-256"; x: string; y: string };
 /** A JWK's RFC 7638 thumbprint: base64url SHA-256 of its required members, sorted, without whitespace (RFC 8037 appendix A.3 for OKP). */
 export function jwkThumbprint(jwk: { kty: string; crv: string; x: string; y?: string }): string {
-  const members = jwk.kty === "OKP" ? { crv: jwk.crv, kty: jwk.kty, x: jwk.x } : { crv: jwk.crv, kty: jwk.kty, x: jwk.x, y: jwk.y };
-  return createHash("sha256").update(JSON.stringify(members)).digest("base64url");
+  return createHash("sha256").update(thumbprintInput(jwk)).digest("base64url");
 }
 /** A request-signing key's public JWK, from its private or public KeyObject (P-256 or Ed25519). */
 export function requestJwk(key: KeyObject): RequestJwk {
@@ -305,10 +264,6 @@ export function requestKeyFromJwk(jwk: RequestJwk): KeyObject {
   if (!k) throw new Error("the JWK isn't a public key on its curve");
   return k;
 }
-const isRequestJwk = (k: unknown): k is RequestJwk => {
-  const j = k as Partial<{ kty: string; crv: string; x: unknown; y: unknown }> | null;
-  return !!j && ((j.kty === "OKP" && j.crv === "Ed25519" && typeof j.x === "string") || (j.kty === "EC" && j.crv === "P-256" && typeof j.x === "string" && typeof j.y === "string"));
-};
 
 /**
  * A Web Bot Auth signature: signRequest with tag="web-bot-auth", the operator's directory as Signature-Agent, an expiry
@@ -320,17 +275,6 @@ export function signWebBotAuth(r: Req, key: KeyObject, o: { signatureAgent: stri
   return signRequest(r, key, jwkThumbprint(requestJwk(key)), o.createdSeconds, { signatureAgent: o.signatureAgent, tag: WEB_BOT_AUTH_TAG, expiresSeconds: o.expiresSeconds ?? o.createdSeconds + 300 });
 }
 
-/** The directory URL a request's Signature-Agent names for its signature: the member keyed by its label, or the earlier bare string. */
-export function signatureAgentUrl(headers: Record<string, string>): string | undefined {
-  const p = parseSignature(headers), raw = headers["signature-agent"]?.trim();
-  if (typeof p === "string" || raw === undefined) return undefined;
-  const member = dictionaryMember(raw, p.label) ?? (/^"[^"\\]*"$/.test(raw) ? raw : undefined);
-  const url = member?.slice(1, -1);
-  return url && /^https:\/\/[^\s]+$/.test(url) ? url : undefined;
-}
-
-/** A key a directory serves: a JWK with its kid and, optionally, nbf and exp in seconds. */
-export type DirectoryKey = RequestJwk & { kid: string; use: "sig"; nbf?: number; exp?: number };
 
 /**
  * Problems with a Web Bot Auth request signature, checked against the keys of the directory its Signature-Agent names
@@ -341,30 +285,9 @@ export type DirectoryKey = RequestJwk & { kid: string; use: "sig"; nbf?: number;
 export function webBotAuthIssues(r: Req, directory: { keys?: unknown[] }, nowSeconds: number, toleranceSeconds = 300): string[] {
   const p = parseSignature(r.headers);
   if (typeof p === "string") return [p];
-  const out: string[] = [];
-  const badAlg = algIssue(p.alg);
-  if (badAlg) out.push(badAlg);
-  if (p.tag !== WEB_BOT_AUTH_TAG) out.push(`the signature's tag is ${p.tag === undefined ? "missing" : `"${p.tag}"`}; Web Bot Auth's is "${WEB_BOT_AUTH_TAG}"`);
-  if (!Number.isFinite(p.created) || p.expires === undefined) out.push("a Web Bot Auth signature has created and expires");
-  else if (nowSeconds + toleranceSeconds < p.created) out.push("the signature was created in the future");
-  else if (nowSeconds > p.expires) out.push("signature has expired");
-  const target = p.components.some((c) => c.name === "@authority" || c.name === "@target-uri");
-  if (!target) out.push("a Web Bot Auth signature covers @authority or @target-uri");
-  else if (!authorityOf(r)) out.push("the request's authority isn't known, so @authority can't be checked");
-  const sa = r.headers["signature-agent"]?.trim();
-  if (sa === undefined) out.push("a Web Bot Auth request carries Signature-Agent");
-  else if (!p.components.some((c) => c.name === "signature-agent" && (c.key === p.label || (c.key === undefined && /^"[^"\\]*"$/.test(sa))))) out.push(`the signature must cover "signature-agent";key="${p.label}"`);
-  else if (!signatureAgentUrl(r.headers)) out.push("Signature-Agent doesn't name an https URL for this signature");
-  const gone = absentMember(r, p);
-  if (gone) out.push(`the signature covers ${gone.id}, which the request doesn't carry`);
-  // 0.118.0: a signed Content-Digest is checked against the body, so a body swapped under a signed digest header fails
-  if (p.components.some((c) => c.name === "content-digest" && c.key === undefined) && r.headers["content-digest"] !== undefined && r.headers["content-digest"] !== contentDigest(r.body))
-    out.push("content digest doesn't match the body");
-  if (out.length) return out;
-  const jwk = (directory.keys ?? []).find((k) => isRequestJwk(k) && jwkThumbprint(k) === p.keyid) as DirectoryKey | undefined;
-  if (!jwk) return ["the directory has no key whose thumbprint is the signature's keyid"];
-  if ((typeof jwk.nbf === "number" && nowSeconds < jwk.nbf) || (typeof jwk.exp === "number" && nowSeconds >= jwk.exp)) return ["the signing key isn't valid now"];
-  const key = loadJwk(jwk);
+  const pre = webBotAuthPrecheck(r, p, directory, nowSeconds, toleranceSeconds, contentDigest(r.body), jwkThumbprint);
+  if ("issues" in pre) return pre.issues;
+  const key = loadJwk(pre.jwk);
   return key ? verifyParsed(r, p, key) : ["the directory's key doesn't load"];
 }
 

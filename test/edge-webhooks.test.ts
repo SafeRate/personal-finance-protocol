@@ -130,6 +130,60 @@ for (const [name, pair] of [["P-256", ecPair], ["Ed25519", edPair]] as const) {
   report(slim.signatureAgentUrl(h) === DIR && slim.jwkThumbprint(pubJwk(edPair)) === jwkThumbprint(pubJwk(edPair)), "slim: signatureAgentUrl and jwkThumbprint are the Node ones");
 }
 
+// ---- 1.0.0: /verify/webcrypto, the same decisions as the sync checks, on Web Crypto, with no curve code
+{
+  const wc = await import("../dist/verify-webcrypto.mjs" as string) as typeof import("../src/verifyWebCrypto");
+  const wcText = readFileSync("dist/verify-webcrypto.mjs", "utf8");
+  report(!/\bimport\b[^;]*\bfrom\s*["']/.test(wcText) && !/@noble|["']zod["']|["']node:/.test(wcText), "webcrypto: the entry imports nothing at all: no @noble, no zod, no node:", `${(Bun.gzipSync(wcText).byteLength / 1024).toFixed(1)} KB gzipped`);
+  const same = (a: string[], b: string[]) => JSON.stringify(a) === JSON.stringify(b);
+  const other = generateKeyPairSync("ed25519"), otherEc = generateKeyPairSync("ec", { namedCurve: "P-256" });
+  for (const [name, pair, wrong] of [["P-256", ecPair, otherEc], ["Ed25519", edPair, other]] as const) {
+    const meta = { agentId: AGENT };
+    const syncKeys = (k: typeof pair, over: object = {}) => ({ k: { key: k.publicKey, ...meta, ...over } });
+    const asyncKeys = (k: typeof pair, over: object = {}) => ({ k: { jwk: pubJwk(k) as never, ...meta, ...over } });
+    const signed = signRequest(req(), pair.privateKey, "k", now);
+    type R = { method: string; path: string; authority: string; headers: Record<string, string>; body: string };
+    const cases: [string, R, typeof pair, object, number][] = [
+      ["good", { ...req(), headers: signed }, pair, {}, now],
+      ["body swapped", { ...req({ body: '{"hello":"there"}' }), headers: signed }, pair, {}, now],
+      ["another host", { ...req({ authority: "other.example" }), headers: signed }, pair, {}, now],
+      ["stale", { ...req(), headers: signed }, pair, {}, now + 3600],
+      ["another key", { ...req(), headers: signed }, wrong, {}, now],
+      ["key window ended", { ...req(), headers: signed }, pair, { validUntil: "2020-01-01T00:00:00Z" }, now],
+      ["another agent", { ...req(), headers: signed }, pair, { agentId: "someone.example" }, now],
+      ["alg says the other curve", { ...req(), headers: { ...signed, "signature-input": signed["signature-input"].replace(/alg="[^"]+"/, name === "P-256" ? 'alg="ed25519"' : 'alg="ecdsa-p256-sha256"') } }, pair, {}, now],
+      ["no signature", { ...req(), headers: { ...signed, signature: "" } }, pair, {}, now],
+    ];
+    for (const [what, r, k, over, at] of cases) {
+      const a = verifyRequest(r, syncKeys(k, over) as never, at), b = await wc.verifyRequestAsync(r, asyncKeys(k, over) as never, at);
+      report(same(a, b) && (what === "good") === (a.length === 0), `webcrypto ${name}: ${what}: verifyRequestAsync decides as verifyRequest`, `${JSON.stringify(a)} vs ${JSON.stringify(b)}`);
+    }
+  }
+  // Web Bot Auth, Ed25519 and P-256, against the same directory
+  const DIR = "https://agent.example/.well-known/http-message-signatures-directory";
+  const directory = httpMessageSignaturesDirectory([{ jwk: pubJwk(edPair) }, { jwk: pubJwk(ecPair) }]);
+  const post = { method: "POST", path: "/applications", authority: "lender.example", headers: { "content-type": "application/json" }, body: '{"amountCents":100}' };
+  for (const [name, pair] of [["Ed25519", edPair], ["P-256", ecPair]] as const) {
+    const h = signWebBotAuth(post, pair.privateKey, { signatureAgent: DIR, createdSeconds: now });
+    for (const [what, r, d, at] of [["good", { ...post, headers: h }, directory, now], ["expired", { ...post, headers: h }, directory, now + 600], ["not in the directory", { ...post, headers: h }, { keys: [] as unknown[] }, now],
+      ["body swapped", { ...post, body: '{"amountCents":9}', headers: h }, directory, now], ["no Signature-Agent", { ...post, headers: { ...h, "signature-agent": undefined as never } }, directory, now]] as const) {
+      const a = webBotAuthIssues(r, d as { keys?: unknown[] }, at), b = await wc.webBotAuthIssuesAsync(r, d as { keys?: unknown[] }, at);
+      report(same(a, b) && (what === "good") === (a.length === 0), `webcrypto web bot auth ${name}: ${what}: decides as webBotAuthIssues`, `${JSON.stringify(a)} vs ${JSON.stringify(b)}`);
+    }
+  }
+  const rfcPub = createPublicKey("-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAJrQLj5P/89iXES9+vFgrIy29clF9CC/oPPsw3c5D0bs=\n-----END PUBLIC KEY-----\n").export({ format: "jwk" }) as never;
+  const rfcSig = "wqcAqbmYJ2ji2glfAMaRy4gruYYnx2nEFN2HN6jrnDnQCK1u02Gb04v9EDgwUPiu4A0w6vuQv5lIp5WPpBKRCw==";
+  const params = `("date" "@method" "@path" "@authority" "content-type" "content-length");created=1618884473;keyid="test-key-ed25519"`;
+  const rfcReq = { method: "POST", path: "/foo?param=Value&Pet=dog", authority: "example.com", body: `{"hello": "world"}`,
+    headers: { date: "Tue, 20 Apr 2021 02:07:55 GMT", "content-type": "application/json", "content-length": "18", "signature-input": `sig-b26=${params}`, signature: `sig-b26=:${rfcSig}:` } };
+  report((await wc.verifyHttpSignatureAsync(rfcReq, rfcPub)).length === 0 && (await wc.verifyHttpSignatureAsync({ ...rfcReq, authority: "example.org" }, rfcPub)).length > 0, "webcrypto: the RFC 9421 B.2.6 Ed25519 signature verifies, and not for another authority");
+  const body = '{"type":"contact.released"}', secret = "whsec_" + Buffer.from("a webhook secret of 32 bytes!!!!").toString("base64");
+  const wh = nodeSignWebhook(secret, "msg_2", now, body);
+  report(await wc.verifyWebhookAsync(secret, wh, body, now) && !(await wc.verifyWebhookAsync(secret, wh, body + " ", now)) && !(await wc.verifyWebhookAsync("other", wh, body, now)) && !(await wc.verifyWebhookAsync(secret, wh, body, now + 600)),
+    "webcrypto: verifyWebhookAsync accepts Node's webhook, and refuses a changed body, another secret or a stale one");
+  report(await wc.jwkThumbprintAsync(pubJwk(edPair)) === jwkThumbprint(pubJwk(edPair)) && await wc.contentDigestAsync(body) === (await import("../src/protocol/security")).contentDigest(body), "webcrypto: thumbprints and digests are Node's");
+}
+
 // ---- runtime signing on the edge signer: letters, attributions, vouches
 const v = JSON.parse(readFileSync("conformance/signing.json", "utf8"));
 const clock = "2026-12-27T15:00:00Z";
@@ -187,10 +241,10 @@ const payload = (t: string) => t.split(".")[1];
   const secret = "whsec_" + Buffer.from("a webhook secret of 32 bytes!!!!").toString("base64"), body = JSON.stringify({ type: "contact.released" });
   const DIR = "https://agent.example/.well-known/http-message-signatures-directory";
   const wnow = Math.floor(Date.now() / 1000);   // the edge signer in workerd signs at the real time
-  const nodeSigned = { headers: signRequest(req(), edPair.privateKey, "ed-1", wnow) };
+  const nodeSigned = { headers: signRequest(req(), edPair.privateKey, "ed-1", wnow) }, nodeSignedEc = { headers: signRequest(req(), ecPair.privateKey, "ec-1", wnow) };
   const proc = Bun.spawn(["node", "test/workerd/run-in-workerd.mjs", "test/workerd/edge-webhooks-worker.ts"], { stdin: "pipe", stdout: "pipe", stderr: "pipe" });
   const liveKeys = v.keys.recordKeys.map((k: { validFrom?: string }) => ({ ...k, validFrom: undefined }));
-  proc.stdin.write(JSON.stringify([{ ec: priv(ecPair), ed: priv(edPair), edPub: pubJwk(edPair), req: req(), dir: DIR, now: wnow, secret, body, nodeSigned,
+  proc.stdin.write(JSON.stringify([{ ec: priv(ecPair), ed: priv(edPair), edPub: pubJwk(edPair), ecPub: pubJwk(ecPair), nodeSignedEc, req: req(), dir: DIR, now: wnow, secret, body, nodeSigned,
     keys: { es256: { kid: v.keys.es256.kid, jwk: v.keys.es256.privateJwk }, mlDsa: { kid: v.keys.mlDsa65.kid, alg: "ML-DSA-65", seed: v.keys.mlDsa65.seed } }, published: liveKeys, vouch }]));
   proc.stdin.end();
   const [stdout, stderr] = [await new Response(proc.stdout).text(), await new Response(proc.stderr).text()];
@@ -206,6 +260,8 @@ const payload = (t: string) => t.split(".")[1];
   report(!!w.webhook && JSON.stringify(w.webhook) === JSON.stringify(nodeSignWebhook(secret, "msg_1", wnow, body)), "workerd: its webhook headers are Node's");
   report(!!w.vouch && verifyVouch(w.vouch, keysFromManifest(liveKeys.map((k: unknown) => RecordKey.parse(k))), new Date().toISOString()).length === 0, "workerd: a vouch signed there verifies in Node");
   report(Array.isArray(w.nodeEd) && w.nodeEd.length === 0, "workerd: verify/edge there checks Node's Ed25519 request", JSON.stringify(w.nodeEd));
+  report(Array.isArray(w.wcEd) && w.wcEd.length === 0 && Array.isArray(w.wcEc) && w.wcEc.length === 0, "workerd: /verify/webcrypto there verifies Node's Ed25519 and P-256 requests on Web Crypto (1.0.0)", JSON.stringify([w.wcEd, w.wcEc]));
+  report(Array.isArray(w.wcTampered) && w.wcTampered.some((x: string) => x.includes("digest")), "workerd: and refuses one with its body changed");
   report(Array.isArray(w.slimEd) && w.slimEd.length === 0, "workerd: /verify/edge/requests there checks it too, with requestKeyFromJwk (0.118.0)", JSON.stringify(w.slimEd));
 }
 

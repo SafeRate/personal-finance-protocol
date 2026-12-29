@@ -10,11 +10,14 @@ import type * as Verify from "../../src/verify";
 // @ts-expect-error built by the test run before the Worker starts
 import * as slimV from "../../dist/verify-edge-requests.mjs";
 import type * as VerifyRequests from "../../src/verifyRequests";
+// @ts-expect-error built by the test run before the Worker starts
+import * as wcV from "../../dist/verify-webcrypto.mjs";
+import type * as VerifyWebCrypto from "../../src/verifyWebCrypto";
 
-const v = edgeV as typeof Verify, slim = slimV as typeof VerifyRequests;
+const v = edgeV as typeof Verify, slim = slimV as typeof VerifyRequests, wc = wcV as typeof VerifyWebCrypto;
 export default {
   async fetch(req: Request): Promise<Response> {
-    const b = (await req.json()) as { ec: never; ed: never; edPub: never; req: never; dir: string; now: number; secret: string; body: string; keys: never; published: never; vouch: never; nodeSigned: { headers: Record<string, string> } };
+    const b = (await req.json()) as { ec: never; ed: never; edPub: never; req: never; dir: string; now: number; secret: string; body: string; keys: never; published: never; vouch: never; nodeSigned: { headers: Record<string, string> }; ecPub: never; nodeSignedEc: { headers: Record<string, string> } };
     try {
       const ec = await createRequestSigner({ kid: "ec-1", jwk: b.ec }), ed = await createRequestSigner({ kid: "ed-1", jwk: b.ed });
       const signer = await createEdgeSigner(b.keys, b.published);
@@ -24,6 +27,9 @@ export default {
         bot: await ed.signWebBotAuth({ ...r, method: "GET", body: "", headers: {} }, { signatureAgent: b.dir, createdSeconds: b.now }),
         webhook: await signWebhook(b.secret, "msg_1", b.now, b.body),
         vouch: await signer.signVouch(b.vouch),
+        wcEd: await wc.verifyRequestAsync({ ...r, headers: b.nodeSigned.headers }, { "ed-1": { jwk: b.edPub, agentId: "agent.example" } }, b.now),
+        wcEc: await wc.verifyRequestAsync({ ...r, headers: b.nodeSignedEc.headers }, { "ec-1": { jwk: b.ecPub, agentId: "agent.example" } }, b.now),
+        wcTampered: await wc.verifyRequestAsync({ ...r, body: "{}", headers: b.nodeSigned.headers }, { "ed-1": { jwk: b.edPub, agentId: "agent.example" } }, b.now),
         slimEd: slim.verifyRequest({ ...r, headers: b.nodeSigned.headers }, { "ed-1": { key: slim.requestKeyFromJwk(b.edPub), agentId: "agent.example" } }, b.now),
         nodeEd: v.verifyRequest({ ...r, headers: b.nodeSigned.headers }, { "ed-1": { key: v.keyFromJwk(b.edPub) as never, agentId: "agent.example" } }, b.now),
       });

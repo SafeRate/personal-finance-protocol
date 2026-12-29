@@ -37,6 +37,9 @@
       "verify/edge/requests": [
         "./dist/verify-edge/verifyRequests.d.ts"
       ],
+      "verify/webcrypto": [
+        "./dist/verify-edge/verifyWebCrypto.d.ts"
+      ],
       "schemas": [
         "./dist/schemas.d.ts"
       ],
@@ -200,6 +203,10 @@
       "worker": "./dist/verify-edge-requests.mjs",
       "browser": "./dist/verify-edge-requests.mjs",
       "default": "./dist/verify-edge-requests.mjs"
+    },
+    "./verify/webcrypto": {
+      "types": "./dist/verify-edge/verifyWebCrypto.d.ts",
+      "default": "./dist/verify-webcrypto.mjs"
     },
     "./schemas": {
       "source": "./src/schemas.ts",

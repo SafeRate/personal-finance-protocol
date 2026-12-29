@@ -22,7 +22,7 @@ export async function buildVerifyEdge(entry = "src/verify.ts"): Promise<string> 
     plugins: [edgePlugin()],
   });
   if (!out.success) throw new Error(`personal-finance-protocol/verify/edge didn't build:\n${out.logs.map(String).join("\n")}`);
-  const name = entry === "src/verify.ts" ? "verify/edge" : "verify/edge/requests";
+  const name = entry === "src/verify.ts" ? "verify/edge" : entry === "src/verifyWebCrypto.ts" ? "verify/webcrypto" : "verify/edge/requests";
   return `// personal-finance-protocol/${name}, built from ${entry} by scripts/build-verify-edge.ts. Apache-2.0.\n${await out.outputs[0].text()}`;
 }
 
@@ -49,6 +49,7 @@ export function writeVerifyEdgeTypes(dist = join(root, "dist")): number {
   };
   walk("verify.d.ts");
   walk("verifyRequests.d.ts");   // 0.118.0: /verify/edge/requests
+  walk("verifyWebCrypto.d.ts");   // 1.0.0: /verify/webcrypto
   return seen.size;
 }
 
@@ -61,6 +62,10 @@ if (import.meta.main) {
     if (/["']zod["']/.test(slim)) throw new Error("personal-finance-protocol/verify/edge/requests imports zod: something it reaches pulls in a schema");
     writeFileSync(slimFile, slim);
     console.log(`dist/verify-edge-requests.mjs: ${(Buffer.byteLength(slim) / 1024).toFixed(0)} KB, ${(Bun.gzipSync(slim).byteLength / 1024).toFixed(0)} KB gzipped`);
+    const wc = await buildVerifyEdge("src/verifyWebCrypto.ts"), wcFile = join(root, "dist/verify-webcrypto.mjs");
+    if (/["'](zod|@noble\/[^"']+|node:[^"']+)["']/.test(wc)) throw new Error("personal-finance-protocol/verify/webcrypto imports zod, @noble or node:: it must need Web Crypto alone");
+    writeFileSync(wcFile, wc);
+    console.log(`dist/verify-webcrypto.mjs: ${(Buffer.byteLength(wc) / 1024).toFixed(1)} KB, ${(Bun.gzipSync(wc).byteLength / 1024).toFixed(1)} KB gzipped`);
     console.log(`dist/verify-edge/: ${writeVerifyEdgeTypes()} declaration files`);
   }
   console.log(`${file.replace(root + "/", "")}: ${(Buffer.byteLength(text) / 1024).toFixed(0)} KB, ${(Bun.gzipSync(text).byteLength / 1024).toFixed(0)} KB gzipped`);
