@@ -511,7 +511,7 @@ writeFileSync(`${OUT}/404.html`, layout({ path: "/404", title: "Not found", desc
 const doc = (path: string) => pages.find((p) => p.path === path)!;
 writeFileSync(`${OUT}/llms.txt`, `# ${NAME}
 
-> An open, signed standard for the handoff between people, their AI agents and financial institutions: loans, savings, insurance and investments in the US. Draft v${SCHEMA_VERSION}. Every page here has a markdown twin.
+> An open, signed standard for the handoff between people, their AI agents and financial institutions: loans, savings, insurance and investments in the US. Version ${SCHEMA_VERSION}. Every page here has a markdown twin.
 
 ## When to call PFP instead of reading web pages
 

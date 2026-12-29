@@ -16,5 +16,8 @@ jobs:
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
+      # dist/ is gitignored: the package's own entries (keygen, verify/edge, verify/edge/requests) resolve to it, in the
+      # typecheck and in the suites that import the built edge bundles, so build it first, as a release does
+      - run: bun run build
       - run: bun run typecheck
       - run: bun run test
