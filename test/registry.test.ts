@@ -369,6 +369,19 @@ report(!ownNsOtherHolder.ok && ownNsOtherHolder.issues.some((i) => i.includes("b
   const inst = { ...load("institution.json").valid.find((v: { name: string }) => v.name === "brokerWithDirectoryFieldsAndNoCharter").record, id: "brokers:inst_broker", domain: "broker.example", applyUrl: "https://broker.example/apply", logoUrl: "https://broker.example/logo.svg" };
   report(pub("institution", inst, BROKER, ...by(BROKER)).ok, "institution: a broker's directory fields, with no charter", issues(pub("institution", inst, BROKER, ...by(BROKER))));
   report(issues(pub("institution", { ...inst, applyUrl: "https://elsewhere.example/apply" }, BROKER, ...by(BROKER))).includes("applyUrl"), "institution: an apply link off its proven domain is refused");
+
+  // 1.1.0: where a provider hands a person over is on its proven domain, or its managed host's
+  const hosted = new ReferenceRegistry({ now: () => NOW, hosts: ["provider-profile"] });
+  hosted.registerPublisher({ publisherId: LENDER, domain: "wholesale.example", keys: keysFromManifest(recordKeys), domainVerified: true, host: grant });
+  const links = (over: Record<string, unknown>) => hosted.publish(signRecord({ kind: "provider-profile", record: { ...profile, ...over }, publisherId: LENDER, publishedAt: NOW }, lenderKey, "records-2026"));
+  const own = links({ version: 1, handoffUrl: "https://wholesale.example/quote", applicationUrl: "https://apply.wholesale.example/start" });
+  report(own.ok, "provider profile: its hand-off and application pages on its own domain are accepted", own.ok ? "" : own.issues.join("; "));
+  const onHost = links({ version: 2, applicationUrl: "https://host.example/apply?lender=wholesale" });
+  report(onHost.ok, "provider profile: an application page on its managed host's domain is accepted", onHost.ok ? "" : onHost.issues.join("; "));
+  for (const field of ["handoffUrl", "applicationUrl"]) {
+    const off = links({ version: 3, [field]: "https://elsewhere.example/start" });
+    report(!off.ok && off.issues.some((i) => i.includes(`record.${field}`)), `provider profile: ${field} off its proven domain is refused`, off.ok ? "" : off.issues.join("; "));
+  }
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);

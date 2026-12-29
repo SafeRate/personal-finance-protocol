@@ -144,7 +144,8 @@ type Result = { ok: true; entry: RegistryEntryT } | { ok: false; issues: string[
 
 /**
  * 0.91.0: the URLs in a record that send a person somewhere in the publisher's name, which must be on its proven domain:
- * a service's start page (service-reach startUrl) and a person's page on the employer's site (person-profile pageUrl).
+ * a service's start page (service-reach startUrl), a person's page on the employer's site (person-profile pageUrl), and
+ * where a provider hands a person over (provider-profile handoffUrl and applicationUrl, 1.1.0).
  * A person's applyUrl and photoUrl aren't bound, since an employer may take applications or serve images through
  * another company's site.
  */
@@ -154,6 +155,7 @@ function boundUrls(kind: string, record: Record<string, unknown>): [string, stri
   // 0.103.0: a person's apply link (records written for 0.103.0 on), and an institution's apply link and logo
   if (kind === "person-profile") return [...at("pageUrl"), ...(writtenFor(record.schemaVersion as string | undefined, SINCE_0_103) ? at("applyUrl") : [])];
   if (kind === "institution") return [...at("applyUrl"), ...at("logoUrl")];
+  if (kind === "provider-profile") return [...at("handoffUrl"), ...at("applicationUrl")];   // 1.1.0
   return [];
 }
 /** Whether a URL is https, on the default port with no credentials, on the domain or a subdomain of it (or of the host's). */

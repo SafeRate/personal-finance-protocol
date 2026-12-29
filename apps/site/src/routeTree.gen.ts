@@ -22,6 +22,7 @@ import { Route as DemosIndexRouteImport } from './routes/demos/index'
 import { Route as DemosStoryRouteImport } from './routes/demos/$story'
 import { Route as DemosExplorerRouteImport } from './routes/demos/explorer'
 import { Route as DemosValidatorRouteImport } from './routes/demos/validator'
+import { Route as DirectoryDomainRouteImport } from './routes/directory_.$domain'
 import { Route as SchemasIndexRouteImport } from './routes/schemas/index'
 import { Route as SchemasNameRouteImport } from './routes/schemas/$name'
 import { Route as SpecVersionIndexRouteImport } from './routes/spec/$version/index'
@@ -92,6 +93,11 @@ const DemosValidatorRoute = DemosValidatorRouteImport.update({
   path: '/demos/validator',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DirectoryDomainRoute = DirectoryDomainRouteImport.update({
+  id: '/directory_/$domain',
+  path: '/directory/$domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SchemasIndexRoute = SchemasIndexRouteImport.update({
   id: '/schemas/',
   path: '/schemas/',
@@ -126,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/demos/$story': typeof DemosStoryRoute
   '/demos/explorer': typeof DemosExplorerRoute
   '/demos/validator': typeof DemosValidatorRoute
+  '/directory/$domain': typeof DirectoryDomainRoute
   '/schemas/$name': typeof SchemasNameRoute
   '/demos/': typeof DemosIndexRoute
   '/schemas/': typeof SchemasIndexRoute
@@ -145,6 +152,7 @@ export interface FileRoutesByTo {
   '/demos/$story': typeof DemosStoryRoute
   '/demos/explorer': typeof DemosExplorerRoute
   '/demos/validator': typeof DemosValidatorRoute
+  '/directory/$domain': typeof DirectoryDomainRoute
   '/schemas/$name': typeof SchemasNameRoute
   '/demos': typeof DemosIndexRoute
   '/schemas': typeof SchemasIndexRoute
@@ -165,6 +173,7 @@ export interface FileRoutesById {
   '/demos/$story': typeof DemosStoryRoute
   '/demos/explorer': typeof DemosExplorerRoute
   '/demos/validator': typeof DemosValidatorRoute
+  '/directory_/$domain': typeof DirectoryDomainRoute
   '/schemas/$name': typeof SchemasNameRoute
   '/demos/': typeof DemosIndexRoute
   '/schemas/': typeof SchemasIndexRoute
@@ -186,6 +195,7 @@ export interface FileRouteTypes {
     | '/demos/$story'
     | '/demos/explorer'
     | '/demos/validator'
+    | '/directory/$domain'
     | '/schemas/$name'
     | '/demos/'
     | '/schemas/'
@@ -205,6 +215,7 @@ export interface FileRouteTypes {
     | '/demos/$story'
     | '/demos/explorer'
     | '/demos/validator'
+    | '/directory/$domain'
     | '/schemas/$name'
     | '/demos'
     | '/schemas'
@@ -224,6 +235,7 @@ export interface FileRouteTypes {
     | '/demos/$story'
     | '/demos/explorer'
     | '/demos/validator'
+    | '/directory_/$domain'
     | '/schemas/$name'
     | '/demos/'
     | '/schemas/'
@@ -244,6 +256,7 @@ export interface RootRouteChildren {
   DemosStoryRoute: typeof DemosStoryRoute
   DemosExplorerRoute: typeof DemosExplorerRoute
   DemosValidatorRoute: typeof DemosValidatorRoute
+  DirectoryDomainRoute: typeof DirectoryDomainRoute
   SchemasNameRoute: typeof SchemasNameRoute
   DemosIndexRoute: typeof DemosIndexRoute
   SchemasIndexRoute: typeof SchemasIndexRoute
@@ -344,6 +357,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DemosValidatorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/directory_/$domain': {
+      id: '/directory_/$domain'
+      path: '/directory/$domain'
+      fullPath: '/directory/$domain'
+      preLoaderRoute: typeof DirectoryDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/schemas/': {
       id: '/schemas/'
       path: '/schemas'
@@ -388,6 +408,7 @@ const rootRouteChildren: RootRouteChildren = {
   DemosStoryRoute: DemosStoryRoute,
   DemosExplorerRoute: DemosExplorerRoute,
   DemosValidatorRoute: DemosValidatorRoute,
+  DirectoryDomainRoute: DirectoryDomainRoute,
   SchemasNameRoute: SchemasNameRoute,
   DemosIndexRoute: DemosIndexRoute,
   SchemasIndexRoute: SchemasIndexRoute,

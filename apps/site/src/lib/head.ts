@@ -2,7 +2,7 @@ import type { Meta } from "#/model";
 import { NAME, ORIGIN } from "./site";
 
 /** What a page puts in the document's head: its title, its description, its link preview and its markdown twin. */
-export function pageHead(page: Meta | undefined) {
+export function pageHead(page: (Omit<Meta, "twin"> & { twin?: string }) | undefined) {
   if (!page) return {};
   const home = page.path === "/";
   return {
@@ -22,7 +22,7 @@ export function pageHead(page: Meta | undefined) {
     ],
     links: [
       { rel: "canonical", href: ORIGIN + page.path },
-      { rel: "alternate", type: "text/markdown", href: page.twin },
+      ...(page.twin ? [{ rel: "alternate", type: "text/markdown", href: page.twin }] : []),
     ],
   };
 }

@@ -122,6 +122,11 @@ All in `site/brand/`. The build copies them to `/brand/` on the site, and the ic
 | `favicon.ico`, `apple-touch-icon.png` | Favicons at 16, 32 and 180 pixels |
 | `pfp-social-card.svg`, `.png` | Link preview, 1200 by 630 |
 
+`site/badges/runs-on-pfp.svg` is the badge a listed provider puts on its own site: the mark and "Runs on PFP" in paper on
+canopy, so it reads on a light or dark page. `runs-on-pfp-light.svg` is the quieter one for a light page: the mark in canopy and
+the words in ink, on white with a thin line around it. Their letters are outlines of Inter Tight 500. The build copies them to
+`/badges/`, addresses other sites point at, so the files keep their names.
+
 ## 7. Where it came from
 
 The direction was explored with an image model on a maintainer's own machine. The mark was then drawn by hand from

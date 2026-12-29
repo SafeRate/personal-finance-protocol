@@ -4,7 +4,7 @@
  * they belong to the app the provider uses. See PROTOCOL.md, "What belongs where".
  */
 import { z } from "zod";
-import { UsState, IsoDateTime, RecordId, SchemaVersion, LanguageTag, Cents, Condition, ConditionGroup, TermKey, duplicateKeys, Hostname, CreditModel, creditScoreScale, writtenFor, SINCE_0_62, SINCE_0_103, IsoDate } from "../core/primitives";
+import { UsState, IsoDateTime, RecordId, SchemaVersion, LanguageTag, Cents, Condition, ConditionGroup, TermKey, duplicateKeys, Hostname, HttpsUrl, CreditModel, creditScoreScale, writtenFor, SINCE_0_62, SINCE_0_103, IsoDate } from "../core/primitives";
 
 /** Events a provider can route. Only quote_request.* carry nothing about who the shopper is. */
 export const ROUTABLE_EVENTS = [
@@ -141,6 +141,14 @@ export const ProviderProfile = z.object({
     when: z.union([Condition, ConditionGroup]).optional(),
     channels: z.array(Channel).min(1),
   })).optional(),
+  /**
+   * 1.1.0: the provider's own pages for a person, so an agent can hand its person over without guessing an address.
+   * handoffUrl is where a person finishes a quote request with this provider; applicationUrl is where a person starts an
+   * application with it, or shares one they have. A registry takes each only on the publisher's proven domain, or its
+   * managed host's. Neither carries request data: an agent adds nothing about the person to them.
+   */
+  handoffUrl: HttpsUrl.optional(),
+  applicationUrl: HttpsUrl.optional(),
 }).superRefine((p, ctx) => {
   if (writtenFor(p.schemaVersion, SINCE_0_62)) p.accepts.forEach((a, i) => {   // 0.62.0: a minimum score is on its model's scale
     const { min, max } = creditScoreScale(a.minCreditScoreModel);

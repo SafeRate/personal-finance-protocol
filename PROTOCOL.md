@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: released, capability version `2026-11-18`, schema `1.0`.** A patch release (1.0.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: released, capability version `2026-11-18`, schema `1.1`.** A patch release (1.1.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -1320,10 +1320,16 @@ A provider's **public** settings are:
 - delivery: a signed webhook, and a fallback email or SMS that carries a link, never request data;
 - response channels;
 - commitments: acknowledge within N minutes, respond within N hours, and business hours;
-- capacity, languages, and network routing.
+- capacity, languages, and network routing;
+- where a person goes (1.1.0): `handoffUrl`, the page where they finish a quote request, and `applicationUrl`, the page where they start an application or share one they have.
 
 Profiles are versioned. A provider's own manifest at `/.well-known/personal-finance.json` takes precedence over a copy a registry hosts for it.
 
+- **Handing a person over (1.1.0).** An agent that can't finish a step itself sends its person to `handoffUrl` or `applicationUrl`, instead of guessing an address.
+
+  Both are optional https pages on the provider's proven domain or a subdomain of it, or its managed host's. A registry refuses a profile that names a page anywhere else.
+
+  An agent opens the address as given and adds nothing about the person to it. Following the link isn't consent: a request or application still needs the person's signed authorization.
 - **Routes.** A profile can say how each kind of event reaches it. For example, quote requests go to a pricing engine's webhook, and jumbo requests to a loan officer by text. Withdrawals go into a queue it pulls.
 
   A route lists events, an optional condition on the scenario in field-dictionary terms, and channels tried in order. The events are `quote_request.created`, `.withdrawn`, `.expired`, `.closed`, `.extended`, `contact.released`, `application.delivered`, `lock.requested`, `consent.revoked`.
@@ -1445,6 +1451,7 @@ The protocol defines the role, and any party can run one. A provider can publish
   - A record missing from the list stays, because history is append-only. To withdraw a product, publish a new version of it.
 - **Links for people.** Records can link to pages for people. These links are https URLs, signed with the rest of the record.
   - An institution can name its `website`.
+  - A provider profile can name its `handoffUrl` and `applicationUrl` (1.1.0, section 11).
   - A financing, deposit or insurance product can name its `applyUrl`. That is the page where a person applies, opens the account or starts a quote.
 - **Market data (0.77.0).** A data publisher, an institution of kind `data_publisher` that publishes market, reference or property data and offers no financial product, publishes `instrument` and `instrument-price` records like any publisher. Publishers listing the same Treasury name the same issuer, `pfp:inst_us_treasury`, the Bureau of the Fiscal Service, which the project's registry holds (0.78.0); a government institution needs no charter. Its institution record needs no charter, carries no deposit insurance or licensing exemption, and may list no identifiers. Its manifest is the keys-only kind ([section 1](#1-discovery)) and names its institution in `publisher.institutionId`, which registration requires.
   - **Treasury auctions.** A Treasury instrument lists its auctions, oldest first, in `detail.auctions`, under the names TreasuryDirect's Marketable Securities API uses (`/TA_WS/securities/`, read 2026-12-17): `announcementDate`, `competitiveAuctionCloseDate` (the auction date), `issueDate`, `offeringAmount`, `highYield` (notes, bonds, TIPS), `highRate` and `investmentRate` (bills), `highDiscountMargin` (FRNs), `highPrice`, `grandTotalParRecognized` (tendered), `grandTotalParAwarded` (accepted), `bidToCoverRatio`, `reopening`, and for TIPS `indexRatioOnIssueDate` and `referenceCpiOnIssueDate`. Amounts are in cents, as everywhere in the protocol, so they end in `Cents`. TreasuryDirect's `pricePerAmount` is the 100 a price is per, not a price, and isn't carried. `announcementDate` is optional from 0.80.0, since TreasuryDirect has recorded it only since October 2026; the dates given are still in order.

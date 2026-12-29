@@ -435,6 +435,56 @@
         },
         "schemaVersion": "0.109.0"
       }
+    },
+    {
+      "name": "whereAPersonGoes",
+      "record": {
+        "institutionId": "example:inst_first_bank",
+        "version": 1,
+        "updatedAt": "2026-11-01T00:00:00Z",
+        "hostedBy": "registry",
+        "accepts": [
+          {
+            "requestType": "quote_request",
+            "verticals": [
+              "mortgage"
+            ],
+            "purposes": [
+              "purchase"
+            ],
+            "states": [
+              "IL"
+            ],
+            "loanAmountCents": {
+              "min": 10000000,
+              "max": 200000000
+            },
+            "minCreditScore": 620
+          }
+        ],
+        "delivery": {
+          "webhook": {
+            "url": "https://bank.example/hooks",
+            "signing": "standard-webhooks"
+          },
+          "fallback": {
+            "email": [
+              "mortgage@bank.example"
+            ]
+          }
+        },
+        "responseChannels": [
+          "api",
+          "pricing_engine"
+        ],
+        "commitments": {
+          "acknowledgeWithinMinutes": 5,
+          "respondWithinHours": 1
+        },
+        "schemaVersion": "1.1.0",
+        "handoffUrl": "https://bank.example/quote",
+        "applicationUrl": "https://apply.bank.example/start?product=mortgage"
+      }
     }
   ],
   "invalid": [
@@ -886,6 +936,106 @@
         "schemaVersion": "0.109.0"
       },
       "expectIssue": "creditPull"
+    },
+    {
+      "name": "handoffUrlNotHttps",
+      "record": {
+        "institutionId": "example:inst_first_bank",
+        "version": 1,
+        "updatedAt": "2026-11-01T00:00:00Z",
+        "hostedBy": "registry",
+        "accepts": [
+          {
+            "requestType": "quote_request",
+            "verticals": [
+              "mortgage"
+            ],
+            "purposes": [
+              "purchase"
+            ],
+            "states": [
+              "IL"
+            ],
+            "loanAmountCents": {
+              "min": 10000000,
+              "max": 200000000
+            },
+            "minCreditScore": 620
+          }
+        ],
+        "delivery": {
+          "webhook": {
+            "url": "https://bank.example/hooks",
+            "signing": "standard-webhooks"
+          },
+          "fallback": {
+            "email": [
+              "mortgage@bank.example"
+            ]
+          }
+        },
+        "responseChannels": [
+          "api",
+          "pricing_engine"
+        ],
+        "commitments": {
+          "acknowledgeWithinMinutes": 5,
+          "respondWithinHours": 1
+        },
+        "schemaVersion": "1.1.0",
+        "handoffUrl": "http://bank.example/quote"
+      },
+      "expectIssue": "an https URL on a named host"
+    },
+    {
+      "name": "applicationUrlNotAPage",
+      "record": {
+        "institutionId": "example:inst_first_bank",
+        "version": 1,
+        "updatedAt": "2026-11-01T00:00:00Z",
+        "hostedBy": "registry",
+        "accepts": [
+          {
+            "requestType": "quote_request",
+            "verticals": [
+              "mortgage"
+            ],
+            "purposes": [
+              "purchase"
+            ],
+            "states": [
+              "IL"
+            ],
+            "loanAmountCents": {
+              "min": 10000000,
+              "max": 200000000
+            },
+            "minCreditScore": 620
+          }
+        ],
+        "delivery": {
+          "webhook": {
+            "url": "https://bank.example/hooks",
+            "signing": "standard-webhooks"
+          },
+          "fallback": {
+            "email": [
+              "mortgage@bank.example"
+            ]
+          }
+        },
+        "responseChannels": [
+          "api",
+          "pricing_engine"
+        ],
+        "commitments": {
+          "acknowledgeWithinMinutes": 5,
+          "respondWithinHours": 1
+        },
+        "schemaVersion": "1.1.0",
+        "applicationUrl": "mailto:loans@bank.example"
+      },
+      "expectIssue": "an https URL on a named host"
     }
   ]
 }

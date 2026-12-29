@@ -423,6 +423,8 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
     minimumAssurance: "The lowest assurance it accepts for a consent, by kind of consent or what's shared: a person's own key, or a host's attestation with a verification level and/or step-up; or, from 0.74.0, a DID that changed more than 72 hours before.",
     features: "What else it supports: signed letters, signatures (native, or evidence from signing services by domain), shared documents, transaction participants.",
     routes: "Optional. How each kind of event reaches it: the first route whose events and condition on the scenario match is used, trying its channels in order (webhook, email, SMS, portal, pull). Unmatched events go by delivery.",
+    handoffUrl: "Optional (1.1.0). The page where a person finishes a quote request with this provider: https on its own proven domain, or its managed host's. An agent sends its person there and adds nothing about them to the address.",
+    applicationUrl: "Optional (1.1.0). The page where a person starts an application with this provider, or shares one they have: https on its own proven domain, or its managed host's.",
   } },
   event: { title: "Event", description: "Experimental. A signed event delivered to providers or publishers (Standard Webhooks conventions): quote requests, responses, deadlines, contact release. Delivered at least once; deduplicate by id.", fields: {
       id: "Event id, also the webhook-id; receivers deduplicate on it.", schemaVersion: common.schemaVersion,

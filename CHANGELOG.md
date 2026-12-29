@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 — Where a person goes: a provider's own pages, its listing and its badge
+
+Unreleased. Minor: two optional fields. Every record valid before is still valid, and no migration is needed.
+
+- **`provider-profile` gains `handoffUrl` and `applicationUrl`** (optional): the provider's own pages where a person finishes a quote request, and where they start an application or share one they have. An agent that can't finish a step itself sends its person there, and adds nothing about them to the address.
+  - Each is an https page. A registry takes it only on the publisher's proven domain, or its managed host's, as it does an institution's `applyUrl`.
+- **The site gives each verified domain its own page**, `/directory/<domain>/`: what the registry checked, what the provider accepts and the pages above, read live from the registry.
+- **`/badges/runs-on-pfp.svg`** and **`/badges/runs-on-pfp-light.svg`**, static badges a listed provider can put on its site, linked to its page. The [join page](https://personalfinanceprotocol.org/join/) has the markup. It has no script and no tracking.
+
 ## 1.0.0 — Version 1.0
 
 Published 2026-12-29. Major: the first stable release. Records marked stable now change only by adding until 2.0; experimental and under-review parts may still change in a minor release, each with a migration note. **A caret range now takes every 1.x release**: `bun add personal-finance-protocol@^1.0.0`. If you rely on an experimental part, pin the minor with `~1.0.0`.

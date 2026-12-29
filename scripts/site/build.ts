@@ -663,6 +663,8 @@ async function files(videoCopies: [from: string, name: string][]) {
   cpSync("node_modules/@fontsource/ibm-plex-mono/LICENSE", `${PUBLIC}/fonts/LICENSE-ibm-plex-mono.txt`);
   // The logo set (site/BRAND.md). The icon and favicons also sit at the root, where browsers look for them.
   cpSync("site/brand", `${PUBLIC}/brand`, { recursive: true });
+  // what a listed provider puts on its own site (site/pages/join.md); the address is permanent
+  cpSync("site/badges", `${PUBLIC}/badges`, { recursive: true });
   cpSync("site/brand/pfp-icon.svg", `${PUBLIC}/icon.svg`);
   cpSync("site/brand/favicon.ico", `${PUBLIC}/favicon.ico`);
   cpSync("site/brand/apple-touch-icon.png", `${PUBLIC}/apple-touch-icon.png`);

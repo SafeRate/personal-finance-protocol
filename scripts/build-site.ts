@@ -36,6 +36,7 @@ import { SKILL_NAME, skillFiles, zipEntries } from "./build-kit";
 import { protocolRequirements } from "./requirements";
 import { zip } from "./zip";
 import { buildCheckBundle } from "./build-check-bundle";
+import { badge } from "./site/markdown";
 
 const ORIGIN = "https://personalfinanceprotocol.org";
 const REPO = "https://github.com/SafeRate/personal-finance-protocol";
@@ -130,7 +131,7 @@ function render(md: string, from: string, opts: { changelog?: boolean } = {}): R
       const href = rewrite(t.href, from), ext = /^https?:/.test(href);
       return `<a href="${esc(href)}"${t.title ? ` title="${esc(t.title)}"` : ""}${ext ? ' rel="noopener"' : ""}>${this.parser.parseInline(t.tokens)}</a>`;
     },
-    image(t: Tokens.Image) { throw new Error(`${from}: image ${t.href}; the site serves no images yet`); },
+    image(t: Tokens.Image) { return badge(t, from); },
   } });
   const html = m.parse(md) as string;
   return { html: stackTables(html), headings };
@@ -471,6 +472,7 @@ cpSync("node_modules/@fontsource/inter-tight/LICENSE", `${OUT}/fonts/LICENSE-int
 cpSync("node_modules/@fontsource/ibm-plex-mono/LICENSE", `${OUT}/fonts/LICENSE-ibm-plex-mono.txt`);
 // The logo set (site/BRAND.md). The icon and favicons also sit at the root, where browsers look for them.
 cpSync("site/brand", `${OUT}/brand`, { recursive: true });
+cpSync("site/badges", `${OUT}/badges`, { recursive: true });
 cpSync("site/brand/pfp-icon.svg", `${OUT}/icon.svg`);
 cpSync("site/brand/favicon.ico", `${OUT}/favicon.ico`);
 cpSync("site/brand/apple-touch-icon.png", `${OUT}/apple-touch-icon.png`);

@@ -2,7 +2,7 @@
  * Markdown for the website: a repository document rendered to HTML, with its links pointed at the site, its headings
  * given GitHub's ids, its tables made to fit a phone and its JSON colored.
  */
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 import { Marked, type Tokens } from "marked";
 
@@ -24,6 +24,18 @@ export const unesc = (s: string) => s.replace(/&quot;/g, '"').replace(/&#39;/g, 
 
 /** A line of markdown, such as a heading or a list item, as HTML. */
 export const inline = (s: string) => new Marked().parseInline(s) as string;
+
+/**
+ * An image in a page. The only ones are the badges in site/badges, at the size each file states, so the page never
+ * moves as one loads.
+ */
+export function badge(t: Tokens.Image, from: string): string {
+  const file = /^\/badges\/([a-z0-9-]+\.svg)$/.exec(t.href)?.[1];
+  if (!file || !t.text) throw new Error(`${from}: image ${t.href}; the site serves only the badges in site/badges, each with words for its alt text`);
+  const [, width, height] = /<svg[^>]* width="(\d+)" height="(\d+)"/.exec(readFileSync(`site/badges/${file}`, "utf8")) ?? [];
+  if (!width) throw new Error(`site/badges/${file} states no width and height`);
+  return `<img src="${esc(t.href)}" width="${width}" height="${height}" alt="${esc(t.text)}">`;
+}
 
 export type Rendered = { html: string; headings: { depth: number; id: string; text: string }[] };
 
@@ -59,7 +71,7 @@ export function markdown(pages: Map<string, string>) {
         const href = rewrite(t.href, from), ext = /^https?:/.test(href);
         return `<a href="${esc(href)}"${t.title ? ` title="${esc(t.title)}"` : ""}${ext ? ' rel="noopener"' : ""}>${this.parser.parseInline(t.tokens)}</a>`;
       },
-      image(t: Tokens.Image) { throw new Error(`${from}: image ${t.href}; the site serves no images yet`); },
+      image(t: Tokens.Image) { return badge(t, from); },
       code(t: Tokens.Code) { return snippet(t.lang ?? "", t.text, !!t.escaped); },
     } });
     return { html: wrapLines(colorJsonBlocks(stackTables(m.parse(md) as string))), headings };

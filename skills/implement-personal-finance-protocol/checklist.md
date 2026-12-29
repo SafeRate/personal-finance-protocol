@@ -1,7 +1,7 @@
-# Requirements checklist (v1.0)
+# Requirements checklist (v1.1)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 389 statements:
-2 SHOULD NOT, 142 MUST NOT, 63 MUST, 12 SHOULD, 47 REFUSED, 74 ONLY, 49 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 392 statements:
+2 SHOULD NOT, 143 MUST NOT, 63 MUST, 12 SHOULD, 48 REFUSED, 74 ONLY, 50 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-da95ba`: A patch release (1.0.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-530e8b`: A patch release (1.1.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -339,6 +339,9 @@ the section as well. Each id is stable while the sentence's wording is.
 ## [11. Provider profiles](https://personalfinanceprotocol.org/spec/#11-provider-profiles)
 
 - [ ] **MUST NOT** `pfp-11-adc112`: delivery: a signed webhook, and a fallback email or SMS that carries a link, never request data;
+- [ ] **MUST NOT** `pfp-11-6ab7ac`: An agent that can't finish a step itself sends its person to `handoffUrl` or `applicationUrl`, instead of guessing an address.
+- [ ] **REFUSED** `pfp-11-b6db20`: A registry refuses a profile that names a page anywhere else.
+- [ ] **REQUIRED** `pfp-11-dc95cc`: Following the link isn't consent: a request or application still needs the person's signed authorization.
 - [ ] **REFUSED** `pfp-11-beb63a`: The router refuses a profile hosted on another domain, or a manifest for another institution.
 - [ ] **MUST NOT** `pfp-11-0f53ec`: It uses the profile instead of a registry's copy, never an older version than it holds.
 - [ ] **REFUSED** `pfp-11-902b4c`: A profile pointing events anywhere else is refused, and the registry's copy stays in use.

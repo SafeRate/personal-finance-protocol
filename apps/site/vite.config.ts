@@ -17,6 +17,7 @@ const SOURCES = [
   "site/pages",
   "site/videos",
   "site/brand",
+  "site/badges",
   "site/theme.js",
   "scripts",
   "src",
@@ -32,6 +33,7 @@ const SOURCES = [
 const FILES = [
   "json-schema",
   "site/brand",
+  "site/badges",
   "site/theme.js",
   "skills",
   "kit",

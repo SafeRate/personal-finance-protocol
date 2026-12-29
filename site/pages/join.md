@@ -34,6 +34,26 @@ The full rules are in [managed hosting](/spec/#11b-managed-hosting).
 
 Any company may run a managed host. To be listed here, [email us](mailto:join@personalfinanceprotocol.org).
 
+## Say that you run on PFP
+
+Once the registry approves you, your domain has a page of its own in the [directory](/directory/), `https://personalfinanceprotocol.org/directory/<your domain>/`. You can link to it from your site with either of these badges:
+
+![Runs on PFP, green](/badges/runs-on-pfp.svg) ![Runs on PFP, light](/badges/runs-on-pfp-light.svg)
+
+Paste this where you want it, with your own domain in the address:
+
+```html
+<a href="https://personalfinanceprotocol.org/directory/yourbank.example/"
+   rel="noopener noreferrer">
+  <img src="https://personalfinanceprotocol.org/badges/runs-on-pfp.svg"
+       width="152" height="44" alt="Runs on PFP">
+</a>
+```
+
+For the light one, use `runs-on-pfp-light.svg`. It's an image and a link: no script and no cookie. If your site only allows its own images, or you'd rather your visitors' browsers didn't ask ours for it, save the file and serve it yourself.
+
+Use it only while you're listed, and only for your own domain. It says that you run on the protocol, and nothing about your rates or service. The page it links to shows what the registry holds, so a badge without a listing is easy to spot.
+
 ## What each provider receives
 
 - [Mortgage and consumer lenders](/lenders/)

@@ -39,6 +39,7 @@ Every page is a route in `src/routes/`, rendered by components:
 | `/` | `index.tsx` | `site/pages/home.md`, in its parts: words and links, with nothing to press and no JSON |
 | `/spec/` and the other documents | `$.tsx` | a document of the repository, as HTML, between the list of documents and its own sections |
 | `/fields/` | `fields.tsx` | the field dictionary as data, from the definitions `FIELDS.md` is generated from: grouped, filtered, an address for each field |
+| `/directory/`, `/directory/<domain>/` | `directory.tsx`, `directory_.$domain.tsx` | `site/pages/directory.md` with the live directory, and one domain's listing, both read from the registry in the browser. A domain's page is the address a badge links to, and isn't indexed |
 | `/registry/` | `registry.tsx` | the registry as data: its records by kind from `registry/`, with what `registry/README.md` says of each and the lookup API's requests from `workers/api/README.md` |
 | `/changelog/` | `changelog.tsx` | `CHANGELOG.md`, release by release, with a feed at `/changelog.xml` |
 | `/check/` | `check.tsx` | `site/pages/check.md`, with its two forms as components |

@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v1.0/provider-profile.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v1.1/provider-profile.schema.json",
   "title": "Provider profile",
   "description": "A provider's public settings: what it accepts, where requests go (signed webhook, fallback email or SMS), how it can respond, and its response commitments. Internal team settings are not part of it.",
   "x-stability": "stable",
@@ -895,6 +895,16 @@
         ]
       },
       "description": "Optional. How each kind of event reaches it: the first route whose events and condition on the scenario match is used, trying its channels in order (webhook, email, SMS, portal, pull). Unmatched events go by delivery."
+    },
+    "handoffUrl": {
+      "type": "string",
+      "format": "uri",
+      "description": "Optional (1.1.0). The page where a person finishes a quote request with this provider: https on its own proven domain, or its managed host's. An agent sends its person there and adds nothing about them to the address."
+    },
+    "applicationUrl": {
+      "type": "string",
+      "format": "uri",
+      "description": "Optional (1.1.0). The page where a person starts an application with this provider, or shares one they have: https on its own proven domain, or its managed host's."
     }
   },
   "required": [

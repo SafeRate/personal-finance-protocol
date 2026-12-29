@@ -56,6 +56,11 @@ for (const item of JSON.parse(readFileSync(`${PUBLIC}/search.json`, "utf8")) as 
 // an address the build never wrote is not found, and says so
 const missing = await get("/no-such-page/");
 if (missing.status !== 404 || !missing.text.includes("Not found")) problems.push(`/no-such-page/ answered ${missing.status}, and should be a 404 that says so`);
+// a domain's own page answers for any host name, unindexed, since only the reader's browser asks the registry; nothing else does
+const listing = await get("/directory/lender.example/");
+if (listing.status !== 200 || !/<meta name="robots" content="noindex/.test(listing.text)) problems.push(`/directory/lender.example/ answered ${listing.status}, and should be a page that asks not to be indexed`);
+const odd = await get("/directory/not_a_domain/");
+if (odd.status !== 404) problems.push(`/directory/not_a_domain/ answered ${odd.status}, and should be a 404`);
 const bare = await fetch(`${base}/spec`, { redirect: "manual", headers: gate });
 if (bare.status < 300 || bare.status > 399 || !bare.headers.get("location")?.endsWith("/spec/")) problems.push(`/spec answered ${bare.status}, and should send the reader to /spec/`);
 

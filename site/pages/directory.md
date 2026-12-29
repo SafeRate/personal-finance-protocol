@@ -13,4 +13,6 @@ Who is on the Personal Finance Protocol, read live from the registry at `api.per
 
 Each label is the registry's, and the counts are never added together. The same lookups are in the API (`GET /v1/registry/lenders`, `GET /v1/registry/directory/stats`) and the MCP connector's `lookup_lender`.
 
+Each domain live on PFP has its own page, `/directory/<domain>/`, with what the registry checked and where that provider's own pages are. A "Runs on PFP" badge on a provider's site links to it.
+
 Is your institution listed but not on PFP? [Join as a provider](/join/) and your own signed profile takes over its listing.

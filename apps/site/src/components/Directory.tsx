@@ -1,13 +1,10 @@
 import { type FormEvent, useEffect, useState } from "react";
+import { capNames, getJson, getPublishers, listedDomain, type Publisher, roleNames } from "#/lib/registry";
+import { SiteLink } from "./SiteLink";
 
 // The directory, read live from the registry in the reader's browser: who is live on PFP, how many institutions it
 // knows by category and status, and a lookup by name. Nothing here is the site's own claim: each label is the
 // registry's (workers/api/src/registry.ts, GET /publishers, /directory/stats and /lenders).
-
-const api = () =>
-  location.hostname.startsWith("staging.")
-    ? "https://api-staging.personalfinanceprotocol.org"
-    : "https://api.personalfinanceprotocol.org";
 
 const CATEGORIES: [string, string][] = [
   ["depository", "Banks and credit unions"],
@@ -25,61 +22,6 @@ const STATUS: Record<string, string> = {
   listed: "Listed",
 };
 
-const ROLES: Record<string, string> = {
-  market_data: "Market data",
-  property_data: "Property data",
-  flood_data: "Flood data",
-  esign: "E-signatures",
-  managed_host: "Managed hosting",
-  credit: "Credit",
-  identity: "Identity",
-  income_assets: "Income and assets",
-  appraisal: "Appraisal",
-  settlement: "Settlement",
-  quote_routing: "Quote routing",
-  shopper_custodian: "Shopper profiles and applications",
-  ratings: "Ratings and promptness",
-  directory: "Institution directory",
-  email_verification: "Email verification",
-  phone_verification: "Phone verification",
-  pricing_engine: "Pricing engine",
-  agent_platform: "AI agent platform",
-};
-// what a publisher's manifest says it serves, by capability (org.personalfinanceprotocol.<name>): its callable APIs
-const CAPS: Record<string, string> = {
-  products: "products",
-  estimates: "rate estimates",
-  applications: "applications",
-  quotes: "quotes",
-  locks: "rate locks",
-  watches: "rate tracking",
-  requests: "quote requests",
-  responses: "quote responses",
-  providers: "provider profiles",
-  registry: "registry",
-  discovery: "discovery",
-  notifications: "notifications",
-  prequalification: "prequalification",
-  signatures: "e-signatures",
-  documents: "documents",
-  transactions: "transactions",
-  closing: "closing",
-  audit: "audit",
-  underwriting: "underwriting",
-};
-const capNames = (p: Publisher) =>
-  (p.capabilities ?? []).map((c) => c.replace(/^org\.personalfinanceprotocol\./, "")).map((c) => CAPS[c] ?? c);
-const roleNames = (p: Publisher) => (p.serviceRoles ?? []).map((r) => ROLES[r] ?? r);
-
-type Publisher = {
-  publisherId: string;
-  domain?: string;
-  manifestHost?: string | null;
-  serviceRoles?: string[] | null;
-  capabilities?: string[] | null;
-  trust: { level: string; host?: string };
-  approval: { status: string; legalName?: string; approvedAt?: string };
-};
 type Counts = { onPfp: number; reachableViaService: number; listed: number };
 type Stats = { builtAt: string; institutions: number; total: Counts; categories: Record<string, Counts> };
 type Result = {
@@ -93,20 +35,14 @@ type Result = {
 };
 
 const n = (x: number) => x.toLocaleString("en-US");
-const getJson = async <T,>(path: string): Promise<T> => {
-  const r = await fetch(`${api()}${path}`, { headers: { accept: "application/json" } });
-  if (!r.ok) throw new Error(String(r.status));
-  return (await r.json()) as T;
-};
-
 function Live() {
   const [pubs, setPubs] = useState<Publisher[] | "error" | null>(null);
   useEffect(() => {
-    getJson<{ publishers: Publisher[] }>("/v1/registry/publishers")
+    getPublishers()
       // grouped by what each does for others: services by their first role, then everyone who names none
-      .then((b) =>
+      .then((all) =>
         setPubs(
-          b.publishers
+          all
             .filter((p) => p.approval.status === "approved")
             .sort(
               (x, y) =>
@@ -141,18 +77,12 @@ function Live() {
             <td>{roleNames(p).join(", ")}</td>
             <td>{capNames(p).join(", ")}</td>
             <td>
-              {p.domain ? (
-                // the manifest is where the registry fetched it: a managed host's subdomain when the publisher named one
-                <a
-                  href={`https://${p.manifestHost ?? p.domain}/.well-known/personal-finance.json`}
-                  rel="noopener nofollow"
-                >
-                  {p.domain}
-                </a>
+              {listedDomain(p) ? (
+                <SiteLink href={`/directory/${p.domain}/`}>{p.domain}</SiteLink>
               ) : p.trust.host ? (
                 `through ${p.trust.host}`
               ) : (
-                ""
+                (p.domain ?? "")
               )}
             </td>
             <td>{p.approval.legalName ?? ""}</td>
