@@ -135,6 +135,9 @@ export const OPERATIONS = {
     request: z.object({ applicationId: RecordId, key: z.string(), message: ThreadMessage }), response: z.object({ condition: InfoRequest }) },
   indicate_intent_to_proceed: { capability: "org.personalfinanceprotocol.applications", rest: "POST /quotes/{quoteId}/intent-to-proceed", mutating: true, mandate: "intent_to_proceed",
     request: z.object({ quoteId: RecordId, mandate: SignedMandate }), response: z.object({ quoteId: RecordId, intentToProceedAt: IsoDateTime }) },
+  /** 1.1.0: withdraw an intent to proceed, with the person's signed revocation naming it. Fees already charged stand; the application stays. */
+  withdraw_intent_to_proceed: { capability: "org.personalfinanceprotocol.applications", rest: "POST /quotes/{quoteId}/intent-to-proceed/withdraw", mutating: true, mandate: "revocation",
+    request: z.object({ quoteId: RecordId, revocation: SignedMandate }), response: z.object({ quoteId: RecordId, withdrawnAt: IsoDateTime }) },
   revoke_consent: { capability: "org.personalfinanceprotocol.applications", rest: "POST /applications/{applicationId}/consent/revoke", mutating: true, mandate: "revocation",
     request: z.object({ applicationId: RecordId, revocation: SignedMandate }), response: z.object({ revokedAt: IsoDateTime, deletionDueBy: IsoDateTime }) },
   confirm_deletion: { capability: "org.personalfinanceprotocol.applications", rest: "POST /applications/{applicationId}/consent/deletion", mutating: true,

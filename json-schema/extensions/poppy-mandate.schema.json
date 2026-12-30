@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v1.0/poppy-mandate.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v1.1/poppy-mandate.schema.json",
   "title": "Poppy mandate extension content",
   "description": "Experimental. The content of the Poppy extension personalfinanceprotocol.org/mandate, version 1: in a Poppy operation's terms, the PFP mandate claims to sign; with the approval, the signed mandate. One or the other.",
   "x-stability": "experimental",
@@ -572,6 +572,19 @@
                       },
                       "contentHash": {
                         "type": "string"
+                      },
+                      "receivedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                      },
+                      "method": {
+                        "type": "string",
+                        "enum": [
+                          "electronic",
+                          "mail",
+                          "in_person"
+                        ]
                       }
                     },
                     "required": [
@@ -763,6 +776,14 @@
                   "type": "string",
                   "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
                 },
+                "providerId": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+                },
+                "applicationId": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+                },
                 "loanEstimateHash": {
                   "type": "string"
                 }
@@ -775,7 +796,6 @@
                 "expiresAt",
                 "humanPresent",
                 "type",
-                "quoteId",
                 "loanEstimateHash"
               ]
             },

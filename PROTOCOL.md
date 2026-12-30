@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: released, capability version `2026-11-18`, schema `1.0`.** A patch release (1.0.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: released, capability version `2026-11-18`, schema `1.1`.** A patch release (1.1.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -169,6 +169,7 @@ A `{placeholder}` in a REST path names the request field it carries. It is dotte
 | `review_request` | `POST /applications/{applicationId}/conditions/{key}/review` | yes | the provider |
 | `post_message` | `POST /applications/{applicationId}/conditions/{key}/messages` | yes | none |
 | `indicate_intent_to_proceed` | `POST /quotes/{quoteId}/intent-to-proceed` | yes | intent-to-proceed mandate bound to the Loan Estimate's hash |
+| `withdraw_intent_to_proceed` | `POST /quotes/{quoteId}/intent-to-proceed/withdraw` | yes | revocation mandate naming the intent to proceed (1.1.0) |
 | `revoke_consent` | `POST /applications/{applicationId}/consent/revoke` | yes | revocation mandate naming the consent (section 17) |
 | `confirm_deletion` | `POST /applications/{applicationId}/consent/deletion` | yes | the provider, under `finance:privacy`; anything kept with its legal basis |
 | `put_provider_profile` | `PUT /providers/{profile.institutionId}/profile` | yes | the provider, or a registry hosting for it |
@@ -502,7 +503,7 @@ Its wire format is compact JWS, ES256 on P-256, `typ: pf-mandate+jwt`, with the 
 | --- | --- | --- | --- |
 | `intent` | No | Allowed operations, limits written as field conditions (e.g. `quoteNoteRate ≤ 6.0`), provider and product scope, expiry, the agent's restatement of the request; it works only for the agent it names (`agentId`) | Delegated actions, e.g. "lock if 6% or lower" |
 | `data_sharing_consent` | Yes for an SSN, a date of birth or government monitoring answers (0.103.0), raw transactions, documents, contact details, or an offer to beat | One provider; an application, a quote request, or a prequalification; named fields; documents only when named by kind or id; raw transactions only with a `transactions` scope of months and accounts | `submit_application`, `release_contact`, `share_documents`, `fulfill_request`, `request_prequalification`, `request_competing_offer` |
-| `disclosure_acknowledgment` | Yes | A quote and the content hash of each required disclosure; from 0.101.0, before any quote, a provider instead (an affiliated business arrangement disclosure at referral, 12 CFR 1024.15). Only a quote's covers a lock | `request_lock` |
+| `disclosure_acknowledgment` | Yes | A quote and the content hash of each required disclosure; from 0.101.0, before any quote, a provider instead (an affiliated business arrangement disclosure at referral, 12 CFR 1024.15). Only a quote's covers a lock. From 1.1.0, for a disclosure delivered outside the protocol, the person's stated `receivedAt` and `method` | `request_lock` |
 | `lock_acceptance` | Yes | A quote id, the hash of the exact quote, and the lock period, which the request must match | `request_lock` |
 | `esign_consent` | Yes | One provider, the E-SIGN disclosure by version and hash, a demonstration that the person can open the records, and a scope (one signature request, one application, or the provider) | Signing and electronic delivery (section 13b) |
 | `document_signature` | Yes | One document's pre-signing hash in one signature request, and the fields the person filled | Signing (section 13b) |
@@ -510,8 +511,8 @@ Its wire format is compact JWS, ES256 on P-256, `typ: pf-mandate+jwt`, with the 
 | `participant_access` | Yes for documents | One transaction, one participant, the scopes they may see, and named documents for the `documents` scope | `grant_participant`, section 11c |
 | `lock_change` | No | One lock, the change, and its exact terms: new expiry, rate, cost, and points | `change_lock`, when the change costs the borrower or changes the rate |
 | `attestation` | Yes | One request's key, its application or quote request, and the hash of the exact text the person stands behind | `fulfill_request`, for explanations |
-| `intent_to_proceed` | Yes | A quote and its Loan Estimate's hash | `indicate_intent_to_proceed` |
-| `revocation` | No | The mandate it withdraws, and optionally its application and provider | `revoke_consent`; `decline_signature` when it withdraws E-SIGN consent |
+| `intent_to_proceed` | Yes | A quote and its Loan Estimate's hash; from 1.1.0, for a Loan Estimate delivered outside the protocol, a provider (and optionally the application) instead, with the person present | `indicate_intent_to_proceed` |
+| `revocation` | No | The mandate it withdraws, and optionally its application and provider | `revoke_consent`; `decline_signature` when it withdraws E-SIGN consent; `withdraw_intent_to_proceed` (1.1.0) |
 
 The schema itself holds the person-present rule for what an agent must never share alone. A data-sharing consent that shares an SSN, raw transactions, documents, or contact details (a `contact` field) says `humanPresent: true`, and so does a participant-access grant with the `documents` scope. Otherwise it isn't a valid mandate, whatever version it states, and a verifier refuses it with `mandate.human_required`. Other fields, such as income and assets on an application, may be shared by the person's agent while the person is away, as an `intent` mandate's delegated steps are taken.
 
@@ -819,6 +820,13 @@ A borrower may forward a Loan Estimate, as section 13a describes. It's recorded 
 If a forwarded Loan Estimate is from a verified lender holding the household's shared application, it's tied to that application.
 
 After receiving it, the person can sign an `intent_to_proceed` mandate bound to the Loan Estimate's hash, with the person present. Under TRID, a lender generally can't charge fees beyond a credit report until then. Counsel should confirm the rules an implementation enforces.
+
+From 1.1.0 a Loan Estimate the lender delivered outside the protocol, by its own email or portal, has the same two steps:
+
+- **Receipt.** The person may acknowledge it with a `disclosure_acknowledgment` naming the provider and the Loan Estimate's content hash. They may also state when they received it and how, in `receivedAt` and `method`, named as a Loan Estimate's `delivery` names them. That's the person's own signed statement. It doesn't decide when the disclosure counts as delivered: the creditor applies the mailbox rule.
+- **Intent to proceed.** Their `intent_to_proceed` names the provider, and optionally the application, instead of a quote, with the Loan Estimate's hash. One that names no quote needs the person present, so an agent never states it alone.
+
+The person can withdraw an intent to proceed with a signed `revocation` naming it, `withdraw_intent_to_proceed`. The provider is told by that call. Withdrawing doesn't undo what the provider has already charged. It doesn't withdraw the application or the consent behind it, which takes `revoke_consent`. The withdrawn mandate can't be presented again, but the person may state intent again later with a new one. A provider keeps the withdrawn intent in its record.
 
 ### Signed quotes (0.104.0)
 

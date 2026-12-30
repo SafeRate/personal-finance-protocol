@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v1.0/mandate.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v1.1/mandate.schema.json",
   "title": "Mandate claims",
   "description": "What a person authorized: an intent with limits, data-sharing consent, a disclosure acknowledgment, or a lock acceptance bound to a quote hash.",
   "x-stability": "stable",
@@ -612,6 +612,19 @@
               },
               "contentHash": {
                 "type": "string"
+              },
+              "receivedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "electronic",
+                  "mail",
+                  "in_person"
+                ]
               }
             },
             "required": [
@@ -619,7 +632,7 @@
               "contentHash"
             ]
           },
-          "description": "Disclosure acknowledgment: each required disclosure the person saw, by code and the hash of its content."
+          "description": "Disclosure acknowledgment: each required disclosure the person saw, by code and the hash of its content; from 1.1.0, for one delivered outside the protocol, optionally when and how the person says they received it (receivedAt, method), never the creditor's delivery determination."
         }
       },
       "required": [
@@ -839,9 +852,19 @@
           "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
           "description": "The quote it's about."
         },
+        "providerId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+          "description": "The provider it's given to, or the one it's about."
+        },
+        "applicationId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+          "description": "The application it's about."
+        },
         "loanEstimateHash": {
           "type": "string",
-          "description": "Intent to proceed: the digest of the Loan Estimate the person intends to proceed with (<alg>:<hex>; from 0.61.0 it must name its algorithm)."
+          "description": "Intent to proceed: the digest of the Loan Estimate the person intends to proceed with (<alg>:<hex>; from 0.61.0 it must name its algorithm). From 1.1.0 an intent to proceed names the quote, or for a Loan Estimate delivered outside the protocol the provider, with the person present."
         }
       },
       "required": [
@@ -852,7 +875,6 @@
         "expiresAt",
         "humanPresent",
         "type",
-        "quoteId",
         "loanEstimateHash"
       ]
     },

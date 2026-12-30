@@ -196,6 +196,44 @@
           "property"
         ]
       }
+    },
+    {
+      "name": "intentToProceedOnLoanEstimateDeliveredOutside",
+      "record": {
+        "id": "example:m-itp-ext",
+        "subject": "example:hh_pat_sam",
+        "personId": "example:pat",
+        "issuedAt": "2026-12-30T15:00:00Z",
+        "expiresAt": "2027-01-30T00:00:00Z",
+        "humanPresent": true,
+        "schemaVersion": "1.1.0",
+        "type": "intent_to_proceed",
+        "providerId": "example:inst_wholesale",
+        "applicationId": "example:app_pat",
+        "loanEstimateHash": "sha256:4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c"
+      }
+    },
+    {
+      "name": "loanEstimateReceiptStated",
+      "record": {
+        "id": "example:m-le-receipt",
+        "subject": "example:hh_pat_sam",
+        "personId": "example:pat",
+        "issuedAt": "2026-12-30T15:00:00Z",
+        "expiresAt": "2027-01-30T00:00:00Z",
+        "humanPresent": true,
+        "schemaVersion": "1.1.0",
+        "type": "disclosure_acknowledgment",
+        "providerId": "example:inst_wholesale",
+        "disclosures": [
+          {
+            "code": "loan_estimate",
+            "contentHash": "sha256:4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c",
+            "receivedAt": "2026-12-29T18:30:00Z",
+            "method": "electronic"
+          }
+        ]
+      }
     }
   ],
   "invalid": [
@@ -466,6 +504,78 @@
         ]
       },
       "expectIssue": "needs the person present"
+    },
+    {
+      "name": "intentToProceedNamesNeitherQuoteNorProvider",
+      "record": {
+        "id": "example:m-itp-none",
+        "subject": "example:hh_pat_sam",
+        "personId": "example:pat",
+        "issuedAt": "2026-12-30T15:00:00Z",
+        "expiresAt": "2027-01-30T00:00:00Z",
+        "humanPresent": true,
+        "schemaVersion": "1.1.0",
+        "type": "intent_to_proceed",
+        "loanEstimateHash": "sha256:4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c"
+      }
+    },
+    {
+      "name": "intentToProceedOutsideWithoutPersonPresent",
+      "record": {
+        "id": "example:m-itp-agent",
+        "subject": "example:hh_pat_sam",
+        "personId": "example:pat",
+        "issuedAt": "2026-12-30T15:00:00Z",
+        "expiresAt": "2027-01-30T00:00:00Z",
+        "humanPresent": false,
+        "schemaVersion": "1.1.0",
+        "type": "intent_to_proceed",
+        "providerId": "example:inst_wholesale",
+        "loanEstimateHash": "sha256:4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c"
+      }
+    },
+    {
+      "name": "receiptMethodWithoutDate",
+      "record": {
+        "id": "example:m-le-nodate",
+        "subject": "example:hh_pat_sam",
+        "personId": "example:pat",
+        "issuedAt": "2026-12-30T15:00:00Z",
+        "expiresAt": "2027-01-30T00:00:00Z",
+        "humanPresent": true,
+        "schemaVersion": "1.1.0",
+        "type": "disclosure_acknowledgment",
+        "providerId": "example:inst_wholesale",
+        "disclosures": [
+          {
+            "code": "loan_estimate",
+            "contentHash": "sha256:4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c",
+            "method": "mail"
+          }
+        ]
+      }
+    },
+    {
+      "name": "receiptAfterAcknowledgment",
+      "record": {
+        "id": "example:m-le-future",
+        "subject": "example:hh_pat_sam",
+        "personId": "example:pat",
+        "issuedAt": "2026-12-30T15:00:00Z",
+        "expiresAt": "2027-01-30T00:00:00Z",
+        "humanPresent": true,
+        "schemaVersion": "1.1.0",
+        "type": "disclosure_acknowledgment",
+        "providerId": "example:inst_wholesale",
+        "disclosures": [
+          {
+            "code": "loan_estimate",
+            "contentHash": "sha256:4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c",
+            "receivedAt": "2026-12-31T10:00:00Z",
+            "method": "electronic"
+          }
+        ]
+      }
     }
   ]
 }

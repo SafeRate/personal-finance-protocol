@@ -88,6 +88,9 @@ export class ReferenceProvider {
   revokedMandates = new Set<string>();
   /** Documents consents given in fulfill_request, by mandate id → the application they were given on, so they can be withdrawn. */
   private documentConsents = new Map<string, string>();
+  /** 1.1.0: each quote's standing intent to proceed, by the mandate that gave it, and what was withdrawn (kept for the record). */
+  private intents = new Map<string, string>();
+  readonly withdrawnIntents: { quoteId: string; mandateId: string; indicatedAt: string; withdrawnAt: string }[] = [];
   /** The people who have signed a verified mandate for each household: its borrowers, whatever the household record lists. */
   private signers = new Map<string, Set<string>>();
   /** The agent making the current call (its Agent-Id): a mandate delegated to one agent works only for that agent. */
@@ -483,7 +486,28 @@ export class ReferenceProvider {
         if (c && (!c.humanPresent || c.quoteId !== quote.id || !sameDigest(c.loanEstimateHash, leHash))) issues.push(msg("mandate.scope_mismatch", { content: "The intent to proceed is for a different Loan Estimate, or the person wasn't present." }));
         if (issues.length) return this.env(op, requestId, "rejected", undefined, issues);
         quote.loanEstimate.intentToProceedAt = this.o.now();
+        this.intents.set(quote.id, c!.id);
         return this.env(op, requestId, "ok", { quoteId: quote.id, intentToProceedAt: quote.loanEstimate.intentToProceedAt });
+      }
+      case "withdraw_intent_to_proceed": {
+        // 1.1.0: the person withdraws their intent to proceed. The provider is told (this is its endpoint); nothing it has
+        // already charged is undone, and the application and its consent stand. The person may state intent again later.
+        const quote = this.quotes.get(b.quoteId as string);
+        const app = quote?.applicationId ? this.applications.get(quote.applicationId) : undefined;
+        const standing = quote ? this.intents.get(quote.id) : undefined;
+        if (!quote || !app || !quote.loanEstimate?.intentToProceedAt || !standing) return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: "There's no intent to proceed on this quote to withdraw." })]);
+        const v = this.verify(b.revocation, ["revocation"], app.householdRef);
+        const c = v.claims as Extract<MandateClaimsT, { type: "revocation" }> | undefined;
+        const issues = [...v.messages];
+        if (c && (c.revokesMandateId !== standing || (c.applicationId && c.applicationId !== app.id) || (c.providerId && c.providerId !== quote.provider.institutionId)))
+          issues.push(msg("mandate.scope_mismatch", { content: "The revocation names a different intent to proceed, application or provider." }));
+        if (issues.length) return this.env(op, requestId, "rejected", undefined, issues);
+        const withdrawnAt = this.o.now();
+        this.withdrawnIntents.push({ quoteId: quote.id, mandateId: standing, indicatedAt: quote.loanEstimate.intentToProceedAt, withdrawnAt });
+        this.revokedMandates.add(`${app.householdRef}|${standing}`);   // that mandate can't be presented again; a new intent is a new mandate
+        this.intents.delete(quote.id);
+        delete quote.loanEstimate.intentToProceedAt;
+        return this.env(op, requestId, "ok", { quoteId: quote.id, withdrawnAt });
       }
       case "revoke_consent": {
         const app = this.applications.get(b.applicationId as string);

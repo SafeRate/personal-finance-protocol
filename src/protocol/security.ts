@@ -56,6 +56,7 @@ export const OPERATION_ACCESS: Record<OperationName, { roles: Role[]; scope: str
   post_message: { roles: ["shopper", "provider"], scope: "finance:message" },
   indicate_intent_to_proceed: { roles: ["shopper"], scope: "finance:apply", humanOnly: true },
   put_provider_profile: { roles: ["provider", "publisher"], scope: "finance:profile" },
+  withdraw_intent_to_proceed: { roles: ["shopper"], scope: "finance:apply" },
   revoke_consent: { roles: ["shopper"], scope: "finance:apply" },
   confirm_deletion: { roles: ["provider"], scope: "finance:privacy" },
   find_providers: { roles: ["shopper", "provider", "publisher", "participant", "service"], scope: "finance:read", open: true },

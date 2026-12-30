@@ -69,8 +69,19 @@ export const DataSharingConsent = z.object({ ...Base, type: z.literal("data_shar
  */
 export const DisclosureAcknowledgment = z.object({ ...Base, type: z.literal("disclosure_acknowledgment"),
   quoteId: RecordId.optional(), providerId: RecordId.optional(),
-  disclosures: z.array(z.object({ code: z.string(), contentHash: z.string() })).min(1),
-}).refine((m) => (m.quoteId == null) !== (m.providerId == null), { path: ["quoteId"], message: "an acknowledgment names a quote or, before one, a provider" });
+  /**
+   * Each disclosure, by code and content hash. 1.1.0: for one delivered outside the protocol (a Loan Estimate, say), the
+   * person may state when they received it and how, `receivedAt` and `method`, named as a Loan Estimate's `delivery`
+   * names them. It's the person's own statement, signed with the rest; it never decides when a creditor's disclosure
+   * counts as delivered (the mailbox rule is the creditor's to apply).
+   */
+  disclosures: z.array(z.object({ code: z.string(), contentHash: z.string(),
+    receivedAt: IsoDateTime.optional(), method: z.enum(["electronic", "mail", "in_person"]).optional() })).min(1),
+}).refine((m) => (m.quoteId == null) !== (m.providerId == null), { path: ["quoteId"], message: "an acknowledgment names a quote or, before one, a provider" })
+  .superRefine((m, ctx) => m.disclosures.forEach((d, i) => {
+    if (d.method && !d.receivedAt) ctx.addIssue({ code: "custom", path: ["disclosures", i, "receivedAt"], message: "a stated delivery method comes with the date it was received" });
+    if (d.receivedAt && Date.parse(d.receivedAt) > Date.parse(m.issuedAt)) ctx.addIssue({ code: "custom", path: ["disclosures", i, "receivedAt"], message: "a disclosure is received before it's acknowledged" });
+  }));
 
 /**
  * Consent to receive records and sign electronically (E-SIGN, 15 U.S.C. 7001(c)): the disclosure the person saw, by
@@ -142,10 +153,16 @@ export const Attestation = z.object({ ...Base, type: z.literal("attestation"),
   applicationId: RecordId.optional(), requestId: RecordId.optional(), requestKey: z.string(), textHash: z.string(),
 });
 
-/** After receiving a Loan Estimate, the person intends to proceed with it (bound to the Loan Estimate's hash). */
+/**
+ * After receiving a Loan Estimate, the person intends to proceed with it (bound to the Loan Estimate's hash). It names
+ * the quote, or (1.1.0) for a Loan Estimate the lender delivered outside the protocol, the provider, and optionally the
+ * application. One that names no quote needs the person present: an agent never states intent to proceed alone on a
+ * Loan Estimate the protocol didn't carry. Withdrawn with a revocation naming it (withdraw_intent_to_proceed).
+ */
 export const IntentToProceed = z.object({ ...Base, type: z.literal("intent_to_proceed"),
-  quoteId: RecordId, loanEstimateHash: z.string(),
-});
+  quoteId: RecordId.optional(), providerId: RecordId.optional(), applicationId: RecordId.optional(), loanEstimateHash: z.string(),
+}).refine((m) => m.quoteId != null || m.providerId != null, { path: ["quoteId"], message: "an intent to proceed names a quote or, for a Loan Estimate delivered outside the protocol, a provider" })
+  .refine((m) => m.quoteId != null || m.humanPresent, { path: ["humanPresent"], message: "an intent to proceed that names no quote needs the person present" });
 
 /** The person withdraws an earlier consent. Signed by the person; they needn't be present for an agent to deliver it. */
 export const Revocation = z.object({ ...Base, type: z.literal("revocation"),

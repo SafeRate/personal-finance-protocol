@@ -1,7 +1,7 @@
-# Requirements checklist (v1.0)
+# Requirements checklist (v1.1)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 389 statements:
-2 SHOULD NOT, 142 MUST NOT, 63 MUST, 12 SHOULD, 47 REFUSED, 74 ONLY, 49 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 391 statements:
+2 SHOULD NOT, 144 MUST NOT, 63 MUST, 12 SHOULD, 47 REFUSED, 74 ONLY, 49 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-da95ba`: A patch release (1.0.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-530e8b`: A patch release (1.1.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -200,6 +200,8 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **MUST** `pfp-9-4ba49e`: The document must be among the quote's documents and bound as a must-present disclosure by its hash.
 - [ ] **MUST NOT** `pfp-9-71f722`: Under TRID, a lender generally can't charge fees beyond a credit report until then.
 - [ ] **SHOULD** `pfp-9-2c5c46`: Counsel should confirm the rules an implementation enforces.
+- [ ] **MUST NOT** `pfp-9-c66db3`: One that names no quote needs the person present, so an agent never states it alone.
+- [ ] **MUST NOT** `pfp-9-ccac57`: The withdrawn mandate can't be presented again, but the person may state intent again later with a new one.
 
 ## [9. Quote requests and responses › Signed quotes (0.104.0)](https://personalfinanceprotocol.org/spec/#signed-quotes-01040)
 

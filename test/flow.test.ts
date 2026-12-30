@@ -241,6 +241,26 @@ report(i4.body.status === "rejected" && provider.quotes.get("example:q-a")!.loan
   report(refused.includes("contentHash") && !provider.quotes.has("example:q-unhashed"), "lock: a quote whose must-present disclosure has no content hash is refused, since it could never be acknowledged");
 }
 
+// ---- 7b. withdrawing an intent to proceed (1.1.0): the provider is told, charges and the application stand, intent may come again
+{
+  const revoke = (names: string, over: Partial<MandateClaimsT> = {}) => sign({ ...base("example:m-itp-withdraw"), type: "revocation", revokesMandateId: names, humanPresent: false, ...over } as MandateClaimsT);
+  const w0 = call("withdraw_intent_to_proceed", { quoteId: "example:q-a", revocation: revoke("example:m-other") }, { "idempotency-key": "itpw-0" });
+  report(codes(w0).includes("mandate.scope_mismatch") && provider.quotes.get("example:q-a")!.loanEstimate!.intentToProceedAt === NOW, "intent to proceed: a revocation naming another mandate doesn't withdraw it");
+  const appId = provider.quotes.get("example:q-a")!.applicationId!;
+  const w1 = call("withdraw_intent_to_proceed", { quoteId: "example:q-a", revocation: revoke("example:m-itp", { providerId: provider.quotes.get("example:q-a")!.provider.institutionId }) }, { "idempotency-key": "itpw-1" });
+  report(w1.body.status === "ok" && provider.quotes.get("example:q-a")!.loanEstimate!.intentToProceedAt === undefined && provider.withdrawnIntents.length === 1,
+    "intent to proceed: withdrawn with the person's revocation, which an agent may deliver; the provider keeps the withdrawn one", JSON.stringify(w1.body).slice(0, 300));
+  report(!provider.applications.get(appId)!.consent?.revokedAt, "intent to proceed: withdrawing it doesn't withdraw the application's consent");
+  const w2 = call("withdraw_intent_to_proceed", { quoteId: "example:q-a", revocation: revoke("example:m-itp", { id: "example:m-itp-withdraw-2" }) }, { "idempotency-key": "itpw-2" });
+  report(w2.body.status === "rejected", "intent to proceed: there's nothing left to withdraw a second time");
+  const again = call("indicate_intent_to_proceed", { quoteId: "example:q-a", mandate: itp("example:q-a", leHash) }, { "idempotency-key": "itpw-3" });
+  report(codes(again).includes("mandate.revoked"), "intent to proceed: the withdrawn mandate can't be presented again");
+  const fresh = call("indicate_intent_to_proceed", { quoteId: "example:q-a", mandate: itp("example:q-a", leHash, { id: "example:m-itp-3" }) }, { "idempotency-key": "itpw-4" });
+  report(fresh.body.status === "ok" && provider.quotes.get("example:q-a")!.loanEstimate!.intentToProceedAt === NOW, "intent to proceed: stated again with a new mandate after a withdrawal");
+  const outside = call("indicate_intent_to_proceed", { quoteId: "example:q-b", mandate: sign({ ...base("example:m-itp-out"), type: "intent_to_proceed", providerId: provider.quotes.get("example:q-a")!.provider.institutionId, loanEstimateHash: leHash } as MandateClaimsT) }, { "idempotency-key": "itpw-5" });
+  report(outside.body.status === "rejected", "intent to proceed: one for a Loan Estimate delivered outside names no quote, so it can't be used on a quote here");
+}
+
 // ---- 7c. underwriting conditions: one request model, agents fulfill, the person attests
 const cond = (key: string, kind: string, extra: object, requestedOf = "borrower") => ({ key, stage: "prior_to_approval", kind, reason: "Underwriting", requestedOf, status: "open",
   history: [{ status: "open", at: NOW, by: "underwriter" }], ...extra });
