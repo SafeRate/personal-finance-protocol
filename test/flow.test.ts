@@ -255,8 +255,12 @@ report(i4.body.status === "rejected" && provider.quotes.get("example:q-a")!.loan
   report(w2.body.status === "rejected", "intent to proceed: there's nothing left to withdraw a second time");
   const again = call("indicate_intent_to_proceed", { quoteId: "example:q-a", mandate: itp("example:q-a", leHash) }, { "idempotency-key": "itpw-3" });
   report(codes(again).includes("mandate.revoked"), "intent to proceed: the withdrawn mandate can't be presented again");
-  const fresh = call("indicate_intent_to_proceed", { quoteId: "example:q-a", mandate: itp("example:q-a", leHash, { id: "example:m-itp-3" }) }, { "idempotency-key": "itpw-4" });
-  report(fresh.body.status === "ok" && provider.quotes.get("example:q-a")!.loanEstimate!.intentToProceedAt === NOW, "intent to proceed: stated again with a new mandate after a withdrawal");
+  const wrongProvider = call("indicate_intent_to_proceed", { quoteId: "example:q-a", mandate: itp("example:q-a", leHash, { id: "example:m-itp-wp", providerId: "example:inst_someone_else" }) }, { "idempotency-key": "itpw-3a" });
+  report(codes(wrongProvider).includes("mandate.scope_mismatch"), "intent to proceed: one naming the quote and a different provider is refused");
+  const wrongApp = call("indicate_intent_to_proceed", { quoteId: "example:q-a", mandate: itp("example:q-a", leHash, { id: "example:m-itp-wa", applicationId: "example:app_someone_else" }) }, { "idempotency-key": "itpw-3b" });
+  report(codes(wrongApp).includes("mandate.scope_mismatch"), "intent to proceed: one naming the quote and a different application is refused");
+  const fresh = call("indicate_intent_to_proceed", { quoteId: "example:q-a", mandate: itp("example:q-a", leHash, { id: "example:m-itp-3", providerId: provider.quotes.get("example:q-a")!.provider.institutionId, applicationId: appId }) }, { "idempotency-key": "itpw-4" });
+  report(fresh.body.status === "ok" && provider.quotes.get("example:q-a")!.loanEstimate!.intentToProceedAt === NOW, "intent to proceed: stated again with a new mandate after a withdrawal, naming this quote's provider and application too");
   const outside = call("indicate_intent_to_proceed", { quoteId: "example:q-b", mandate: sign({ ...base("example:m-itp-out"), type: "intent_to_proceed", providerId: provider.quotes.get("example:q-a")!.provider.institutionId, loanEstimateHash: leHash } as MandateClaimsT) }, { "idempotency-key": "itpw-5" });
   report(outside.body.status === "rejected", "intent to proceed: one for a Loan Estimate delivered outside names no quote, so it can't be used on a quote here");
 }

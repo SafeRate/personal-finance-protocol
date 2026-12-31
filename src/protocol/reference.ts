@@ -484,6 +484,9 @@ export class ReferenceProvider {
         const issues = [...v.messages];
         const leHash = quote.disclosures.find((d) => d.documentId === quote.loanEstimate!.documentId)?.contentHash;
         if (c && (!c.humanPresent || c.quoteId !== quote.id || !sameDigest(c.loanEstimateHash, leHash))) issues.push(msg("mandate.scope_mismatch", { content: "The intent to proceed is for a different Loan Estimate, or the person wasn't present." }));
+        // 1.1.0: a provider or application it also names must be this quote's, as a withdrawal's must
+        else if (c && ((c.providerId && c.providerId !== quote.provider.institutionId) || (c.applicationId && c.applicationId !== app.id)))
+          issues.push(msg("mandate.scope_mismatch", { content: "The intent to proceed names a different provider or application." }));
         if (issues.length) return this.env(op, requestId, "rejected", undefined, issues);
         quote.loanEstimate.intentToProceedAt = this.o.now();
         this.intents.set(quote.id, c!.id);
